@@ -4,6 +4,15 @@ import functools
 import http.server
 import json
 import os
+import sys
+
+if "--bg" in sys.argv or sys.stdout is None or sys.stderr is None:
+    try:
+        _log_f = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sepa_server.log"), "a", encoding="utf-8")
+        sys.stdout = _log_f
+        sys.stderr = _log_f
+    except Exception:
+        pass
 import socket
 import socketserver
 import threading
@@ -12,17 +21,6 @@ import pickle
 import urllib.parse
 import sys
 import webbrowser
-
-# Ensure pythonw.exe (windowless background mode) never crashes on print() or stderr logs
-if sys.stdout is None or sys.stderr is None:
-    try:
-        _log_f = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sepa_server.log"), "a", encoding="utf-8")
-        if sys.stdout is None:
-            sys.stdout = _log_f
-        if sys.stderr is None:
-            sys.stderr = _log_f
-    except Exception:
-        pass
 
 import yfinance as yf
 
@@ -240,8 +238,12 @@ def main():
                 needs_sector_upgrade = True
         except Exception:
             pass
-    if os.path.exists(json_path) and (time.time() - os.path.getmtime(json_path)) < 43200 and not needs_sector_upgrade:
+    if no_browser and os.path.exists(json_path):
+        print("백그라운드 모드: 기존 JSON 데이터로 서버를 즉시 시작합니다.")
+    elif os.path.exists(json_path) and (time.time() - os.path.getmtime(json_path)) < 43200 and not needs_sector_upgrade:
         print("오늘자 최신 데이터가 이미 준비되어 있어 0.5초 만에 대시보드를 엽니다.")
+    elif no_browser:
+        threading.Thread(target=run_sepa_pipeline, daemon=True).start()
     else:
         run_sepa_pipeline()
 
