@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <path d="M96 356 L192 260 L264 308 L412 144" fill="none" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="340,144 412,144 412,216" fill="none" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="446" text-anchor="middle" font-family="Arial,sans-serif" font-size="64" font-weight="bold" fill="#f8fafc">SEPA V2</text>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "Minervini SEPA Dashboard V2.0",
+  "short_name": "SEPA V2",
+  "description": "마크 미너비니 SEPA 추세추종·VCP·리스크 관리 대시보드",
+  "start_url": "./investment_dashboard_v2.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "sepa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

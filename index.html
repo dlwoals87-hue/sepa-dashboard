@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mark Minervini SEPA Investment Dashboard V2.0</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="sepa-icon.svg" />
+  <link rel="apple-touch-icon" href="sepa-icon.svg" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -185,7 +191,7 @@
               <p class="text-xs text-slate-500">종목 클릭 시 우측 요약 및 Setups 차트가 즉시 연동됩니다</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <input id="dash-search" type="search" placeholder="티커·기업명 검색 (예: NVDA, FLYW)..." class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="dash-search" type="search" placeholder="티커·기업명 검색 (예: NVDA, FLYW)..." class="px-2.5 py-1.5 sm:py-1 rounded-lg border border-slate-300 bg-white text-xs w-full sm:w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <button data-list="tt_all" class="list-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-900 text-white">상승추세 전체</button>
               <button data-list="top20" class="list-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">상위 20</button>
               <button data-list="lite" class="list-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">돌파 임박 후보</button>
@@ -446,7 +452,8 @@
       </div>
 
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+        <div id="scr-mobile-cards" class="md:hidden divide-y divide-slate-100 max-h-[600px] overflow-y-auto"></div>
+        <div class="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold sticky top-0">
@@ -507,7 +514,7 @@
         </div>
 
         <!-- Kiwoom-style OHLCV HUD Bar -->
-        <div id="ohlcv-hud" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-xl bg-slate-900 text-slate-100 text-xs tabular-nums">
+        <div id="ohlcv-hud" class="flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-1 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 text-slate-100 text-[11px] sm:text-xs tabular-nums">
           <span class="font-bold text-amber-400" id="hud-date">-</span>
           <span>시가 <strong id="hud-o">-</strong></span>
           <span>고가 <strong id="hud-h" class="text-rose-400">-</strong></span>
@@ -520,7 +527,7 @@
 
         <!-- Lightweight Charts Container (with Chart.js fallback container if needed) -->
         <div id="tv-chart-wrap" class="relative h-72 md:h-96 w-full border border-slate-200 rounded-xl overflow-hidden bg-white">
-          <div id="candle-mts-legend" class="absolute top-1.5 left-2 z-10 pointer-events-none flex flex-wrap gap-2.5 text-[11px] font-semibold bg-white/85 px-2 py-0.5 rounded border border-slate-200/80 tabular-nums">
+          <div id="candle-mts-legend" class="absolute top-1.5 left-1.5 sm:left-2 z-10 pointer-events-none flex flex-wrap gap-x-2 gap-y-0.5 sm:gap-2.5 text-[10px] sm:text-[11px] font-semibold bg-white/85 px-1.5 sm:px-2 py-0.5 rounded border border-slate-200/80 tabular-nums max-w-[92%]">
             <span class="text-emerald-600">● <span id="mts-ma1-lbl">10일선</span>: <span id="mts-ma1-val">-</span></span>
             <span class="text-pink-600">● <span id="mts-ma2-lbl">20일선</span>: <span id="mts-ma2-val">-</span></span>
             <span class="text-sky-600">● <span id="mts-ma3-lbl">50일선</span>: <span id="mts-ma3-val">-</span></span>
@@ -556,7 +563,7 @@
             </div>
           </div>
           <div class="relative w-full h-36">
-            <div id="rs-mts-legend" class="absolute top-1.5 left-2 z-10 pointer-events-none flex flex-wrap gap-2.5 text-[11px] font-semibold bg-white/85 px-2 py-0.5 rounded border border-slate-200/80 tabular-nums">
+            <div id="rs-mts-legend" class="absolute top-1.5 left-1.5 sm:left-2 z-10 pointer-events-none flex flex-wrap gap-x-2 gap-y-0.5 sm:gap-2.5 text-[10px] sm:text-[11px] font-semibold bg-white/85 px-1.5 sm:px-2 py-0.5 rounded border border-slate-200/80 tabular-nums max-w-[92%]">
               <span class="text-blue-600">RS Line: <span id="mts-rs-val">-</span></span>
               <span class="text-red-600">RS 50평균: <span id="mts-rsma-val">-</span></span>
             </div>
@@ -2276,6 +2283,34 @@ python -m unittest discover -s tests -v</pre>
           <td class="py-2.5 px-3 ${patCls}">${patTxt}</td>
         </tr>`;
       }).join("");
+      const scrMobEl = document.getElementById("scr-mobile-cards");
+      if (scrMobEl) {
+        scrMobEl.innerHTML = rows.length ? rows.slice(0, 120).map(s => {
+          const isExcl = s.universe_status === "EXCLUDED";
+          const patTxt = isExcl ? (uniReasonKr[s.universe_reason] || s.universe_reason || "제외됨") : (patKrScr[s.pattern_status] || s.pattern_status);
+          const starCls = watchlist.has(s.ticker) ? "text-amber-500" : "text-slate-300";
+          const col6Val = state.screenerMode === "legacy" ? `PE ${s.pe}` : `피벗 ${s.pivot_distance_pct > 0 ? "+" : ""}${s.pivot_distance_pct}%`;
+          const col7Val = state.screenerMode === "legacy" ? `ROE ${s.roe}%` : `거래량 ${s.vol_ratio}배`;
+          return `
+            <div data-ticker="${s.ticker}" class="scr-row p-3.5 bg-white active:bg-slate-50 cursor-pointer space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <button type="button" data-star="${s.ticker}" class="star-btn ${starCls} text-lg leading-none px-1">★</button>
+                  <span class="font-extrabold text-sm text-slate-900">${s.ticker}</span>
+                  <span class="text-xs text-slate-500 truncate">${s.name}</span>
+                </div>
+                <span class="font-bold text-xs text-slate-900 tabular-nums shrink-0">$${s.price.toFixed(2)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-800">RS ${s.system_rs_rank}</span>
+                <span class="px-1.5 py-0.5 rounded font-semibold ${s.tt_status === "PASS" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}">${s.tt_status === "PASS" ? "TT 합격" : "TT 미달"}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-50 text-slate-700">${col6Val}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-50 text-slate-700">${col7Val}</span>
+                <span class="ml-auto font-semibold ${isExcl ? "text-rose-600" : "text-indigo-700"}">${patTxt}</span>
+              </div>
+            </div>`;
+        }).join("") : `<div class="p-6 text-center text-xs text-slate-400">조건에 맞는 종목이 없습니다.</div>`;
+      }
       document.getElementById("scr-count").textContent = `${rows.length}개 종목`;
     }
 
@@ -4201,6 +4236,20 @@ python -m unittest discover -s tests -v</pre>
         else { state.sortKey = k; state.sortDir = "desc"; }
         renderDashboard();
       });
+    });
+    document.getElementById("scr-mobile-cards")?.addEventListener("click", e => {
+      const sb = e.target.closest(".star-btn");
+      if (sb) {
+        e.stopPropagation();
+        const t = sb.dataset.star;
+        watchlist.has(t) ? watchlist.delete(t) : watchlist.add(t);
+        saveUserState();
+        renderDashboard();
+        renderScreenerTab();
+        return;
+      }
+      const r = e.target.closest(".scr-row");
+      if (r) { state.selectedTicker = r.dataset.ticker; switchTab("setups"); }
     });
     document.getElementById("scr-tbody").addEventListener("click", e => {
       const row = e.target.closest(".scr-row");
