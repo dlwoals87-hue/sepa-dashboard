@@ -184,7 +184,8 @@
               <h2 class="text-sm font-bold text-slate-900">우선 검토 후보 (SEPA Pipeline)</h2>
               <p class="text-xs text-slate-500">종목 클릭 시 우측 요약 및 Setups 차트가 즉시 연동됩니다</p>
             </div>
-            <div class="flex flex-wrap gap-1.5 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <input id="dash-search" type="search" placeholder="티커·기업명 검색 (예: NVDA, FLYW)..." class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <button data-list="tt_all" class="list-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-900 text-white">상승추세 전체</button>
               <button data-list="top20" class="list-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">상위 20</button>
               <button data-list="lite" class="list-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">돌파 임박 후보</button>
@@ -1644,6 +1645,7 @@ python -m unittest discover -s tests -v</pre>
     const state = {
       activeTab: "dashboard",
       listMode: "tt_all",
+      dashSearch: "",
       sortKey: "sepa_priority",
       sortDir: "desc",
       selectedTicker: "NVDA",
@@ -1811,6 +1813,11 @@ python -m unittest discover -s tests -v</pre>
       else if (state.listMode === "top20") rows = ttPass.slice().sort((a, b) => b.system_rs_rank - a.system_rs_rank).slice(0, 20);
       else if (state.listMode === "lite") rows = ttPass.filter(s => s.entry_status === "NEAR PIVOT" || s.entry_status === "SETUP FORMING");
       else if (state.listMode === "vcp") rows = eligible.filter(s => s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED");
+
+      const dq = (state.dashSearch || "").trim().toLowerCase();
+      if (dq) {
+        rows = stocks.filter(s => s.ticker.toLowerCase().includes(dq) || (s.name || "").toLowerCase().includes(dq));
+      }
 
       rows = rows.map(s => { const d = calcSepaPriorityDetail(s); return { ...s, sepa_priority: d.total, sepa_detail: d }; });
       const uniqueScores = [...new Set(rows.map(r => r.sepa_priority))].sort((a, b) => b - a);
@@ -3478,6 +3485,10 @@ python -m unittest discover -s tests -v</pre>
     }
 
     // ==================== EVENT LISTENERS ====================
+    document.getElementById("dash-search")?.addEventListener("input", e => {
+      state.dashSearch = e.target.value;
+      renderDashboard();
+    });
     document.querySelectorAll(".nav-tab").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     document.querySelectorAll(".list-filter-btn").forEach(b => b.addEventListener("click", () => {
       state.listMode = b.dataset.list;
