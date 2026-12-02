@@ -4,3 +4,4 @@ ohlcv_cache.pkl
 __pycache__/
 *.pyc
 .pytest_cache/
+sepa_server.log

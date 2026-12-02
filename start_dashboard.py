@@ -10,7 +10,19 @@ import threading
 import time
 import pickle
 import urllib.parse
+import sys
 import webbrowser
+
+# Ensure pythonw.exe (windowless background mode) never crashes on print() or stderr logs
+if sys.stdout is None or sys.stderr is None:
+    try:
+        _log_f = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sepa_server.log"), "a", encoding="utf-8")
+        if sys.stdout is None:
+            sys.stdout = _log_f
+        if sys.stderr is None:
+            sys.stderr = _log_f
+    except Exception:
+        pass
 
 import yfinance as yf
 
@@ -200,7 +212,19 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
 
+def _is_port_in_use(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
 def main():
+    no_browser = ("--no-browser" in sys.argv) or ("--bg" in sys.argv)
+    url = f"http://127.0.0.1:{PORT}/investment_dashboard_v2.html"
+    if _is_port_in_use(PORT):
+        if not no_browser:
+            webbrowser.open(url)
+        return
     print("=== SEPA V2.0 원클릭 대시보드 런처 ===")
     json_path = "sepa_dashboard_data.json"
     needs_sector_upgrade = False
@@ -245,7 +269,8 @@ def main():
         print(f"PC 접속 주소: {url}")
         print(f"핸드폰 접속 주소 (같은 와이파이): http://{local_ip}:{PORT}/investment_dashboard_v2.html")
         print("종료하려면 이 창을 닫거나 Ctrl+C를 누르세요.")
-        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+        if not no_browser:
+            threading.Timer(0.8, lambda: webbrowser.open(url)).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
