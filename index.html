@@ -36,6 +36,9 @@
             <span id="last-updated-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
               업데이트: 2026-11-27 01:15 AM
             </span>
+            <span id="rt-header-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+              ⚡ 토스 실시간 대기
+            </span>
           </div>
           <p class="text-[11px] text-slate-500 hidden sm:block">Market → Leadership → Stock → Setup → Entry → Risk → Position → Review</p>
         </div>
@@ -496,6 +499,12 @@
           </div>
         </div>
 
+        <!-- Toss Real-time Provisional Quote Bar (hidden unless local server/proxy active) -->
+        <div id="setup-rt-bar" class="hidden flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs tabular-nums">
+          <div id="setup-rt-info" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-emerald-950"></div>
+          <button id="btn-rt-refresh" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 shrink-0">⚡ 실시간 새로고침</button>
+        </div>
+
         <!-- Kiwoom-style OHLCV HUD Bar -->
         <div id="ohlcv-hud" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-xl bg-slate-900 text-slate-100 text-xs tabular-nums">
           <span class="font-bold text-amber-400" id="hud-date">-</span>
@@ -846,6 +855,31 @@
             <li><strong>상승추세 10조건 (TT) (TT01~TT10):</strong> 10개 원자 조건 모두 통과 시에만 <code>PASS</code>. 부분 점수(9/10 등) 미사용.</li>
             <li><strong>Look-ahead Bias 방지:</strong> EOD 돌파 확인은 돌파일 종가 확정 후 다음 거래일(D+1) 시가 기준(+5% 이내)으로만 실행 가능 판정.</li>
           </ul>
+        </div>
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 text-xs text-slate-700">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">토스증권 공식 Open API 실시간 시세 연동 (선택 · 읽기 전용)</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">기존 전일 확정 종가·스크리닝·재무 분석은 그대로 유지되며, 관심·선택 종목의 실시간 시세(잠정 돌파율)만 보완합니다. 주문/자동매매 기능은 포함되지 않습니다.</p>
+            </div>
+            <span id="rt-settings-status" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">연결 상태 확인 중...</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="font-bold text-slate-900">집 PC 연결 방법 (`start_dashboard.py`)</div>
+              <p>1. 토스증권 WTS → 설정 → Open API에서 <code>client_id</code> / <code>client_secret</code> 발급 (허용 IP에 집 PC 공인 IP 등록)</p>
+              <p>2. 폴더 내 <code>.env.example</code>을 <code>.env</code>로 복사 후 키 입력 (<code>.gitignore</code>로 GitHub 업로드 자동 차단)</p>
+              <p>3. <code>python start_dashboard.py</code> 실행 시 차트·관심종목에 실시간 시세가 자동 활성화됩니다.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+              <div class="font-bold text-indigo-950">외부 중계 서버 주소 (향후 모바일·태블릿 확장용 · 선택)</div>
+              <div class="flex gap-2">
+                <input id="rt-proxy-input" type="url" placeholder="비우면 현재 PC 서버(/api/realtime-quote) 사용" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
+                <button id="btn-save-rt-proxy" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">저장</button>
+              </div>
+              <p class="text-[10px] text-indigo-900">집 PC에서만 쓸 때는 비워 두세요. 나중에 Cloudflare Workers 등 프록시 주소를 넣으면 모바일 GitHub Pages에서도 그대로 연동됩니다.</p>
+            </div>
+          </div>
         </div>
         <div class="bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
           <h2 class="text-base font-bold">Python 백엔드 실행 안내 (sepa_dashboard_v2)</h2>
@@ -1439,6 +1473,102 @@ python -m unittest discover -s tests -v</pre>
     let universeStats = { total_scanned: 6330, eligible_count: 1780, sp500_total: 500, ndx100_total: 101 };
     let currentRegimeData = null;
     let breadthHistory = [];
+    const LS_RT_PROXY_KEY = "sepa_v2_rt_proxy_url";
+    let realtimeProxyUrl = (localStorage.getItem(LS_RT_PROXY_KEY) || "").trim().replace(/\/$/, "");
+    let realtimeQuotes = {};
+    let realtimeStatus = { configured: false, available: false };
+
+    function getRealtimeApiBase() {
+      if (realtimeProxyUrl) return realtimeProxyUrl;
+      const h = window.location.hostname;
+      if (h === "127.0.0.1" || h === "localhost" || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) {
+        return "";
+      }
+      return null;
+    }
+
+    async function checkRealtimeStatus() {
+      const base = getRealtimeApiBase();
+      const stEl = document.getElementById("rt-settings-status");
+      const hdEl = document.getElementById("rt-header-badge");
+      if (base === null) {
+        realtimeStatus = { configured: false, available: false };
+        if (stEl) { stEl.textContent = "정적 웹 모드 (집 PC start_dashboard.py 실행 시 연동)"; stEl.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200"; }
+        if (hdEl) hdEl.classList.add("hidden");
+        return;
+      }
+      try {
+        const res = await fetch(`${base}/api/realtime-status`, { cache: "no-store" });
+        if (!res.ok) throw new Error("status failed");
+        const data = await res.json();
+        realtimeStatus = { ...data, available: true };
+        if (data.configured) {
+          if (stEl) { stEl.textContent = `🟢 토스 실시간 연결됨 (${data.session_label || "확인"})`; stEl.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300"; }
+          if (hdEl) { hdEl.textContent = `⚡ 토스 실시간 (${data.session_label || "연결"})`; hdEl.classList.remove("hidden"); }
+        } else {
+          if (stEl) { stEl.textContent = "🟡 로컬 서버 연결됨 · .env에 API 키 입력 필요"; stEl.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300"; }
+          if (hdEl) hdEl.classList.add("hidden");
+        }
+      } catch (e) {
+        realtimeStatus = { configured: false, available: false };
+        if (stEl) { stEl.textContent = "⚪ 실시간 서버 미연결 (기존 전일 종가 모드 정상 동작)"; stEl.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200"; }
+        if (hdEl) hdEl.classList.add("hidden");
+      }
+    }
+
+    async function fetchRealtimeQuotes(tickers, silent = true) {
+      const base = getRealtimeApiBase();
+      if (base === null || !realtimeStatus.configured) return;
+      const clean = [...new Set((tickers || []).map(x => String(x || "").trim().toUpperCase()).filter(Boolean))];
+      if (!clean.length) return;
+      try {
+        const res = await fetch(`${base}/api/realtime-quote?symbols=${encodeURIComponent(clean.join(","))}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.quotes) {
+          Object.assign(realtimeQuotes, data.quotes);
+          renderSetupRealtimeBar();
+          if (state.activeTab === "positions") renderPositionsTab();
+        }
+        if (!silent && data.message && data.status !== "ok") showToast(`실시간 시세 안내: ${data.message}`);
+      } catch (e) {
+        if (!silent) showToast("실시간 시세 서버 연결에 실패했습니다 (전일 종가 유지)");
+      }
+    }
+
+    function renderSetupRealtimeBar() {
+      const bar = document.getElementById("setup-rt-bar");
+      const info = document.getElementById("setup-rt-info");
+      if (!bar || !info) return;
+      const s = stocks.find(x => x.ticker === state.selectedTicker);
+      const q = s ? realtimeQuotes[s.ticker] : null;
+      if (!realtimeStatus.configured || !s) {
+        bar.classList.add("hidden");
+        bar.classList.remove("flex");
+        return;
+      }
+      bar.classList.remove("hidden");
+      bar.classList.add("flex");
+      if (!q) {
+        info.innerHTML = `<span class="font-bold">⚡ 토스 실시간 (${s.ticker}):</span> <span>조회 대기 중 (우측 새로고침을 누르면 실시간 잠정가를 불러옵니다)</span>`;
+        return;
+      }
+      const pivDist = (s.pivot && s.pivot > 0) ? (((q.price - s.pivot) / s.pivot) * 100) : null;
+      const pivBadge = pivDist === null ? "" : (pivDist >= 0
+        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">피벗 +${pivDist.toFixed(2)}% (실시간 잠정 돌파)</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-semibold">피벗 대비 ${pivDist.toFixed(2)}%</span>`);
+      const chgStr = q.change_pct != null ? `(${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%)` : "";
+      const volStr = q.volume != null ? `당일 거래량 <strong>${Number(q.volume).toLocaleString()}</strong>` : "";
+      const sessCls = q.is_extended_hours ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-emerald-100 text-emerald-900 border-emerald-300";
+      info.innerHTML = `
+        <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${sessCls}">${q.session_label} · 잠정</span>
+        <span><strong>${q.ticker}</strong> 실시간 <strong class="text-sm">$${q.price.toFixed(2)}</strong> <span class="${(q.change_pct || 0) >= 0 ? "text-rose-600" : "text-blue-600"} font-bold">${chgStr}</span></span>
+        <span class="text-slate-600">(전일 확정 종가: $${Number(s.price).toFixed(2)})</span>
+        ${volStr ? `<span>${volStr}</span>` : ""}
+        ${pivBadge}
+        <span class="text-[10px] text-slate-500">갱신: ${q.updated_at}</span>
+      `;
+    }
     let vcpDetailChartInst = null;
     const LS_WATCH_KEY = "sepa_v2_watchlist";
     const LS_POS_KEY = "sepa_v2_open_positions";
@@ -2304,6 +2434,11 @@ python -m unittest discover -s tests -v</pre>
     }
 
     function renderSetupsTab() {
+      renderSetupRealtimeBar();
+      if (realtimeStatus.configured && state.selectedTicker) {
+        const targets = [state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)];
+        fetchRealtimeQuotes(targets, true);
+      }
       const selEl = document.getElementById("setup-ticker-select");
       selEl.innerHTML = stocks.map(s => `<option value="${s.ticker}" ${s.ticker === state.selectedTicker ? "selected" : ""}>${s.ticker} - ${s.name}</option>`).join("");
       const s = stocks.find(x => x.ticker === state.selectedTicker) || stocks[0];
@@ -2626,6 +2761,10 @@ python -m unittest discover -s tests -v</pre>
           })));
           candlePctSeries.createPriceLine({ price: toPct(s.pivot), color: "#2563eb", lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: "" });
           candlePctSeries.createPriceLine({ price: toPct(s.pivot * 0.93), color: "#e11d48", lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: "" });
+          const rtPctQ = realtimeQuotes[s.ticker];
+          if (rtPctQ && rtPctQ.price > 0) {
+            candlePctSeries.createPriceLine({ price: toPct(rtPctQ.price), color: "#f97316", lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: `⚡ 실시간 $${rtPctQ.price.toFixed(2)}` });
+          }
           const heldPctPos = openPositions.find(p => p.ticker === s.ticker);
           if (heldPctPos) {
             candlePctSeries.createPriceLine({ price: toPct(heldPctPos.avg_entry), color: "#059669", lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: `내 매수 $${heldPctPos.avg_entry.toFixed(2)}` });
@@ -2651,6 +2790,10 @@ python -m unittest discover -s tests -v</pre>
           candleSeries.setData(activeCandles);
           candleSeries.createPriceLine({ price: s.pivot, color: "#2563eb", lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: "" });
           candleSeries.createPriceLine({ price: +(s.pivot * 0.93).toFixed(2), color: "#e11d48", lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: "" });
+          const rtChartQ = realtimeQuotes[s.ticker];
+          if (rtChartQ && rtChartQ.price > 0) {
+            candleSeries.createPriceLine({ price: rtChartQ.price, color: "#f97316", lineWidth: 2, lineStyle: 1, axisLabelVisible: true, title: `⚡ 실시간 $${rtChartQ.price.toFixed(2)}` });
+          }
           const heldPosChart = openPositions.find(p => p.ticker === s.ticker);
           if (heldPosChart) {
             candleSeries.createPriceLine({ price: heldPosChart.avg_entry, color: "#059669", lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: `내 매수 $${heldPosChart.avg_entry.toFixed(2)}` });
@@ -3342,7 +3485,22 @@ python -m unittest discover -s tests -v</pre>
         const act = x.dataset.list === state.listMode;
         x.className = `list-filter-btn px-2.5 py-1 rounded-lg ${act ? "font-semibold bg-slate-900 text-white" : "font-medium bg-slate-100 text-slate-700"}`;
       });
-      renderDashboard();
+      const rtProxyInp = document.getElementById("rt-proxy-input");
+    if (rtProxyInp) rtProxyInp.value = realtimeProxyUrl;
+    document.getElementById("btn-save-rt-proxy")?.addEventListener("click", () => {
+      realtimeProxyUrl = (document.getElementById("rt-proxy-input")?.value || "").trim().replace(/\/$/, "");
+      try { localStorage.setItem(LS_RT_PROXY_KEY, realtimeProxyUrl); } catch (e) {}
+      checkRealtimeStatus().then(() => {
+        if (realtimeStatus.configured) fetchRealtimeQuotes([state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)], false);
+      });
+      showToast("실시간 서버 주소 설정을 저장했습니다");
+    });
+    document.getElementById("btn-rt-refresh")?.addEventListener("click", () => {
+      const targets = [state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)];
+      fetchRealtimeQuotes(targets, false).then(() => renderSetupsTab());
+    });
+    checkRealtimeStatus();
+    renderDashboard();
     }));
 
     ["dash-tbody", "dash-mobile-cards"].forEach(cid => document.getElementById(cid).addEventListener("click", e => {

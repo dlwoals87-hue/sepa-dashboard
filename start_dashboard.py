@@ -15,6 +15,11 @@ import webbrowser
 import yfinance as yf
 
 from run_pipeline import run_sepa_pipeline
+try:
+    from toss_realtime import get_realtime_quotes, get_realtime_status
+except Exception:
+    get_realtime_quotes = None
+    get_realtime_status = None
 
 PORT = 8765
 ALLOWED_PERIODS = {"1y", "2y", "5y", "10y", "max"}
@@ -156,6 +161,40 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_response(500)
                 self.end_headers()
                 self.wfile.write(json.dumps({"error": str(exc)}).encode("utf-8"))
+            return
+
+        if parsed.path == "/api/realtime-status":
+            if get_realtime_status is None:
+                res = {"configured": False, "provider": "tossinvest", "message": "toss_realtime module unavailable"}
+            else:
+                try:
+                    res = get_realtime_status()
+                except Exception as exc:
+                    res = {"configured": False, "provider": "tossinvest", "message": str(exc)}
+            payload = json.dumps(res, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        if parsed.path == "/api/realtime-quote":
+            raw_syms = qs.get("symbols", [""])[0] or qs.get("ticker", [""])[0] or ""
+            syms = [x.strip().upper() for x in raw_syms.split(",") if x.strip()]
+            if get_realtime_quotes is None:
+                res = {"status": "unavailable", "configured": False, "quotes": {}}
+            else:
+                try:
+                    res = get_realtime_quotes(syms)
+                except Exception as exc:
+                    res = {"status": "unavailable", "configured": True, "quotes": {}, "message": str(exc)}
+            payload = json.dumps(res, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(payload)
             return
 
         super().do_GET()

@@ -1,0 +1,6 @@
+.env
+toss_keys.json
+ohlcv_cache.pkl
+__pycache__/
+*.pyc
+.pytest_cache/
