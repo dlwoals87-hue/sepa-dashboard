@@ -233,8 +233,15 @@ def main():
         sock.close()
     except Exception:
         pass
-    socketserver.ThreadingTCPServer.allow_reuse_address = True
-    with socketserver.ThreadingTCPServer(("0.0.0.0", PORT), handler) as httpd:
+    class QuietTCPServer(socketserver.ThreadingTCPServer):
+        allow_reuse_address = True
+        def handle_error(self, request, client_address):
+            import sys
+            exc = sys.exc_info()[1]
+            if isinstance(exc, (ConnectionAbortedError, ConnectionResetError, BrokenPipeError)):
+                return
+            super().handle_error(request, client_address)
+    with QuietTCPServer(("0.0.0.0", PORT), handler) as httpd:
         print(f"PC 접속 주소: {url}")
         print(f"핸드폰 접속 주소 (같은 와이파이): http://{local_ip}:{PORT}/investment_dashboard_v2.html")
         print("종료하려면 이 창을 닫거나 Ctrl+C를 누르세요.")

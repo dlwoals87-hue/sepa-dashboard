@@ -3485,22 +3485,7 @@ python -m unittest discover -s tests -v</pre>
         const act = x.dataset.list === state.listMode;
         x.className = `list-filter-btn px-2.5 py-1 rounded-lg ${act ? "font-semibold bg-slate-900 text-white" : "font-medium bg-slate-100 text-slate-700"}`;
       });
-      const rtProxyInp = document.getElementById("rt-proxy-input");
-    if (rtProxyInp) rtProxyInp.value = realtimeProxyUrl;
-    document.getElementById("btn-save-rt-proxy")?.addEventListener("click", () => {
-      realtimeProxyUrl = (document.getElementById("rt-proxy-input")?.value || "").trim().replace(/\/$/, "");
-      try { localStorage.setItem(LS_RT_PROXY_KEY, realtimeProxyUrl); } catch (e) {}
-      checkRealtimeStatus().then(() => {
-        if (realtimeStatus.configured) fetchRealtimeQuotes([state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)], false);
-      });
-      showToast("실시간 서버 주소 설정을 저장했습니다");
-    });
-    document.getElementById("btn-rt-refresh")?.addEventListener("click", () => {
-      const targets = [state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)];
-      fetchRealtimeQuotes(targets, false).then(() => renderSetupsTab());
-    });
-    checkRealtimeStatus();
-    renderDashboard();
+      renderDashboard();
     }));
 
     ["dash-tbody", "dash-mobile-cards"].forEach(cid => document.getElementById(cid).addEventListener("click", e => {
@@ -4414,6 +4399,21 @@ python -m unittest discover -s tests -v</pre>
       document.getElementById("mobile-more-sheet").classList.add("hidden");
       document.getElementById("mobile-more-sheet").classList.remove("flex");
     });
+    const rtProxyInp = document.getElementById("rt-proxy-input");
+    if (rtProxyInp) rtProxyInp.value = realtimeProxyUrl;
+    document.getElementById("btn-save-rt-proxy")?.addEventListener("click", () => {
+      realtimeProxyUrl = (document.getElementById("rt-proxy-input")?.value || "").trim().replace(/\/$/, "");
+      try { localStorage.setItem(LS_RT_PROXY_KEY, realtimeProxyUrl); } catch (e) {}
+      checkRealtimeStatus().then(() => {
+        if (realtimeStatus.configured) fetchRealtimeQuotes([state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)], false);
+      });
+      showToast("실시간 서버 주소 설정을 저장했습니다");
+    });
+    document.getElementById("btn-rt-refresh")?.addEventListener("click", () => {
+      const targets = [state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)];
+      fetchRealtimeQuotes(targets, false).then(() => renderSetupsTab());
+    });
+    checkRealtimeStatus();
     lucide.createIcons();
     renderDashboard();
     calculateRiskPlanUI();
