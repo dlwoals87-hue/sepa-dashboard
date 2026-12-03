@@ -28,39 +28,33 @@
 <body class="min-h-screen flex flex-col">
   <!-- Header -->
   <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-[1480px] mx-auto px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="sepa-icon.svg" alt="SEPA" class="w-9 h-9 rounded-xl shadow-sm shrink-0" />
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap">
-                <span class="sm:hidden">SEPA Pro V2</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
-              </h1>
-              <span id="app-version-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums">
-                v51 · 2026-12-03 22:50
-              </span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1 mt-1">
-              <span id="data-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-                샘플 모드
-              </span>
-              <span id="last-updated-badge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 tabular-nums whitespace-nowrap">
-                업데이트: 2026-12-03 22:50
-              </span>
-              <span id="rt-header-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums whitespace-nowrap">
-                ⚡ 토스 실시간
-              </span>
-            </div>
-          </div>
+    <div class="max-w-[1480px] mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="sepa-icon.svg" alt="SEPA" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-sm shrink-0" />
+        <div class="flex items-center gap-1.5 min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
+            <span class="sm:hidden">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
+          </h1>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v52</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 sm:pb-0">
-        <button id="btn-app-refresh" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 whitespace-nowrap shrink-0" title="최신 버전 및 최신 주가 데이터를 강제 새로고침합니다"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span>새로고침</span></button>
-        <button id="btn-open-guide" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 whitespace-nowrap shrink-0"><i data-lucide="help-circle" class="w-3.5 h-3.5"></i> <span class="sm:hidden">가이드</span><span class="hidden sm:inline">초보자 가이드</span></button>
-        <button id="btn-open-import" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"><i data-lucide="upload" class="w-3.5 h-3.5"></i> <span class="sm:hidden">JSON</span><span class="hidden sm:inline">JSON 가져오기</span></button>
-        <button id="btn-export-csv" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap shrink-0"><i data-lucide="download" class="w-3.5 h-3.5"></i> <span class="sm:hidden">CSV</span><span class="hidden sm:inline">CSV 내보내기</span></button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-app-refresh" type="button" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 whitespace-nowrap" title="최신 버전 및 최신 주가 데이터를 강제 새로고침합니다"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">새로고침</span></button>
+        <button id="btn-open-guide" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 whitespace-nowrap"><i data-lucide="help-circle" class="w-3.5 h-3.5"></i> <span class="sm:hidden">가이드</span><span class="hidden sm:inline">초보자 가이드</span></button>
+        <button id="btn-open-import" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 whitespace-nowrap"><i data-lucide="upload" class="w-3.5 h-3.5"></i> <span class="sm:hidden">JSON</span><span class="hidden sm:inline">JSON 가져오기</span></button>
+        <button id="btn-export-csv" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap"><i data-lucide="download" class="w-3.5 h-3.5"></i> <span class="sm:hidden">CSV</span><span class="hidden sm:inline">CSV 내보내기</span></button>
+      </div>
+    </div>
+
+    <!-- Sleek Status Strip -->
+    <div class="bg-slate-50/90 border-t border-slate-100">
+      <div class="max-w-[1480px] mx-auto px-3 sm:px-4 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] text-slate-600 tabular-nums">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="data-mode-badge" class="font-semibold text-amber-700 whitespace-nowrap">샘플 모드</span>
+          <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
+        </div>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-03 23:00</span>
       </div>
     </div>
 
@@ -84,51 +78,56 @@
   <main class="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 pb-24 md:pb-6 space-y-4 sm:space-y-5">
     <!-- ==================== TAB 1: DASHBOARD ==================== -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
-      <!-- Market Regime Top Banner (Beginner-Friendly) -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-start sm:items-center gap-3">
-            <span id="regime-badge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
-              시장 상태: CAUTION
+      <!-- Market Regime Top Banner (Pro Fintech Layout · Full Korean) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-sm space-y-3">
+        <!-- Full-width Korean Regime Status Header -->
+        <div id="regime-hero-box" class="rounded-xl p-3 sm:p-3.5 bg-amber-50/80 border border-amber-200 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="regime-badge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">
+              🟡 신중 접근 (CAUTION)
             </span>
-            <div>
-              <div class="text-sm font-bold text-slate-900">지금 신규 매수해도 될까요? → <span id="regime-policy" class="text-amber-700">SELECTIVE (선별적 소액 접근)</span></div>
-              <div id="regime-summary-line" class="text-xs text-slate-600 mt-0.5">시장 지수(SPY·QQQ)와 전체 종목 중 상승추세 비율을 합산해 자동 판정합니다.</div>
-            </div>
+            <span id="regime-policy" class="text-xs sm:text-sm font-bold text-amber-900">선별적 소액 접근 · 확실한 VCP만 소량 진입</span>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs w-full lg:w-auto">
-            <button type="button" onclick="openVcpDetailModal('b50')" class="text-left bg-slate-50 hover:bg-indigo-50/70 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 transition cursor-pointer" title="클릭하면 단기 상승폭 산출 공식과 모수(적격 기업) 기준 이유를 볼 수 있습니다">
-              <div class="text-[11px] text-slate-500">단기 (50일선 위 비중)</div>
-              <div class="flex items-baseline gap-1.5 mt-0.5">
-                <span id="regime-b50" class="font-bold text-slate-900 tabular-nums text-sm">-</span>
-                <span id="regime-b50-tag" class="text-[10px] font-semibold text-slate-500">-</span>
-              </div>
-              <div id="regime-b50-sub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">산식·세부내용 클릭</div>
-            </button>
-            <button type="button" onclick="openVcpDetailModal('b200')" class="text-left bg-slate-50 hover:bg-indigo-50/70 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 transition cursor-pointer" title="클릭하면 장기 상승폭 산출 공식과 모수(적격 기업) 기준 이유를 볼 수 있습니다">
-              <div class="text-[11px] text-slate-500">장기 (200일선 위 비중)</div>
-              <div class="flex items-baseline gap-1.5 mt-0.5">
-                <span id="regime-b200" class="font-bold text-slate-900 tabular-nums text-sm">-</span>
-                <span id="regime-b200-tag" class="text-[10px] font-semibold text-slate-500">-</span>
-              </div>
-              <div id="regime-b200-sub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">산식·세부내용 클릭</div>
-            </button>
-            <button type="button" onclick="openVcpDetailModal('leader')" class="col-span-2 sm:col-span-1 text-left bg-slate-50 hover:bg-indigo-50/70 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 transition cursor-pointer" title="클릭하면 주도주 건강도 산출 공식과 선행 경보 의미를 볼 수 있습니다">
-              <div class="text-[11px] text-slate-500">주도주 건강도 (RS80+)</div>
-              <div class="flex items-baseline gap-1.5 mt-0.5">
-                <span id="regime-leader-pct" class="font-bold text-slate-900 tabular-nums text-sm">-</span>
-                <span id="regime-leader-tag" class="text-[10px] font-semibold text-slate-500">-</span>
-              </div>
-              <div id="regime-leader-sub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">산식·세부내용 클릭</div>
-            </button>
-          </div>
+          <p id="regime-summary-line" class="text-[11px] sm:text-xs text-slate-700 leading-relaxed">
+            시장 지수(SPY·QQQ)와 상승추세 종목 비율을 합산해 오늘의 매수 강도를 자동 판정합니다.
+          </p>
         </div>
-        <div id="regime-plain-guide" class="text-xs text-slate-700 bg-indigo-50/70 border border-indigo-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <span class="font-bold text-indigo-950">오늘의 미너비니식 시장 총평 (수집 데이터 · 과거 기준 비교 브리핑)</span>
-            <button type="button" onclick="openVcpDetailModal('breadth')" class="px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 font-semibold text-[10px] border border-indigo-200 transition">3대 지표 과거 비교표 · 활용법</button>
+
+        <!-- Balanced 3-Column Breadth Strip (Always 3 equal columns even on mobile) -->
+        <div class="grid grid-cols-3 gap-1.5 sm:gap-3 text-xs">
+          <button type="button" onclick="openVcpDetailModal('b50')" class="text-left bg-slate-50 hover:bg-indigo-50/70 p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-indigo-300 transition cursor-pointer" title="클릭하면 단기 상승폭 산출 공식과 1년 추이를 볼 수 있습니다">
+            <div class="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">단기 (50일선↑)</div>
+            <div class="flex flex-wrap items-baseline gap-1 mt-0.5">
+              <span id="regime-b50" class="font-extrabold text-slate-900 tabular-nums text-sm sm:text-base">-</span>
+              <span id="regime-b50-tag" class="text-[10px] font-bold text-slate-500 truncate">-</span>
+            </div>
+            <div id="regime-b50-sub" class="text-[9px] sm:text-[10px] text-slate-400 tabular-nums mt-0.5 truncate">클릭: 추세·공식</div>
+          </button>
+          <button type="button" onclick="openVcpDetailModal('b200')" class="text-left bg-slate-50 hover:bg-indigo-50/70 p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-indigo-300 transition cursor-pointer" title="클릭하면 장기 상승폭 산출 공식과 1년 추이를 볼 수 있습니다">
+            <div class="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">장기 (200일선↑)</div>
+            <div class="flex flex-wrap items-baseline gap-1 mt-0.5">
+              <span id="regime-b200" class="font-extrabold text-slate-900 tabular-nums text-sm sm:text-base">-</span>
+              <span id="regime-b200-tag" class="text-[10px] font-bold text-slate-500 truncate">-</span>
+            </div>
+            <div id="regime-b200-sub" class="text-[9px] sm:text-[10px] text-slate-400 tabular-nums mt-0.5 truncate">클릭: 추세·공식</div>
+          </button>
+          <button type="button" onclick="openVcpDetailModal('leader')" class="text-left bg-slate-50 hover:bg-indigo-50/70 p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-indigo-300 transition cursor-pointer" title="클릭하면 주도주 건강도 산출 공식과 1년 추이를 볼 수 있습니다">
+            <div class="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">주도주 RS80+</div>
+            <div class="flex flex-wrap items-baseline gap-1 mt-0.5">
+              <span id="regime-leader-pct" class="font-extrabold text-slate-900 tabular-nums text-sm sm:text-base">-</span>
+              <span id="regime-leader-tag" class="text-[10px] font-bold text-slate-500 truncate">-</span>
+            </div>
+            <div id="regime-leader-sub" class="text-[9px] sm:text-[10px] text-slate-400 tabular-nums mt-0.5 truncate">클릭: 추세·공식</div>
+          </button>
+        </div>
+
+        <!-- Concise Minervini Briefing -->
+        <div id="regime-plain-guide" class="text-xs text-slate-700 bg-indigo-50/60 border border-indigo-200 rounded-xl px-3 py-2.5 leading-relaxed">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-indigo-950 text-[11px] sm:text-xs">오늘의 미너비니 시장 총평</span>
+            <button type="button" onclick="openVcpDetailModal('breadth')" class="px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 font-semibold text-[10px] border border-indigo-200 transition whitespace-nowrap shrink-0">과거 비교표 · 활용법</button>
           </div>
-          <div id="dash-minervini-brief">데이터를 불러오면 오늘 지수(SPY·QQQ) 위치, 시장 폭, 상승추세 합격 종목 수를 바탕으로 미너비니 관점의 시장 해석과 행동 지침이 표시됩니다.</div>
+          <div id="dash-minervini-brief" class="text-[11px] sm:text-xs">데이터를 불러오면 오늘 지수(SPY·QQQ) 위치와 미너비니 관점의 실전 대응 지침이 표시됩니다.</div>
         </div>
       </div>
 
@@ -4298,27 +4297,60 @@ python -m unittest discover -s tests -v</pre>
       if (Array.isArray(parsed.spy_prices) && parsed.spy_prices.length) SPY_60 = parsed.spy_prices;
       if (parsed.market_regime) {
         currentRegimeData = parsed.market_regime;
-        document.getElementById("regime-badge").textContent = `시장 상태: ${parsed.market_regime.regime}`;
-        document.getElementById("regime-policy").textContent = parsed.market_regime.policy;
         if (parsed.market_regime.pct_above_50_sma != null) document.getElementById("regime-b50").textContent = `${parsed.market_regime.pct_above_50_sma}%`;
         if (parsed.market_regime.pct_above_200_sma != null) document.getElementById("regime-b200").textContent = `${parsed.market_regime.pct_above_200_sma}%`;
         if (parsed.market_regime.leader_tt_pass_pct != null) document.getElementById("regime-leader-pct").textContent = `${parsed.market_regime.leader_tt_pass_pct}%`;
         const r = parsed.market_regime.regime;
         const badgeEl = document.getElementById("regime-badge");
-        if (r === "RISK_OFF") {
-          badgeEl.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shrink-0";
-        } else if (r === "RISK_ON") {
-          badgeEl.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0";
-        } else {
-          badgeEl.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0";
-        }
+        const policyEl = document.getElementById("regime-policy");
+        const sumEl = document.getElementById("regime-summary-line");
+        const heroEl = document.getElementById("regime-hero-box");
+        const regMap = {
+          "RISK_ON": {
+            badge: "🟢 공격 투자 (강세장)",
+            policy: "적극 매수 가능 · 정상 비중 돌파 진입",
+            sum: "지수와 주도주 체력이 모두 강합니다. VCP 완성 후 거래량을 동반해 돌파하는 종목에 정상 비중으로 진입하세요.",
+            bCls: "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300 whitespace-nowrap",
+            pCls: "text-xs sm:text-sm font-bold text-emerald-900",
+            hCls: "rounded-xl p-3 sm:p-3.5 bg-emerald-50/80 border border-emerald-200 space-y-1.5"
+          },
+          "CAUTION": {
+            badge: "🟡 신중 접근 (혼조장)",
+            policy: "선별 소액 접근 · 확실한 VCP만 소량 진입",
+            sum: "시장 체력이 엇갈리는 혼조 구간입니다. 진입 비중을 평소 절반으로 줄이고, 돌파 실패 시 즉시 손절하세요.",
+            bCls: "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap",
+            pCls: "text-xs sm:text-sm font-bold text-amber-900",
+            hCls: "rounded-xl p-3 sm:p-3.5 bg-amber-50/80 border border-amber-200 space-y-1.5"
+          },
+          "DEFENSIVE": {
+            badge: "🟠 방어 모드 (약세 전환)",
+            policy: "신규 매수 자제 · 현금 70~80% 유지 권장",
+            sum: "지수 체력이 약해져 돌파 실패율이 높은 구간입니다. 무리한 매수는 피하고, 현금을 지키며 최상위 주도주만 관찰하세요.",
+            bCls: "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-orange-100 text-orange-900 border border-orange-300 whitespace-nowrap",
+            pCls: "text-xs sm:text-sm font-bold text-orange-900",
+            hCls: "rounded-xl p-3 sm:p-3.5 bg-orange-50/80 border border-orange-200 space-y-1.5"
+          },
+          "RISK_OFF": {
+            badge: "🔴 매수 중단 (하락장)",
+            policy: "신규 매수 금지 · 현금 90%+ 방어 집중",
+            sum: "본격적인 하락·조정장입니다. 모든 신규 매수를 멈추고 보유 종목 손절선만 지키며 다음 강세장까지 현금을 보존하세요.",
+            bCls: "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300 whitespace-nowrap",
+            pCls: "text-xs sm:text-sm font-bold text-rose-900",
+            hCls: "rounded-xl p-3 sm:p-3.5 bg-rose-50/80 border border-rose-200 space-y-1.5"
+          }
+        };
+        const rm = regMap[r] || regMap["CAUTION"];
+        if (badgeEl) { badgeEl.textContent = rm.badge; badgeEl.className = rm.bCls; }
+        if (policyEl) { policyEl.textContent = rm.policy; policyEl.className = rm.pCls; }
+        if (sumEl) sumEl.textContent = rm.sum;
+        if (heroEl) heroEl.className = rm.hCls;
       }
       currentTradeDate = parsed.trade_date || "최신 종가";
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `업데이트: ${formatUpdateTimestamp(parsed.generated_at || null)}`;
-      document.getElementById("data-mode-badge").className = "px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+      if (updBadge) updBadge.textContent = `v52 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
       syncTradePlanFromTicker(stocks[0].ticker);
