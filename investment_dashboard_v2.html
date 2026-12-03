@@ -891,6 +891,24 @@
               <p class="text-[10px] text-indigo-900">집 PC에서만 쓸 때는 비워 두세요. 나중에 Cloudflare Workers 등 프록시 주소를 넣으면 모바일 GitHub Pages에서도 그대로 연동됩니다.</p>
             </div>
           </div>
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900">☁️ GitHub 비공개 Gist 자동 동기화 (PC ↔ 아이폰 · 파일 전송 불필요)</div>
+                <div class="text-[11px] text-slate-500">GitHub 토큰(<code>gist</code> 권한)을 PC와 아이폰에 한 번씩만 넣으면, 별표(★)·매수·매도 내역이 비공개 Gist로 자동 동기화됩니다.</div>
+              </div>
+              <span id="gh-sync-status" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">미연결</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="gh-token-input" type="password" placeholder="ghp_... (GitHub Tokens classic - gist 권한만 체크)" class="flex-1 min-w-[220px] px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
+              <button id="btn-gh-connect" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">연결 · 지금 동기화</button>
+              <button id="btn-gh-pull" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">GitHub에서 불러오기</button>
+              <button id="btn-gh-disconnect" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">해제</button>
+            </div>
+            <div class="text-[10px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+              <strong>토큰 발급 30초 방법:</strong> GitHub 로그인 → 우측 상단 프로필 → <code>Settings</code> → 맨 아래 <code>Developer settings</code> → <code>Personal access tokens</code> → <code>Tokens (classic)</code> → <code>Generate new token (classic)</code> → <strong><code>gist</code> 체크박스 1개만 선택</strong> 후 생성
+            </div>
+          </div>
           <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="font-bold text-slate-900">내 종목·일지 기기 간 이동 (PC ↔ 아이폰)</span>
@@ -1600,12 +1618,127 @@ python -m unittest discover -s tests -v</pre>
     function loadLsJson(key, fallback) {
       try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
     }
+    const LS_GH_TOKEN_KEY = "sepa_v2_gh_token";
+    const LS_GH_GIST_KEY = "sepa_v2_gh_gist_id";
+    const LS_UPDATED_AT_KEY = "sepa_v2_user_updated_at";
+    let ghSyncTimer = null;
+
+    function setGhSyncBadge(txt, cls) {
+      const el = document.getElementById("gh-sync-status");
+      if (!el) return;
+      el.textContent = txt;
+      el.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${cls}`;
+    }
+
+    async function findOrCreateSepaGist(token, createPayload) {
+      let gistId = localStorage.getItem(LS_GH_GIST_KEY) || "";
+      const headers = { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" };
+      if (!gistId) {
+        const listRes = await fetch("https://api.github.com/gists?per_page=30", { headers, cache: "no-store" });
+        if (!listRes.ok) throw new Error(`HTTP ${listRes.status}`);
+        const gists = await listRes.json();
+        const found = (gists || []).find(g => g.files && g.files["sepa_user_state.json"]);
+        if (found) {
+          gistId = found.id;
+          localStorage.setItem(LS_GH_GIST_KEY, gistId);
+        }
+      }
+      if (!gistId && createPayload) {
+        const crRes = await fetch("https://api.github.com/gists", {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            description: "SEPA V2.0 User Data (Auto Sync)",
+            public: false,
+            files: { "sepa_user_state.json": { content: JSON.stringify(createPayload, null, 2) } }
+          })
+        });
+        if (!crRes.ok) throw new Error(`HTTP ${crRes.status}`);
+        const created = await crRes.json();
+        gistId = created.id;
+        localStorage.setItem(LS_GH_GIST_KEY, gistId);
+      }
+      return gistId;
+    }
+
+    async function pushUserStateToGitHub(silent = true) {
+      const token = (localStorage.getItem(LS_GH_TOKEN_KEY) || "").trim();
+      if (!token) return;
+      try {
+        const updatedAt = localStorage.getItem(LS_UPDATED_AT_KEY) || new Date().toISOString();
+        const payload = { updated_at: updatedAt, watchlist: [...watchlist], openPositions, journalTrades };
+        const gistId = await findOrCreateSepaGist(token, payload);
+        if (gistId) {
+          const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+            method: "PATCH",
+            headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+            body: JSON.stringify({ files: { "sepa_user_state.json": { content: JSON.stringify(payload, null, 2) } } })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
+        const tStr = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+        setGhSyncBadge(`🟢 자동 동기화됨 (${tStr})`, "bg-emerald-100 text-emerald-800 border-emerald-300");
+        if (!silent) showToast("GitHub 비공개 Gist에 저장 완료!");
+      } catch (e) {
+        setGhSyncBadge("🔴 동기화 오류 (토큰 확인)", "bg-rose-100 text-rose-800 border-rose-300");
+        if (!silent) showToast(`GitHub 동기화 실패: ${e.message}`);
+      }
+    }
+
+    async function pullUserStateFromGitHub(silent = true, forceOverwrite = false) {
+      const token = (localStorage.getItem(LS_GH_TOKEN_KEY) || "").trim();
+      if (!token) return;
+      try {
+        const gistId = await findOrCreateSepaGist(token, null);
+        if (!gistId) {
+          await pushUserStateToGitHub(silent);
+          return;
+        }
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" },
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const g = await res.json();
+        const raw = g.files && g.files["sepa_user_state.json"] && g.files["sepa_user_state.json"].content;
+        if (!raw) return;
+        const remote = JSON.parse(raw);
+        const localTs = localStorage.getItem(LS_UPDATED_AT_KEY) || "";
+        const localEmpty = watchlist.size === 0 && openPositions.length === 0 && journalTrades.length === 0;
+        if (forceOverwrite || localEmpty || (remote.updated_at && remote.updated_at > localTs)) {
+          if (Array.isArray(remote.watchlist)) watchlist = new Set(remote.watchlist);
+          if (Array.isArray(remote.openPositions)) openPositions = remote.openPositions;
+          if (Array.isArray(remote.journalTrades)) journalTrades = remote.journalTrades;
+          localStorage.setItem(LS_WATCH_KEY, JSON.stringify([...watchlist]));
+          localStorage.setItem(LS_POS_KEY, JSON.stringify(openPositions));
+          localStorage.setItem(LS_JOURNAL_KEY, JSON.stringify(journalTrades));
+          if (remote.updated_at) localStorage.setItem(LS_UPDATED_AT_KEY, remote.updated_at);
+          renderDashboard();
+          renderPositionsTab();
+          renderJournalTab();
+          if (!silent) showToast(`GitHub에서 불러오기 완료! (관심 ${watchlist.size}개 · 보유 ${openPositions.length}개)`);
+        } else if (!localEmpty && (!remote.updated_at || localTs > remote.updated_at)) {
+          await pushUserStateToGitHub(true);
+        }
+        const tStr = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+        setGhSyncBadge(`🟢 자동 동기화됨 (${tStr})`, "bg-emerald-100 text-emerald-800 border-emerald-300");
+      } catch (e) {
+        setGhSyncBadge("🔴 연결 오류 (토큰 확인)", "bg-rose-100 text-rose-800 border-rose-300");
+        if (!silent) showToast(`GitHub 불러오기 실패: ${e.message}`);
+      }
+    }
+
     function saveUserState() {
       try {
         localStorage.setItem(LS_WATCH_KEY, JSON.stringify([...watchlist]));
         localStorage.setItem(LS_POS_KEY, JSON.stringify(openPositions));
         localStorage.setItem(LS_JOURNAL_KEY, JSON.stringify(journalTrades));
+        localStorage.setItem(LS_UPDATED_AT_KEY, new Date().toISOString());
       } catch (e) {}
+      if (localStorage.getItem(LS_GH_TOKEN_KEY)) {
+        clearTimeout(ghSyncTimer);
+        ghSyncTimer = setTimeout(() => pushUserStateToGitHub(true), 1200);
+      }
     }
 
     let watchlist = new Set(loadLsJson(LS_WATCH_KEY, []));
@@ -4527,6 +4660,28 @@ python -m unittest discover -s tests -v</pre>
       r.readAsText(f);
       e.target.value = "";
     });
+    const ghTokInp = document.getElementById("gh-token-input");
+    const savedGhTok = localStorage.getItem(LS_GH_TOKEN_KEY) || "";
+    if (ghTokInp && savedGhTok) ghTokInp.value = savedGhTok;
+    document.getElementById("btn-gh-connect")?.addEventListener("click", async () => {
+      const tok = (document.getElementById("gh-token-input")?.value || "").trim();
+      if (!tok) { showToast("GitHub 토큰을 입력해 주세요"); return; }
+      localStorage.setItem(LS_GH_TOKEN_KEY, tok);
+      localStorage.removeItem(LS_GH_GIST_KEY);
+      setGhSyncBadge("연결 중...", "bg-amber-100 text-amber-800 border-amber-300");
+      await pullUserStateFromGitHub(false, false);
+    });
+    document.getElementById("btn-gh-pull")?.addEventListener("click", () => {
+      pullUserStateFromGitHub(false, true);
+    });
+    document.getElementById("btn-gh-disconnect")?.addEventListener("click", () => {
+      localStorage.removeItem(LS_GH_TOKEN_KEY);
+      localStorage.removeItem(LS_GH_GIST_KEY);
+      if (ghTokInp) ghTokInp.value = "";
+      setGhSyncBadge("미연결", "bg-slate-100 text-slate-600 border-slate-200");
+      showToast("GitHub 동기화 연결을 해제했습니다");
+    });
+    if (savedGhTok) pullUserStateFromGitHub(true, false);
     checkRealtimeStatus();
     lucide.createIcons();
     renderDashboard();
