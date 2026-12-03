@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v59</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v60</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-04 00:15</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-04 00:25</span>
       </div>
     </div>
 
@@ -148,46 +148,53 @@
       </div>
 
       <!-- KPI Strip (Slimmed for compact layout; Click to filter list) -->
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+      <div class="grid grid-cols-2 lg:grid-cols-6 gap-2.5">
         <button id="card-kpi-watch" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-amber-400 transition cursor-pointer">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-1.5">
             <span class="text-xs font-semibold text-slate-700">내 관심종목</span>
             <span id="dash-kpi-watch" class="text-lg font-bold text-amber-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">별표(★)로 찜한 종목 (클릭 필터)</div>
+          <div class="text-[10px] text-slate-400 truncate">별표(★)로 찜한 종목</div>
         </button>
         <button id="card-kpi-tt" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-emerald-400 transition cursor-pointer">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-1.5">
             <span class="text-xs font-semibold text-slate-700">상승추세 합격</span>
             <span id="dash-kpi-tt" class="text-lg font-bold text-emerald-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">10가지 추세 조건 통과 (클릭 필터)</div>
+          <div class="text-[10px] text-slate-400 truncate">10가지 추세 조건 통과</div>
         </button>
         <button id="card-kpi-near" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-blue-400 transition cursor-pointer">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-700">돌파 임박</span>
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-xs font-semibold text-slate-700">피벗 돌파 임박</span>
             <span id="dash-kpi-near" class="text-lg font-bold text-blue-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">저항선 3% 이내 접근 (클릭 필터)</div>
+          <div class="text-[10px] text-slate-400 truncate">60일 저항선 -3% 이내 대기</div>
         </button>
         <button id="card-kpi-eod" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-indigo-400 transition cursor-pointer">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-700">돌파 확인됨</span>
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-xs font-semibold text-slate-700">피벗 돌파 확인</span>
             <span id="dash-kpi-eod" class="text-lg font-bold text-indigo-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">종가 돌파 + 거래량 1.4배↑</div>
+          <div class="text-[10px] text-slate-400 truncate">종가 피벗↑ + 거래량 1.4배↑</div>
         </button>
-        <button id="card-kpi-warn" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-rose-400 transition cursor-pointer col-span-2 lg:col-span-1">
-          <div class="flex items-center justify-between gap-2">
+        <button id="card-kpi-squat" type="button" class="text-left bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-amber-400 transition cursor-pointer">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-xs font-semibold text-amber-900">돌파 후 눌림</span>
+            <span id="dash-kpi-squat" class="text-lg font-bold text-amber-700 tabular-nums">0</span>
+          </div>
+          <div class="text-[10px] text-amber-700/80 truncate">거래량↓ 피벗 -3%~+1% 숨고르기</div>
+        </button>
+        <button id="card-kpi-warn" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-rose-400 transition cursor-pointer">
+          <div class="flex items-center justify-between gap-1.5">
             <span class="text-xs font-semibold text-slate-700">손절 위험 경고</span>
             <span id="dash-kpi-warn" class="text-lg font-bold text-rose-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">손절선 이탈 보유 종목 (보유탭)</div>
+          <div class="text-[10px] text-slate-400 truncate">손절선 이탈 보유 종목</div>
         </button>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        <div class="xl:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div id="dash-pipeline-card" class="scroll-mt-20 xl:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
           <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900">우선 검토 후보 (SEPA Pipeline)</h2>
@@ -206,21 +213,21 @@
           </div>
           <div id="dash-mobile-cards" class="md:hidden divide-y divide-slate-100 max-h-[540px] overflow-y-auto"></div>
           <div class="hidden md:block overflow-x-auto flex-1 max-h-[960px] overflow-y-auto">
-            <table class="w-full min-w-[1020px] text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-[11px]">
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 sticky top-0 z-10 whitespace-nowrap">
-                  <th class="py-2.5 pl-3 pr-1">★</th>
-                  <th class="py-2.5 px-1.5 text-center" title="동점이면 같은 순위로 묶입니다">우선순위</th>
-                  <th data-sort="sepa_priority" class="dash-sort-th py-2.5 px-2 text-center cursor-pointer hover:text-slate-900 select-none" title="추세(필수)→타이밍/패턴→실적→RS 순으로 산출한 검토 우선순위">검토순위 ↕<br><span class="text-[10px] font-normal text-slate-400">SEPA 기준</span></th>
-                  <th data-sort="ticker" class="dash-sort-th py-2.5 px-2 cursor-pointer hover:text-slate-900 select-none">종목 ↕</th>
-                  <th data-sort="sector" class="dash-sort-th py-2.5 px-2 cursor-pointer hover:text-slate-900 select-none">산업/섹터 ↕</th>
-                  <th data-sort="system_rs_rank" class="dash-sort-th py-2.5 px-2 text-right cursor-pointer hover:text-slate-900 select-none">상승순위 (RS) ↕<br><span class="text-[10px] font-normal text-slate-400">99점 만점</span></th>
-                  <th data-sort="tt_status" class="dash-sort-th py-2.5 px-2 text-center cursor-pointer hover:text-slate-900 select-none">상승추세 합격 ↕<br><span class="text-[10px] font-normal text-slate-400">10개 조건</span></th>
-                  <th data-sort="eps_growth_yoy" class="dash-sort-th py-2.5 px-2 text-right cursor-pointer hover:text-slate-900 select-none">이익/매출 성장 ↕<br><span class="text-[10px] font-normal text-slate-400">전년 대비</span></th>
-                  <th data-sort="pattern_status" class="dash-sort-th py-2.5 px-2 cursor-pointer hover:text-slate-900 select-none">차트 모양 ↕<br><span class="text-[10px] font-normal text-slate-400">변동성 수축</span></th>
-                  <th data-sort="pivot_distance_pct" class="dash-sort-th py-2.5 px-2 text-right cursor-pointer hover:text-slate-900 select-none">돌파선 거리 ↕<br><span class="text-[10px] font-normal text-slate-400">0%가 돌파선</span></th>
-                  <th data-sort="vol_ratio" class="dash-sort-th py-2.5 px-2 text-right cursor-pointer hover:text-slate-900 select-none">거래량 배수 ↕<br><span class="text-[10px] font-normal text-slate-400">1.4x↑ 돌파</span></th>
-                  <th data-sort="entry_status" class="dash-sort-th py-2.5 px-3 cursor-pointer hover:text-slate-900 select-none">지금 사도 되나? ↕<br><span class="text-[10px] font-normal text-slate-400">매수 판정</span></th>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold text-slate-600 sticky top-0 z-10 whitespace-nowrap">
+                  <th class="py-2 pl-2 pr-0.5">★</th>
+                  <th class="py-2 px-1 text-center" title="동점이면 같은 순위로 묶입니다">순위</th>
+                  <th data-sort="sepa_priority" class="dash-sort-th py-2 px-1 text-center cursor-pointer hover:text-slate-900 select-none" title="추세(필수)→타이밍/패턴→실적→RS 순으로 산출한 검토 점수">점수 ↕<br><span class="text-[9px] font-normal text-slate-400">SEPA</span></th>
+                  <th data-sort="ticker" class="dash-sort-th py-2 px-1.5 cursor-pointer hover:text-slate-900 select-none">종목 ↕</th>
+                  <th data-sort="sector" class="dash-sort-th py-2 px-1 cursor-pointer hover:text-slate-900 select-none">섹터 ↕</th>
+                  <th data-sort="system_rs_rank" class="dash-sort-th py-2 px-1 text-right cursor-pointer hover:text-slate-900 select-none">RS ↕<br><span class="text-[9px] font-normal text-slate-400">99점</span></th>
+                  <th data-sort="tt_status" class="dash-sort-th py-2 px-1 text-center cursor-pointer hover:text-slate-900 select-none">추세 ↕<br><span class="text-[9px] font-normal text-slate-400">10조건</span></th>
+                  <th data-sort="eps_growth_yoy" class="dash-sort-th py-2 px-1 text-right cursor-pointer hover:text-slate-900 select-none">EPS/매출 ↕<br><span class="text-[9px] font-normal text-slate-400">YoY</span></th>
+                  <th data-sort="pattern_status" class="dash-sort-th py-2 px-1 cursor-pointer hover:text-slate-900 select-none">패턴 ↕<br><span class="text-[9px] font-normal text-slate-400">VCP</span></th>
+                  <th data-sort="pivot_distance_pct" class="dash-sort-th py-2 px-1 text-right cursor-pointer hover:text-slate-900 select-none">피벗거리 ↕<br><span class="text-[9px] font-normal text-slate-400">0%=돌파선</span></th>
+                  <th data-sort="vol_ratio" class="dash-sort-th py-2 px-1 text-right cursor-pointer hover:text-slate-900 select-none">거래량 ↕<br><span class="text-[9px] font-normal text-slate-400">1.4x↑</span></th>
+                  <th data-sort="entry_status" class="dash-sort-th py-2 px-1.5 cursor-pointer hover:text-slate-900 select-none">매수 판정 ↕<br><span class="text-[9px] font-normal text-slate-400">피벗 기준</span></th>
                 </tr>
               </thead>
               <tbody id="dash-tbody" class="divide-y divide-slate-100"></tbody>
@@ -1958,6 +1965,14 @@ python -m unittest discover -s tests -v</pre>
       document.getElementById("dash-kpi-tt").textContent = ttPass.length;
       document.getElementById("dash-kpi-near").textContent = nearPivot.length;
       document.getElementById("dash-kpi-eod").textContent = eodConf.length;
+      const squatList = ttPass.filter(s => {
+        const nearPiv = Number(s.pivot_distance_pct || 0) >= -3.0 && Number(s.pivot_distance_pct || 0) <= 1.0;
+        const lowVol = Number(s.vol_ratio || 99) < 1.0;
+        const touchedRecently = s.entry_status === "FAILED BREAKOUT" || (Array.isArray(s.prices) && s.pivot > 0 && s.prices.slice(-6, -1).some(p => p >= s.pivot * 0.995));
+        return nearPiv && lowVol && touchedRecently;
+      });
+      const kpiSquatEl = document.getElementById("dash-kpi-squat");
+      if (kpiSquatEl) kpiSquatEl.textContent = squatList.length;
       document.getElementById("dash-kpi-warn").textContent = warns;
 
       // Dynamic Today's Minervini Market Briefing & Comparative Breadth Tags
@@ -2095,32 +2110,32 @@ python -m unittest discover -s tests -v</pre>
         const secLabel = fmtSector(s.sector);
         return `
           <tr data-ticker="${s.ticker}" class="dash-row cursor-pointer ${sel ? "bg-blue-50/70" : "hover:bg-slate-50"}">
-            <td class="py-2.5 pl-3 pr-1 whitespace-nowrap"><button data-star="${s.ticker}" class="star-btn ${star}">★</button></td>
-            <td class="py-2.5 px-1.5 text-center font-bold tabular-nums text-slate-700 whitespace-nowrap">${s.tied_rank}순위</td>
-            <td class="py-2.5 px-2 text-center whitespace-nowrap">
-              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-bold tabular-nums ${
+            <td class="py-2 pl-2 pr-0.5 whitespace-nowrap"><button data-star="${s.ticker}" class="star-btn ${star}">★</button></td>
+            <td class="py-2 px-1 text-center font-bold tabular-nums text-slate-700 whitespace-nowrap">${s.tied_rank}</td>
+            <td class="py-2 px-1 text-center whitespace-nowrap">
+              <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
                 s.sepa_priority >= 75 ? "bg-emerald-100 text-emerald-800" :
                 s.sepa_priority >= 55 ? "bg-blue-100 text-blue-800" :
                 s.tt_status === "PASS" ? "bg-slate-100 text-slate-700" : "bg-rose-50 text-rose-500"
               }">${s.sepa_priority}점</span>
-              <div class="text-[9px] text-slate-500 mt-0.5 tabular-nums">${s.sepa_detail.setupPts}+${s.sepa_detail.rsPts}+${s.sepa_detail.fundPts}</div>
+              <div class="text-[9px] text-slate-400 mt-0.5 tabular-nums">${s.sepa_detail.setupPts}+${s.sepa_detail.rsPts}+${s.sepa_detail.fundPts}</div>
             </td>
-            <td class="py-2.5 px-2 whitespace-nowrap"><div class="font-bold text-slate-900">${s.ticker}</div><div class="text-[11px] text-slate-500 truncate max-w-[125px]">${s.name}</div></td>
-            <td class="py-2.5 px-2 text-slate-600 whitespace-nowrap">${secLabel}</td>
-            <td class="py-2.5 px-2 text-right font-bold tabular-nums whitespace-nowrap">${s.system_rs_rank}점 <span class="text-[10px] font-normal text-slate-500">${tierKr[s.rs_tier] || s.rs_tier}</span></td>
-            <td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${ttCls}">${s.tt_status === "PASS" ? "합격" : "불합격"}</span></td>
-            <td class="py-2.5 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
-              <div>${fmtPct(s.eps_growth_yoy)} / ${fmtPct(s.sales_growth_yoy)}</div>
-              <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+            <td class="py-2 px-1.5 whitespace-nowrap"><div class="font-bold text-slate-900">${s.ticker}</div><div class="text-[10px] text-slate-500 truncate max-w-[82px]">${s.name}</div></td>
+            <td class="py-2 px-1 text-slate-600 whitespace-nowrap">${secLabel}</td>
+            <td class="py-2 px-1 text-right font-bold tabular-nums whitespace-nowrap">${s.system_rs_rank} <span class="text-[9px] font-normal text-slate-400">${tierKr[s.rs_tier] || s.rs_tier}</span></td>
+            <td class="py-2 px-1 text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${ttCls}">${s.tt_status === "PASS" ? "합격" : "미달"}</span></td>
+            <td class="py-2 px-1 text-right tabular-nums text-slate-700 whitespace-nowrap">
+              <div>${fmtPct(s.eps_growth_yoy)}/${fmtPct(s.sales_growth_yoy)}</div>
+              <span class="inline-block mt-0.5 px-1 py-0.5 rounded text-[9px] font-semibold ${
                 String(s.sepa_fund_badge || "").includes("합격") ? "bg-emerald-50 text-emerald-700" :
                 String(s.sepa_fund_badge || "").includes("부분") ? "bg-blue-50 text-blue-700" :
                 String(s.sepa_fund_badge || "").includes("미달") ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-400"
-              }">${s.sepa_fund_badge || "미수집"}</span>
+              }">${String(s.sepa_fund_badge || "미수집").replace(" (3분기↑ 15%+)", "★").replace(" (15%+)", "")}</span>
             </td>
-            <td class="py-2.5 px-2 text-[11px] font-medium text-slate-700 whitespace-nowrap">${patKr[s.pattern_status] || s.pattern_status}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap">${s.pivot_distance_pct > 0 ? "+" : ""}${s.pivot_distance_pct}%</td>
-            <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap">${s.vol_ratio}x</td>
-            <td class="py-2.5 px-3 text-[11px] whitespace-nowrap ${entCls}">${entKr[s.entry_status] || s.entry_status}</td>
+            <td class="py-2 px-1 text-[10px] font-medium text-slate-700 whitespace-nowrap">${(patKr[s.pattern_status] || s.pattern_status).replace("수축완성 (VCP)", "VCP완성").replace("수축검토필요", "수축검토")}</td>
+            <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${s.pivot_distance_pct > 0 ? "+" : ""}${s.pivot_distance_pct}%</td>
+            <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${s.vol_ratio}x</td>
+            <td class="py-2 px-1.5 text-[10px] whitespace-nowrap ${entCls}">${(entKr[s.entry_status] || s.entry_status).replace(" (내일 시가검토)", "").replace(" (관찰)", "").replace(" (추격금지)", "")}</td>
           </tr>
         `;
       }).join("");
@@ -2449,7 +2464,7 @@ python -m unittest discover -s tests -v</pre>
             <div><strong>💡 쉬운 해석 (돌파 유지율 ${winPct}%):</strong> ${ftInterpret}</div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
               <span>• <strong>참고 (눌림목 vs 실패 구분):</strong> 돌파 후 <strong>거래량이 줄면서(1.0배↓) 피벗 -3% 이내에서 약하락</strong>하다가 다시 치고 오르는 건 건강한 숨고르기(스쿼트)로 좋은 재진입 후보가 되지만, <strong>돌파 당일 거래량이 터지며 종가로 밀리는 경우</strong>는 매도 물량이 강하다는 위험 신호입니다.</span>
-              <button type="button" onclick="state.listMode='squat';document.querySelectorAll('.list-filter-btn').forEach(b=>{const act=b.dataset.list==='squat';b.className=act?'list-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-amber-600 text-white':'list-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700';});switchTab('dashboard');renderDashboard();" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold hover:bg-amber-200 shrink-0 transition">🟡 대시보드에서 눌림목 후보만 모아보기 →</button>
+              <button type="button" onclick="state.listMode='squat';document.querySelectorAll('.list-filter-btn').forEach(b=>{const act=b.dataset.list==='squat';b.className=act?'list-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-amber-600 text-white':'list-filter-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700';});switchTab('dashboard');renderDashboard();setTimeout(()=>document.getElementById('dash-pipeline-card')?.scrollIntoView({behavior:'smooth',block:'start'}),80);" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold hover:bg-amber-200 shrink-0 transition">🟡 대시보드에서 눌림목 후보만 모아보기 →</button>
             </div>
           </div>`;
         ftEl.innerHTML = msg;
@@ -4567,7 +4582,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v59 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v60 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -4629,6 +4644,7 @@ python -m unittest discover -s tests -v</pre>
     document.getElementById("card-kpi-tt").addEventListener("click", () => setDashListFilter("tt_all"));
     document.getElementById("card-kpi-near").addEventListener("click", () => setDashListFilter("near_pivot"));
     document.getElementById("card-kpi-eod").addEventListener("click", () => setDashListFilter("eod_confirmed"));
+    document.getElementById("card-kpi-squat")?.addEventListener("click", () => { setDashListFilter("squat"); document.getElementById("dash-pipeline-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
     document.getElementById("card-kpi-warn").addEventListener("click", () => switchTab("positions"));
 
     document.querySelectorAll(".dash-sort-th").forEach(th => {
