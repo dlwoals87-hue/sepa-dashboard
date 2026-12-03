@@ -55,6 +55,9 @@ def evaluate_ftd_and_distribution_proxy(df: Optional[pd.DataFrame], label: str =
 
     # Find lowest close/low in first 25 sessions of window as Rally Attempt Day 1
     swing_idx = int(pd.Series(lows[:25]).idxmin())
+    rally_day = (len(closes) - 1) - swing_idx
+    last_ret_pct = round(((closes[-1] / closes[-2]) - 1.0) * 100.0, 2) if len(closes) >= 2 and closes[-2] else None
+    last_vol_ratio = round(vols[-1] / vols[-2], 2) if len(vols) >= 2 and vols[-2] else None
     ftd_idx = None
     for i in range(swing_idx + 3, len(closes)):
         ret = (closes[i] / closes[i - 1]) - 1.0
@@ -68,6 +71,9 @@ def evaluate_ftd_and_distribution_proxy(df: Optional[pd.DataFrame], label: str =
             "dist_25d": dist_25d,
             "ftd_status": "NO_FTD_PROXY",
             "ftd_date": None,
+            "rally_day": rally_day,
+            "last_ret_pct": last_ret_pct,
+            "last_vol_ratio": last_vol_ratio,
             "ftd_quality_note": f"최근 반등 시도 중 거래량 동반 +1.25%↑ FTD 유사 신호 미발생 (최근 25일 분산일 {dist_25d}일)",
         }
 
@@ -98,6 +104,9 @@ def evaluate_ftd_and_distribution_proxy(df: Optional[pd.DataFrame], label: str =
         "ftd_status": status,
         "ftd_date": ftd_date,
         "dist_after_ftd": dist_after,
+        "rally_day": rally_day,
+        "last_ret_pct": last_ret_pct,
+        "last_vol_ratio": last_vol_ratio,
         "ftd_quality_note": note,
     }
 
