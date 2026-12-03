@@ -1,6 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0f172a"/>
-  <path d="M96 356 L192 260 L264 308 L412 144" fill="none" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="340,144 412,144 412,216" fill="none" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="256" y="446" text-anchor="middle" font-family="Arial,sans-serif" font-size="64" font-weight="bold" fill="#f8fafc">SEPA V2</text>
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="484" height="484" rx="104" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
+  <!-- Subtle grid lines -->
+  <line x1="76" y1="180" x2="436" y2="180" stroke="#94a3b8" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="76" y1="260" x2="436" y2="260" stroke="#94a3b8" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8"/>
+  <line x1="76" y1="340" x2="436" y2="340" stroke="#94a3b8" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8"/>
+  <!-- VCP contraction to breakout area -->
+  <path d="M84 336 L142 252 L182 316 L232 264 L264 294 L308 268 L416 128 L416 376 L84 376 Z" fill="url(#areaGrad)"/>
+  <!-- VCP contraction to breakout line -->
+  <path d="M84 336 L142 252 L182 316 L232 264 L264 294 L308 268 L416 128" fill="none" stroke="url(#lineGrad)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Breakout glow dot -->
+  <circle cx="416" cy="128" r="24" fill="#fbbf24" fill-opacity="0.28"/>
+  <circle cx="416" cy="128" r="12" fill="#fbbf24"/>
+  <!-- Minimalist luxury wordmark -->
+  <text x="256" y="444" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700" letter-spacing="12" fill="#f8fafc">SEPA</text>
 </svg>
