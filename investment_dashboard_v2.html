@@ -525,9 +525,10 @@
           <span class="text-[11px] text-slate-300 ml-auto hidden lg:inline">이평선: <span class="text-sky-400">50일</span> · <span class="text-purple-400">150일</span> · <span class="text-amber-400">200일</span> | 점선: 피벗/7%손절</span>
         </div>
 
-        <!-- Lightweight Charts Container (with Chart.js fallback container if needed) -->
-        <div id="tv-chart-wrap" class="relative h-72 md:h-96 w-full border border-slate-200 rounded-xl overflow-hidden bg-white">
-          <div id="candle-mts-legend" class="absolute top-1.5 left-1.5 sm:left-2 z-10 pointer-events-none flex flex-wrap gap-x-2 gap-y-0.5 sm:gap-2.5 text-[10px] sm:text-[11px] font-semibold bg-white/85 px-1.5 sm:px-2 py-0.5 rounded border border-slate-200/80 tabular-nums max-w-[92%]">
+        <!-- Mobile-only MA Legend (placed outside chart so candles are never covered on phones) -->
+        <!-- Lightweight Charts Container -->
+        <div class="relative w-full">
+          <div id="candle-mts-legend" class="mb-1.5 md:mb-0 md:absolute md:top-1.5 md:left-2 md:z-10 md:pointer-events-none flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] sm:text-[11px] font-semibold bg-slate-50 md:bg-white/85 px-2 py-1 md:py-0.5 rounded-lg md:rounded border border-slate-200 tabular-nums md:max-w-[92%]">
             <span class="text-emerald-600">● <span id="mts-ma1-lbl">10일선</span>: <span id="mts-ma1-val">-</span></span>
             <span class="text-pink-600">● <span id="mts-ma2-lbl">20일선</span>: <span id="mts-ma2-val">-</span></span>
             <span class="text-sky-600">● <span id="mts-ma3-lbl">50일선</span>: <span id="mts-ma3-val">-</span></span>
@@ -536,7 +537,9 @@
             <span class="text-blue-700">-- 피벗: <span id="mts-piv-val">-</span></span>
             <span class="text-rose-600">-- 7%손절: <span id="mts-stp-val">-</span></span>
           </div>
-          <div id="tv-chart" class="w-full h-full"></div>
+          <div id="tv-chart-wrap" class="relative h-80 md:h-96 w-full border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div id="tv-chart" class="w-full h-full"></div>
+          </div>
         </div>
         <div id="tv-rs-wrap" class="w-full border border-slate-200 rounded-xl overflow-hidden bg-white">
           <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 space-y-1 text-[11px]">
@@ -886,6 +889,19 @@
                 <button id="btn-save-rt-proxy" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">저장</button>
               </div>
               <p class="text-[10px] text-indigo-900">집 PC에서만 쓸 때는 비워 두세요. 나중에 Cloudflare Workers 등 프록시 주소를 넣으면 모바일 GitHub Pages에서도 그대로 연동됩니다.</p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-slate-900">내 종목·일지 기기 간 이동 (PC ↔ 아이폰)</span>
+              <span class="text-[11px] text-slate-500 ml-1">관심종목·보유종목·매매일지를 파일로 내보내 다른 기기에서 그대로 불러올 수 있습니다.</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-export-user-state" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800">내 종목 백업 저장</button>
+              <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">
+                백업 파일 불러오기
+                <input id="inp-import-user-state" type="file" accept=".json,application/json" class="hidden" />
+              </label>
             </div>
           </div>
         </div>
@@ -4472,6 +4488,44 @@ python -m unittest discover -s tests -v</pre>
     document.getElementById("btn-rt-refresh")?.addEventListener("click", () => {
       const targets = [state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)];
       fetchRealtimeQuotes(targets, false).then(() => renderSetupsTab());
+    });
+    document.getElementById("btn-export-user-state")?.addEventListener("click", () => {
+      const payload = {
+        exported_at: new Date().toISOString(),
+        watchlist: [...watchlist],
+        openPositions,
+        journalTrades
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sepa_my_data_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("내 관심·보유종목·일지 백업 파일을 저장했습니다");
+    });
+    document.getElementById("inp-import-user-state")?.addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.watchlist)) watchlist = new Set(data.watchlist);
+          if (Array.isArray(data.openPositions)) openPositions = data.openPositions;
+          if (Array.isArray(data.journalTrades)) journalTrades = data.journalTrades;
+          saveUserState();
+          renderDashboard();
+          renderPositionsTab();
+          renderJournalTab();
+          showToast(`백업 복원 완료! (관심 ${watchlist.size}개 · 보유 ${openPositions.length}개)`);
+        } catch (err) {
+          showToast("백업 파일 형식이 올바르지 않습니다");
+        }
+      };
+      r.readAsText(f);
+      e.target.value = "";
     });
     checkRealtimeStatus();
     lucide.createIcons();
