@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v54</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v55</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-03 23:00</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-03 23:25</span>
       </div>
     </div>
 
@@ -269,6 +269,15 @@
 
     <!-- ==================== TAB 2: MARKET & LEADERSHIP ==================== -->
     <section id="tab-market" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+        <div class="text-xs text-slate-600">
+          <strong class="text-slate-900">지수 실제 데이터 검증:</strong> 아래 50일선·200일선 판정은 실제 일봉 종가 이동평균으로 자동 계산됩니다.
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openIndexMaModal('SPY')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">📈 SPY 차트(50·200일선) 확인</button>
+          <button type="button" onclick="openIndexMaModal('QQQ')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 shadow-sm transition">📈 QQQ 차트(50·200일선) 확인</button>
+        </div>
+      </div>
       <!-- 1. Index Health Cards (Plain Korean) -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
@@ -506,7 +515,13 @@
             <label class="inline-flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer">
               <input id="chk-spy-overlay" type="checkbox" /> SPY 상대비교(%)
             </label>
-            <select id="setup-ticker-select" class="w-full sm:w-auto sm:max-w-[260px] min-w-0 px-2.5 py-1.5 sm:py-1 rounded-lg border border-slate-300 bg-white font-semibold truncate"></select>
+            <div class="relative w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 min-w-0">
+              <div class="relative w-full sm:w-52">
+                <input id="setup-ticker-search" type="search" autocomplete="off" placeholder="🔍 티커·기업명 검색 (예: NVDA, Apple)" class="w-full px-2.5 py-1.5 sm:py-1 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <div id="setup-search-results" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+              </div>
+              <select id="setup-ticker-select" class="w-full sm:w-auto sm:max-w-[230px] min-w-0 px-2.5 py-1.5 sm:py-1 rounded-lg border border-slate-300 bg-white font-semibold truncate"></select>
+            </div>
           </div>
         </div>
 
@@ -955,7 +970,7 @@ python -m unittest discover -s tests -v</pre>
           <div class="text-sm font-bold text-amber-400">0. 왜 이 까다로운 조건들을 다 맞춰야 하나요? (미너비니 SEPA의 근본 원리)</div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-              <strong class="text-emerald-400">① 왜 하락장(RISK_OFF)에선 무조건 쉬나요?</strong>
+              <strong class="text-emerald-400">① 왜 하락장(🔴 매수 중단)에선 무조건 쉬나요?</strong>
               <p class="text-slate-300 mt-1">개별 주식의 약 75%는 전체 시장(S&amp;P 500·나스닥) 방향을 따라갑니다. 폭풍우가 치는 바다에서는 튼튼한 배도 파도에 휩쓸려 손절당할 확률이 높으므로, 불리한 싸움을 아예 피해서 원금을 지키는 것입니다.</p>
             </div>
             <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
@@ -1088,24 +1103,24 @@ python -m unittest discover -s tests -v</pre>
           <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
             <h3 class="text-sm font-bold text-slate-900">3. 차트 모양 (VCP) · 돌파 기준선(피벗) · 거래량 배수</h3>
             <p><strong>VCP (변동성 수축 패턴):</strong> 주가가 크게 오른 뒤 쉬어갈 때, 하락 폭이 갈수록 작아지고(예: -20% → -10% → -4%) 거래량이 마르는 건강한 매집 구간입니다.</p>
-            <p><strong>돌파 기준선 (피벗):</strong> 최근 60일 동안 주가가 막혔던 최고가 저항선입니다. <code>돌파선 거리</code>가 0%에 가까울수록 돌파 직전이며, 종가가 이 선을 넘고 동시에 <strong>거래량이 50일 평균의 1.40배 이상</strong> 터지면 <strong>돌파 확인(EOD Confirmed)</strong>이 됩니다.</p>
+            <p><strong>돌파 기준선 (피벗):</strong> 최근 60일 동안 주가가 막혔던 최고가 저항선입니다. <code>돌파선 거리</code>가 0%에 가까울수록 돌파 직전이며, 종가가 이 선을 넘고 동시에 <strong>거래량이 50일 평균의 1.40배 이상</strong> 터지면 <strong>돌파확인 (내일 시가검토)</strong>이 됩니다.</p>
           </div>
 
           <!-- Market Regime & TTM Card -->
           <div class="p-4 rounded-2xl bg-amber-50/50 border border-amber-200 space-y-2">
-            <h3 class="text-sm font-bold text-amber-900">4. 시장 상태(Regime) 4단계별 매수 기준 · TTM · 손절</h3>
+            <h3 class="text-sm font-bold text-amber-900">4. 시장 상태(투자 환경) 4단계별 매수 기준 · 최근 12개월 실적 · 손익비</h3>
             <div class="bg-white p-3 rounded-xl border border-amber-100 space-y-1">
-              <p>• <span class="font-bold text-emerald-700">RISK_ON (NORMAL · 정상 매수):</span> SPY·QQQ 모두 50일·200일선 위 + 시장 폭(50·200일선 위 비율) 50% 이상 → 정상 신규 진입</p>
-              <p>• <span class="font-bold text-amber-700">CAUTION (SELECTIVE · 선별 소액):</span> 지수·시장 폭 혼조세 → 최상위 주도주만 소액 선별 진입</p>
-              <p>• <span class="font-bold text-orange-700">DEFENSIVE (RESTRICTED · 매수 제한):</span> SPY/QQQ 중 하나라도 200일선 아래 또는 둘 다 50일선 아래 → 신규 매수 제한</p>
-              <p>• <span class="font-bold text-rose-700">RISK_OFF (PAUSE · 매수 중단):</span> SPY·QQQ 모두 200일선 아래 → <strong>신규 매수 전면 금지(현금 보유)</strong></p>
+              <p>• <span class="font-bold text-emerald-700">🟢 공격 투자 (강세장 · 정상 매수):</span> SPY·QQQ 모두 50일·200일선 위 + 시장 폭(50·200일선 위 비율) 50% 이상 → 정상 신규 진입</p>
+              <p>• <span class="font-bold text-amber-700">🟡 신중 접근 (혼조장 · 선별 소액):</span> 지수·시장 폭 혼조세 → 최상위 주도주만 소액 선별 진입</p>
+              <p>• <span class="font-bold text-orange-700">🟠 방어 모드 (약세 전환 · 매수 제한):</span> SPY/QQQ 중 하나라도 200일선 아래 또는 둘 다 50일선 아래 → 현금 70~80% 유지, 신규 매수 제한</p>
+              <p>• <span class="font-bold text-rose-700">🔴 매수 중단 (하락장 · 전면 금지):</span> SPY·QQQ 모두 200일선 아래 → <strong>신규 매수 전면 금지(현금 90%+ 방어)</strong></p>
             </div>
-            <p><strong>TTM:</strong> 가장 최근 4개 분기를 합산한 "최근 12개월 실적" | <strong>R-multiple:</strong> 1회 허용손실(계좌의 0.5%, 손절폭 최대 7%) 대비 수익 배수</p>
+            <p><strong>최근 12개월 실적(TTM):</strong> 가장 최근 4개 분기를 합산한 실적 | <strong>손익비(R 배수):</strong> 1회 허용손실(계좌의 0.5%, 손절폭 최대 7%) 대비 수익 배수</p>
           </div>
 
           <!-- FTD & Distribution Card -->
           <div class="p-4 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2">
-            <h3 class="text-sm font-bold text-sky-900">★ Follow-Through Day(FTD) &amp; 분산일이란?</h3>
+            <h3 class="text-sm font-bold text-sky-900">★ 상승 전환일(FTD) &amp; 기관 매도일(분산일)이란?</h3>
             <p><strong>FTD (추세 전환 확인일):</strong> 시장이 하락 후 반등을 시작할 때, <strong>반등 4일차 이후 전일보다 거래량이 늘면서 지수가 강하게(+1.25%↑) 상승</strong>해 기관의 매수 복귀를 알리는 신호입니다.</p>
             <p><strong>왜 이후 약세(분산일)를 계속 봐야 하나요?</strong> FTD가 나와도 곧바로 거래량이 실린 하락(분산일: -0.2%↓ + 전일보다 거래량↑)이 2~3일 겹치거나 FTD 날의 저점을 깨면 <strong>'가짜 반등'</strong>일 확률이 높습니다. (2번 <code>Market &amp; Leadership</code> 탭에서 실시간 품질 판독 가능)</p>
           </div>
@@ -1132,7 +1147,7 @@ python -m unittest discover -s tests -v</pre>
               <p>• <strong class="text-slate-800">차트 다지는 중 / 지켜보기:</strong> 상승추세는 통과해 베이스 형성 중이거나 조건 충족 대기 상태</p>
               <p>• <strong class="text-amber-700">급등이격 (추격금지):</strong> 피벗 대비 이미 +5% 초과 상승해 추격 매수 금지</p>
               <p>• <strong class="text-rose-700">돌파실패:</strong> 장중에 피벗을 넘었으나 종가에 다시 피벗 아래로 밀림</p>
-              <p>• <strong class="text-rose-700">시장약세로 매수금지:</strong> 시장 상태가 <code>RISK_OFF</code>여서 개별 종목과 무관하게 신규 매수 차단</p>
+              <p>• <strong class="text-rose-700">시장약세로 매수금지:</strong> 시장 상태가 <strong>🔴 매수 중단(하락장)</strong>이어서 개별 종목과 무관하게 신규 매수 차단</p>
               <p>• <strong class="text-slate-400">데이터없음:</strong> 주가·거래량·피벗 데이터 부족</p>
             </div>
           </div>
@@ -1344,26 +1359,54 @@ python -m unittest discover -s tests -v</pre>
       </div>
       <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="font-bold text-slate-900 mb-1">1. 시장 상태 (Market Regime)</div>
-          <p><strong>RISK_ON:</strong> SPY·QQQ 상승추세 + 시장 폭 50% 이상 → 정상 매수 / <strong>CAUTION:</strong> 혼조세 → 최상위 종목만 선별 매수 / <strong>DEFENSIVE:</strong> 지수 약세 → 신규 매수 제한 / <strong>RISK_OFF:</strong> SPY·QQQ 모두 200일선 아래 → <strong>신규 매수 중단(현금 보유)</strong></p>
+          <div class="font-bold text-slate-900 mb-1">1. 시장 상태 (투자 환경 4단계)</div>
+          <p><strong>🟢 공격 투자 (강세장):</strong> SPY·QQQ 상승추세 + 시장 폭 50% 이상 → 정상 비중 매수<br>
+          <strong>🟡 신중 접근 (혼조장):</strong> 지수·시장 폭 엇갈림 → 최상위 종목만 절반 이하 소액 매수<br>
+          <strong>🟠 방어 모드 (약세 전환):</strong> 지수 약세 → 현금 70~80% 유지, 신규 매수 자제<br>
+          <strong>🔴 매수 중단 (하락장):</strong> SPY·QQQ 모두 200일선 아래 → <strong>신규 매수 전면 금지(현금 90%+ 방어)</strong></p>
         </div>
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="font-bold text-slate-900 mb-1">2. System RS Rank (상대강도, 1~99점)</div>
-          <p>과열 지표인 RSI가 아니라, <strong>전체 적격 종목 중 이 종목의 3·6·12개월 주가 상승률이 상위 몇 %인지</strong> 나타냅니다. (3개월 40% + 6개월 30% + 12개월 30% 가중). <strong>80점 이상이면 시장 주도주(Leader)</strong>입니다.</p>
+          <div class="font-bold text-slate-900 mb-1">2. 상대강도 순위 (RS 점수, 1~99점)</div>
+          <p>과열 지표인 RSI가 아니라, <strong>전체 투자 가능 종목 중 이 종목의 3·6·12개월 주가 상승률이 상위 몇 %인지</strong> 나타냅니다. (3개월 40% + 6개월 30% + 12개월 30% 가중). <strong>80점 이상이면 시장 주도주</strong>입니다.</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="font-bold text-slate-900 mb-1">3. TT Status (Stage 2 추세 템플릿)</div>
-          <p>주가가 50·150·200일선 위에 정배열로 놓여 있고, 52주 저점 대비 +30% 이상·고점 대비 -25% 이내이며, RS 70 이상인 <strong>10개 조건(TT01~TT10)을 모두 만족해야 PASS</strong>가 됩니다.</p>
+          <div class="font-bold text-slate-900 mb-1">3. 상승추세 합격 여부 (미너비니 10단계 기준)</div>
+          <p>주가가 50·150·200일선 위에 정배열로 놓여 있고, 52주 저점 대비 +30% 이상·고점 대비 -25% 이내이며, RS 70 이상인 <strong>10가지 추세 조건을 모두 만족해야 '합격'</strong>이 됩니다.</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="font-bold text-slate-900 mb-1">4. VCP 패턴 &amp; Entry Status (진입 상태)</div>
-          <p><strong>VCP:</strong> 주가 조정 폭이 갈수록 줄어들고 거래량이 마르는 구간입니다. <strong>NEAR PIVOT</strong>은 저항선(피벗) 돌파 직전 대기 상태이며, <strong>EOD CONFIRMED</strong>는 종가가 피벗을 넘고 거래량이 50일 평균의 <strong>1.40배 이상</strong> 터진 돌파 확인 상태입니다.</p>
+          <div class="font-bold text-slate-900 mb-1">4. 차트 수축(VCP) &amp; 매수 판정 상태</div>
+          <p><strong>수축완성(VCP):</strong> 주가 하락 폭이 갈수록 줄어들고 거래량이 마르는 매집 구간입니다.<br>
+          • <strong>돌파임박 (관찰):</strong> 저항선(피벗) 돌파 직전(-3% 이내)에서 대기 중인 상태<br>
+          • <strong>돌파확인 (내일 시가검토):</strong> 종가가 피벗을 넘고 거래량이 50일 평균의 <strong>1.40배 이상</strong> 터진 상태<br>
+          • <strong>매수가능 구간:</strong> 다음 날 시가가 피벗 ~ +5% 이내에서 시작해 실제 진입 가능한 상태 (피벗 +5% 초과 시 <strong>급등이격·추격금지</strong>)</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="font-bold text-slate-900 mb-1">5. 손절과 R-multiple</div>
-          <p>한 번 매수할 때 계좌 전체의 <strong>0.5%</strong>만 잃도록 수량을 정하고, 손절폭은 최대 <strong>7%</strong>를 넘지 않습니다. 매매 결과는 1회 위험(1R) 대비 몇 배를 벌었는지(예: +2.5R, -1.0R)로 복기합니다.</p>
+          <div class="font-bold text-slate-900 mb-1">5. 손절과 손익비 (R 배수)</div>
+          <p>한 번 매수할 때 계좌 전체의 <strong>0.5%</strong>만 잃도록 수량을 정하고, 손절폭은 최대 <strong>7%</strong>를 넘지 않습니다. 매매 결과는 1회 허용손실(1R) 대비 몇 배를 벌었는지(예: +2.5R, -1.0R)로 복기합니다.</p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Index (SPY / QQQ) 50D & 200D MA Verification Modal -->
+  <div id="index-ma-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-xl border border-slate-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="index-ma-title" class="text-base font-bold text-slate-900">SPY 차트 · 50일선 / 200일선 실제 데이터 검증</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">시장 상태 판정이 실제 일봉 종가와 이동평균선에 근거했는지 차트로 직접 확인할 수 있습니다.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-idx-spy" onclick="openIndexMaModal('SPY')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">SPY (S&amp;P 500)</button>
+          <button type="button" id="btn-idx-qqq" onclick="openIndexMaModal('QQQ')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">QQQ (나스닥 100)</button>
+          <button type="button" onclick="closeIndexMaModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 ml-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="index-ma-metrics" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+      <div class="relative h-72 w-full bg-slate-50/70 rounded-xl border border-slate-200 p-2">
+        <canvas id="index-ma-canvas"></canvas>
+      </div>
+      <div id="index-ma-note" class="text-[11px] text-slate-500"></div>
     </div>
   </div>
 
@@ -1502,6 +1545,13 @@ python -m unittest discover -s tests -v</pre>
       "Real Estate": "부동산", "Finance": "금융", "Capital Goods": "산업재/자본재", "Public Utilities": "유틸리티", "Basic Industries": "기초소재", "Transportation": "운송", "Miscellaneous": "기타", "Unknown": "미분류"
     };
     const fmtSector = s => SECTOR_KR[s] || s || "미분류";
+    const REGIME_KR_MAP = {
+      "RISK_ON": "🟢 공격 투자 (강세장)",
+      "CAUTION": "🟡 신중 접근 (혼조장)",
+      "DEFENSIVE": "🟠 방어 모드 (약세 전환)",
+      "RISK_OFF": "🔴 매수 중단 (하락장)"
+    };
+    function fmtRegimeKr(code) { return REGIME_KR_MAP[code] || code || "🟡 신중 접근 (혼조장)"; }
 
     const DEMO_STOCKS = [
       { ticker: "NVDA", name: "NVIDIA Corp.", sector: "Technology", price: 138.4, pe: 46.2, roe: 112.5, divYield: 0.03, system_rs_rank: 96, rs_tier: "Elite", tt_status: "PASS", fail_reasons: [], eps_growth_yoy: 103.0, sales_growth_yoy: 94.0, eps_trend: "가속 (48% → 78% → 103%)", pattern_status: "VCP_VALIDATED", pivot: 140.5, pivot_distance_pct: -1.49, vol_ratio: 0.72, entry_status: "NEAR PIVOT", universe_status: "ACTIONABLE", universe_reason: "ELIGIBLE", prices: makeSeries(108, 138.4, 0.04, 2), revenueB: [26.9, 27.0, 60.9, 118.4], netIncomeB: [9.7, 4.4, 29.8, 63.2] },
@@ -2239,22 +2289,26 @@ python -m unittest discover -s tests -v</pre>
 
         const translateProxy = (p, name, idxObj) => {
           if (!p) return `${name} 신호 데이터 대기 중입니다.`;
-          const dist = p.distribution_days_25d ?? 0;
+          const dist = p.dist_25d ?? p.distribution_days_25d ?? 0;
           const above200 = idxObj && idxObj.above_200;
           const above50 = idxObj && idxObj.above_50;
-          const ftdStr = p.ftd_triggered
+          const isFtd = !!(p.ftd_triggered || p.ftd_status === "FTD_HOLDING" || p.ftd_status === "FTD_WEAKENING");
+          const ftdFailed = p.ftd_status === "FTD_UNDERCUT_FAILED";
+          const ftdStr = isFtd
             ? `상승 전환일(FTD) 신호 감지 (${p.ftd_date || "최근"})`
-            : "아직 확실한 상승 전환일(FTD) 미출현";
+            : ftdFailed
+              ? `상승 전환일(${p.ftd_date || "최근"}) 저점 이탈로 무효화`
+              : "아직 확실한 상승 전환일(FTD) 미출현";
           const distStr = `최근 25일 기관 매도일(분산일) ${dist}회`;
 
           let soWhat = "";
-          if (!above200 && !p.ftd_triggered) {
+          if (!above200 && !isFtd) {
             soWhat = dist <= 1
               ? "기관의 추가 투매는 줄었지만 아직 바닥을 돌리는 강한 매수세(FTD)가 없고 장기 하락 구간입니다. <strong>성급히 바닥을 예측해 사지 말고 FTD 출현이나 50일선 회복을 기다려야 합니다.</strong>"
               : `200일선 아래에서 기관 매도(${dist}회)까지 겹쳐 추가 하락 위험이 큽니다. <strong>신규 매수는 멈추고 현금을 지켜야 합니다.</strong>`;
-          } else if (p.ftd_triggered && dist < 4 && above50) {
+          } else if (isFtd && dist < 4 && above50) {
             soWhat = "기관 매수 신호(FTD)가 켜졌고 매도 물량도 적어 <strong>단기 추세 전환이 양호하게 유지</strong>되고 있습니다. <strong>개별 VCP 돌파 시 소액부터 진입을 검토</strong>할 수 있습니다.";
-          } else if (p.ftd_triggered) {
+          } else if (isFtd) {
             soWhat = `반등 신호(FTD)는 떴지만 최근 분산일(${dist}회) 또는 50일선 아래 저항으로 <strong>반등이 꺾일 위험</strong>이 있습니다. <strong>추격 매수를 피하고 보수적으로 보세요.</strong>`;
           } else if (above200 && above50 && dist < 4) {
             soWhat = "50·200일선 위에서 기관 매도 압력도 적어 <strong>건강한 상승 흐름</strong>입니다. <strong>상승추세 합격 + VCP 돌파 종목에 적극 대응</strong>할 수 있는 환경입니다.";
@@ -2263,7 +2317,12 @@ python -m unittest discover -s tests -v</pre>
           } else {
             soWhat = "200일선 위에서 단기 숨고르기(50일선 아래) 중입니다. <strong>50일선 재안착과 거래량 동반 반등 여부를 확인</strong>한 뒤 진입하는 것이 안전합니다.";
           }
-          return `<div>${ftdStr} · ${distStr}.</div><div class="mt-1 text-slate-700">→ <strong>그래서:</strong> ${soWhat}</div>`;
+          return `<div>${ftdStr} · ${distStr}.</div>` +
+            `<div class="mt-1 text-slate-700">→ <strong>그래서:</strong> ${soWhat}</div>` +
+            `<div class="mt-2 p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 space-y-0.5">` +
+              `<div>• <strong>상승 전환일(FTD):</strong> 반등 4일차↑ 거래량 동반 +1.25%↑ 급등 (기관 매수 복귀)</div>` +
+              `<div>• <strong>기관 매도일(분산일):</strong> 전일比 -0.2%↓ 하락 + 거래량 증가 (25일 내 4회↑ 주의)</div>` +
+            `</div>`;
         };
         document.getElementById("mkt-spy-ftd").innerHTML = translateProxy(rg.spy_ftd_proxy, "SPY", rg.spy);
         document.getElementById("mkt-qqq-ftd").innerHTML = translateProxy(rg.qqq_ftd_proxy, "QQQ", rg.qqq);
@@ -2301,7 +2360,7 @@ python -m unittest discover -s tests -v</pre>
           feelAction = "<strong>① 지금 느낄 점:</strong> 오르는 섹터와 약한 섹터가 엇갈리는 혼조세(시장 폭 " + b200 + ")입니다.<br><strong>② 오늘 할 일:</strong> 주도 섹터 위주로 <strong>평소 절반 이하 소액으로만 시범 매수</strong>하고, 수익이 확인될 때만 비중을 늘리세요.";
         }
         document.getElementById("mkt-ftd-live-diagnosis").innerHTML =
-          `<div class="font-bold text-indigo-950 mb-1">현재 시장 판독: ${regName} (전체 종목 중 200일선 위 비율 ${b200})</div>` +
+          `<div class="font-bold text-indigo-950 mb-1">현재 시장 판독: ${fmtRegimeKr(regName)} (전체 종목 중 200일선 위 비율 ${b200})</div>` +
           `<div>${feelAction}</div>`;
       }
 
@@ -2640,7 +2699,10 @@ python -m unittest discover -s tests -v</pre>
         fetchRealtimeQuotes(targets, true);
       }
       const selEl = document.getElementById("setup-ticker-select");
-      selEl.innerHTML = stocks.map(s => `<option value="${s.ticker}" ${s.ticker === state.selectedTicker ? "selected" : ""}>${s.ticker} - ${s.name}</option>`).join("");
+      const sq = (document.getElementById("setup-ticker-search")?.value || "").trim().toLowerCase();
+      const selPool = sq ? filterStocksByQuery(sq) : stocks;
+      const finalSelPool = selPool.some(x => x.ticker === state.selectedTicker) ? selPool : (stocks.find(x => x.ticker === state.selectedTicker) ? [stocks.find(x => x.ticker === state.selectedTicker), ...selPool] : selPool);
+      selEl.innerHTML = finalSelPool.map(s => `<option value="${s.ticker}" ${s.ticker === state.selectedTicker ? "selected" : ""}>${s.ticker} - ${s.name}</option>`).join("");
       const s = stocks.find(x => x.ticker === state.selectedTicker) || stocks[0];
       if (!s) return;
 
@@ -2806,7 +2868,7 @@ python -m unittest discover -s tests -v</pre>
           else cons.push("수축 폭 거침 (7% 손절선 이탈 위험)");
           if (c6Pass) pros.push(`피벗($${pivPrice.toFixed(2)}) 돌파 + 거래량 ${curVolRatio}배 유입`);
           else cons.push(`거래량(${curVolRatio}배) 또는 피벗 돌파 대기`);
-          if ((currentRegimeData?.regime || "") === "RISK_OFF") cons.push("전체 시장 RISK_OFF (약세장 실패율 주의)");
+          if ((currentRegimeData?.regime || "") === "RISK_OFF") cons.push("전체 시장 🔴 매수 중단(하락장) — 실패율 주의");
           const flipTxt = c6Pass
             ? `종가가 피벗($${pivPrice.toFixed(2)}) 아래로 대량 거래량과 함께 밀리거나 손절선($${(pivPrice * 0.93).toFixed(2)}) 이탈 시 즉시 매도·무효화`
             : `피벗($${pivPrice.toFixed(2)})을 거래량 1.40배↑로 돌파 마감 + 시장 단기폭(50일선↑) 회복 시 매수 검토로 전환`;
@@ -2829,8 +2891,8 @@ python -m unittest discover -s tests -v</pre>
             actBadge = s.system_rs_rank >= 90 ? "소액 시범 매수 검토 (약세장 예외 · 1/4 비중)" : "매수 보류 (약세장 · 현금 방어)";
             actCls = s.system_rs_rank >= 90 ? "bg-amber-50 border-amber-300 text-amber-950" : "bg-rose-50 border-rose-200 text-rose-900";
             actDesc = s.system_rs_rank >= 90
-              ? `돌파·거래량·RS 90+ 주도주 요건은 충족했으나 전체 시장이 RISK_OFF입니다. 본격 비중 대신 <strong>평소 1/4 이하 소액으로만 테스트</strong>하고 <strong>$${(pivPrice * 0.93).toFixed(2)} 손절선</strong>을 엄수하세요.`
-              : `개별 돌파는 떴으나 시장이 RISK_OFF이고 RS(${s.system_rs_rank}점)가 최상위(90+)에 못 미쳐 돌파 실패 위험이 큽니다. 지수 회복 전까지 현금을 지키세요.`;
+              ? `돌파·거래량·RS 90+ 주도주 요건은 충족했으나 전체 시장이 <strong>🔴 매수 중단(하락장)</strong>입니다. 본격 비중 대신 <strong>평소 1/4 이하 소액으로만 테스트</strong>하고 <strong>$${(pivPrice * 0.93).toFixed(2)} 손절선</strong>을 엄수하세요.`
+              : `개별 돌파는 떴으나 시장이 <strong>🔴 매수 중단(하락장)</strong>이고 RS(${s.system_rs_rank}점)가 최상위(90+)에 못 미쳐 돌파 실패 위험이 큽니다. 지수 회복 전까지 현금을 지키세요.`;
           } else {
             actBadge = "매수 적합 (정상 진입 검토)";
             actCls = "bg-emerald-50 border-emerald-300 text-emerald-950";
@@ -3778,6 +3840,72 @@ python -m unittest discover -s tests -v</pre>
       });
     });
 
+    function filterStocksByQuery(q) {
+      const nq = (q || "").trim().toLowerCase();
+      if (!nq) return stocks;
+      const exact = [], prefix = [], sub = [];
+      for (const s of stocks) {
+        const t = s.ticker.toLowerCase(), n = (s.name || "").toLowerCase();
+        if (t === nq) exact.push(s);
+        else if (t.startsWith(nq)) prefix.push(s);
+        else if (t.includes(nq) || n.includes(nq)) sub.push(s);
+      }
+      return [...exact, ...prefix, ...sub];
+    }
+    const setupSearchInput = document.getElementById("setup-ticker-search");
+    const setupSearchRes = document.getElementById("setup-search-results");
+    if (setupSearchInput && setupSearchRes) {
+      const renderSearchDropdown = () => {
+        const q = setupSearchInput.value.trim();
+        if (!q) { setupSearchRes.classList.add("hidden"); setupSearchRes.innerHTML = ""; return; }
+        const matches = filterStocksByQuery(q).slice(0, 25);
+        if (!matches.length) {
+          setupSearchRes.innerHTML = `<div class="px-3 py-2 text-slate-400">일치하는 기업이 없습니다</div>`;
+        } else {
+          setupSearchRes.innerHTML = matches.map(m => `
+            <button type="button" data-pick="${m.ticker}" class="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2">
+              <span class="truncate"><strong class="text-slate-900">${m.ticker}</strong> <span class="text-slate-500">${m.name}</span></span>
+              <span class="text-[10px] font-bold text-indigo-600 shrink-0">RS ${m.system_rs_rank}</span>
+            </button>`).join("");
+          setupSearchRes.querySelectorAll("button[data-pick]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.selectedTicker = btn.dataset.pick;
+              setupSearchInput.value = "";
+              setupSearchRes.classList.add("hidden");
+              renderSetupsTab();
+            });
+          });
+        }
+        setupSearchRes.classList.remove("hidden");
+      };
+      setupSearchInput.addEventListener("input", () => {
+        renderSearchDropdown();
+        const q = setupSearchInput.value.trim();
+        const selEl = document.getElementById("setup-ticker-select");
+        if (selEl) {
+          const matches = q ? filterStocksByQuery(q) : stocks;
+          const pool = matches.length ? matches : stocks;
+          selEl.innerHTML = pool.map(s => `<option value="${s.ticker}" ${s.ticker === state.selectedTicker ? "selected" : ""}>${s.ticker} - ${s.name}</option>`).join("");
+        }
+      });
+      setupSearchInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const matches = filterStocksByQuery(setupSearchInput.value);
+          if (matches.length) {
+            state.selectedTicker = matches[0].ticker;
+            setupSearchInput.value = "";
+            setupSearchRes.classList.add("hidden");
+            renderSetupsTab();
+          }
+        }
+      });
+      document.addEventListener("click", e => {
+        if (!setupSearchInput.contains(e.target) && !setupSearchRes.contains(e.target)) {
+          setupSearchRes.classList.add("hidden");
+        }
+      });
+    }
     document.getElementById("setup-ticker-select").addEventListener("change", e => {
       state.selectedTicker = e.target.value;
       renderSetupsTab();
@@ -3848,7 +3976,7 @@ python -m unittest discover -s tests -v</pre>
     // Budget Example Modal events
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
-        ["budget-example-modal", "pyramid-guide-modal", "partial-sell-modal", "progress-example-modal", "import-modal", "guide-modal", "vcp-detail-modal"].forEach(id => {
+        ["budget-example-modal", "pyramid-guide-modal", "partial-sell-modal", "progress-example-modal", "import-modal", "guide-modal", "vcp-detail-modal", "index-ma-modal"].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains("hidden")) {
             el.classList.add("hidden");
@@ -4356,7 +4484,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v54 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v55 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -5040,7 +5168,7 @@ python -m unittest discover -s tests -v</pre>
 
         let decisionTxt = "";
         if (rg.regime === "RISK_OFF") {
-          decisionTxt = `현재 시장이 <strong>RISK_OFF(매수 중단)</strong>이므로, 이 기업이 ${passCnt}/6개 조건을 충족하더라도 <strong>지금은 매수하지 말고 관심종목(★)에만 담아두고</strong> 지수 회복을 기다리세요.`;
+          decisionTxt = `현재 시장이 <strong>🔴 매수 중단(하락장)</strong>이므로, 이 기업이 ${passCnt}/6개 조건을 충족하더라도 <strong>지금은 매수하지 말고 관심종목(★)에만 담아두고</strong> 지수 회복을 기다리세요.`;
         } else if (passCnt >= 5 && s.tt_status === "PASS") {
           decisionTxt = `미너비니·오닐의 6가지 핵심 질문 중 <strong>${passCnt}개</strong>를 통과한 최상위 주도주 후보입니다. 피벗($${s.pivot}) 돌파 시 거래량(1.40배↑)을 확인하며 진입을 검토하세요.`;
         } else if (passCnt >= 3) {
@@ -5135,7 +5263,7 @@ python -m unittest discover -s tests -v</pre>
                 <strong class="text-slate-900">Q6. [오닐 M · 시장 방향] 지금 전체 시장이 이 종목을 사도 되는 환경인가요?</strong>
                 ${qBadge(q6Pass)}
               </div>
-              <p class="text-slate-600 mt-1"><strong>현재 수치:</strong> 시장 상태 <strong>${rg.regime || "CAUTION"}</strong> (${rg.policy || "-"})<br><strong>왜 묻나요?</strong> 종목이 완벽해도 시장이 하락장(RISK_OFF)이면 4개 중 3개는 같이 떨어지기 때문입니다.</p>
+              <p class="text-slate-600 mt-1"><strong>현재 수치:</strong> 시장 상태 <strong>${fmtRegimeKr(rg.regime || "CAUTION")}</strong><br><strong>왜 묻나요?</strong> 종목이 완벽해도 시장이 하락장(🔴 매수 중단)이면 4개 중 3개는 같이 떨어지기 때문입니다.</p>
             </div>
           </div>
 
@@ -5257,6 +5385,135 @@ python -m unittest discover -s tests -v</pre>
     }
     document.getElementById("vcp-detail-modal")?.addEventListener("click", (e) => {
       if (e.target.id === "vcp-detail-modal") closeVcpDetailModal();
+    });
+
+    let indexMaChartInst = null;
+    function calcSmaArr(vals, period) {
+      const out = new Array(vals.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < vals.length; i++) {
+        sum += vals[i];
+        if (i >= period) sum -= vals[i - period];
+        if (i >= period - 1) out[i] = +(sum / period).toFixed(2);
+      }
+      return out;
+    }
+    async function openIndexMaModal(sym = "SPY") {
+      const modal = document.getElementById("index-ma-modal");
+      if (!modal) return;
+      const titleEl = document.getElementById("index-ma-title");
+      const metricsEl = document.getElementById("index-ma-metrics");
+      const noteEl = document.getElementById("index-ma-note");
+      const btnSpy = document.getElementById("btn-idx-spy");
+      const btnQqq = document.getElementById("btn-idx-qqq");
+      if (btnSpy && btnQqq) {
+        btnSpy.className = sym === "SPY" ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white" : "px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        btnQqq.className = sym === "QQQ" ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white" : "px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      }
+      if (titleEl) titleEl.textContent = `${sym} 일봉 차트 · 50일선 / 200일선 실제 데이터 검증`;
+
+      const rgObj = currentRegimeData ? (sym === "SPY" ? currentRegimeData.spy : currentRegimeData.qqq) : null;
+      if (metricsEl) {
+        if (rgObj && rgObj.status === "OK") {
+          const d50 = (((rgObj.close / rgObj.sma50) - 1) * 100).toFixed(2);
+          const d200 = (((rgObj.close / rgObj.sma200) - 1) * 100).toFixed(2);
+          metricsEl.innerHTML = `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500">${sym} 최신 종가</div><div class="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">$${rgObj.close}</div></div>
+            <div class="p-2.5 rounded-xl ${rgObj.above_50 ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"} border"><div class="text-[11px] text-slate-500">50일 이동평균선</div><div class="text-sm font-extrabold ${rgObj.above_50 ? "text-emerald-700" : "text-rose-700"} mt-0.5 tabular-nums">$${rgObj.sma50} (${rgObj.above_50 ? "위" : "아래"} ${d50 > 0 ? "+" : ""}${d50}%)</div></div>
+            <div class="p-2.5 rounded-xl ${rgObj.above_200 ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"} border"><div class="text-[11px] text-slate-500">200일 이동평균선</div><div class="text-sm font-extrabold ${rgObj.above_200 ? "text-emerald-700" : "text-rose-700"} mt-0.5 tabular-nums">$${rgObj.sma200} (${rgObj.above_200 ? "위" : "아래"} ${d200 > 0 ? "+" : ""}${d200}%)</div></div>`;
+        } else {
+          metricsEl.innerHTML = `<div class="col-span-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500">지수 데이터를 불러오는 중입니다.</div>`;
+        }
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+
+      let dates = [], closes = [];
+      if (sym === "SPY" && currentPayload?.spy_prices?.length >= 50 && currentPayload?.spy_dates?.length === currentPayload.spy_prices.length) {
+        dates = currentPayload.spy_dates;
+        closes = currentPayload.spy_prices;
+      } else if (sym === "QQQ" && currentPayload?.qqq_prices?.length >= 50 && currentPayload?.qqq_dates?.length === currentPayload.qqq_prices.length) {
+        dates = currentPayload.qqq_dates;
+        closes = currentPayload.qqq_prices;
+      }
+      if (closes.length < 220) {
+        try {
+          const r1 = await fetch(`/api/history?ticker=${sym}&period=2y`);
+          if (r1.ok) {
+            const j1 = await r1.json();
+            if (j1?.prices?.length >= 50) { dates = j1.dates || []; closes = j1.prices; }
+          }
+        } catch (_) {}
+      }
+      if (closes.length < 220) {
+        try {
+          const r2 = await fetch(`data/history/t_${sym}.json`);
+          if (r2.ok) {
+            const j2 = await r2.json();
+            if (j2?.prices?.length >= 50) { dates = j2.dates || []; closes = j2.prices; }
+          }
+        } catch (_) {}
+      }
+      if (closes.length < 50 && sym === "SPY" && currentPayload?.spy_prices?.length >= 50) {
+        closes = currentPayload.spy_prices;
+        dates = closes.map((_, i) => `D-${closes.length - 1 - i}`);
+      }
+
+      const canvas = document.getElementById("index-ma-canvas");
+      if (indexMaChartInst) { try { indexMaChartInst.destroy(); } catch (_) {} indexMaChartInst = null; }
+      if (!closes.length) {
+        if (noteEl) noteEl.textContent = `${sym} 일봉 시계열 파일이 아직 생성되지 않았습니다. GitHub Actions 또는 로컬 데이터 수집 후 차트가 표시됩니다. (위 종가·50일선·200일선 수치는 실제 수집 데이터입니다.)`;
+        return;
+      }
+
+      const sma50All = calcSmaArr(closes, 50);
+      const sma200All = calcSmaArr(closes, 200);
+      const viewLen = Math.min(180, closes.length);
+      const vDates = dates.slice(-viewLen);
+      const vClose = closes.slice(-viewLen);
+      const vSma50 = sma50All.slice(-viewLen);
+      let vSma200 = sma200All.slice(-viewLen);
+      const hasFull200 = vSma200.some(x => x !== null);
+      if (!hasFull200 && rgObj?.sma200) {
+        vSma200 = vClose.map(() => rgObj.sma200);
+      }
+      if (noteEl) {
+        noteEl.textContent = hasFull200
+          ? `실제 일봉 종가 기준 (최근 ${viewLen}거래일 표시 · 50일선·200일선 직접 계산 검증 완료)`
+          : `최근 ${viewLen}거래일 종가 · 50일선 표시 (200일선은 최신 기준선 $${rgObj?.sma200 ?? "-"} 점선 표시)`;
+      }
+      indexMaChartInst = new Chart(canvas.getContext("2d"), {
+        type: "line",
+        data: {
+          labels: vDates,
+          datasets: [
+            { label: `${sym} 종가`, data: vClose, borderColor: "#0f172a", borderWidth: 2, pointRadius: 0, tension: 0.1 },
+            { label: "50일 이동평균선", data: vSma50, borderColor: "#2563eb", borderWidth: 1.8, pointRadius: 0, tension: 0.1 },
+            { label: "200일 이동평균선", data: vSma200, borderColor: "#ea580c", borderWidth: 1.8, borderDash: hasFull200 ? [] : [5, 4], pointRadius: 0, tension: 0.1 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+            y: { ticks: { callback: v => "$" + v, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+    function closeIndexMaModal() {
+      const modal = document.getElementById("index-ma-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    document.getElementById("index-ma-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "index-ma-modal") closeIndexMaModal();
     });
   </script>
 

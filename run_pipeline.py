@@ -700,7 +700,10 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             "sp500_total": len(sp500_set) if sp500_set else 500,
             "ndx100_total": len(NDX100_SET),
         },
-        "spy_prices": [round(float(x), 2) for x in spy_df.tail(252)["Close"].tolist()] if (spy_df is not None and not spy_df.empty) else [],
+        "spy_dates": [d.strftime("%Y-%m-%d") for d in spy_df.tail(400).index] if (spy_df is not None and not spy_df.empty) else [],
+        "spy_prices": [round(float(x), 2) for x in spy_df.tail(400)["Close"].tolist()] if (spy_df is not None and not spy_df.empty) else [],
+        "qqq_dates": [d.strftime("%Y-%m-%d") for d in qqq_df.tail(400).index] if (qqq_df is not None and not qqq_df.empty) else [],
+        "qqq_prices": [round(float(x), 2) for x in qqq_df.tail(400)["Close"].tolist()] if (qqq_df is not None and not qqq_df.empty) else [],
         "stocks": analyzed_stocks,
         "excluded": uni["excluded"] + uni["errors"],
     }
@@ -724,7 +727,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                     os.remove(os.path.join(_d, _fn))
                 except Exception:
                     pass
-    gh_targets = list(dict.fromkeys([x["ticker"] for x in analyzed_stocks if x.get("tt_status") == "PASS" or x.get("in_ndx100")]))
+    gh_targets = list(dict.fromkeys(["SPY", "QQQ"] + [x["ticker"] for x in analyzed_stocks if x.get("tt_status") == "PASS" or x.get("in_ndx100")]))
     if gh_targets:
         print(f"      GitHub Pages용 정적 10년 차트/실적 파일 생성 중 ({len(gh_targets)}개 주요 종목)...")
         spy_10y = yf.Ticker("SPY").history(period="10y", interval="1d", auto_adjust=True)

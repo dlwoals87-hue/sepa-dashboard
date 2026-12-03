@@ -11,17 +11,26 @@ PROTECTED_NAMES = {".env", "toss_keys.json", "ohlcv_cache.pkl", "sepa_server.log
 
 def main():
     repo_dir = os.path.dirname(os.path.abspath(__file__))
-    downloads_dir = os.path.join(os.path.expanduser("~"), "Downloads")
-    patterns = [
-        os.path.join(downloads_dir, "sepa_github_deploy_*.zip"),
-        os.path.join(repo_dir, "sepa_github_deploy_*.zip"),
-    ]
+    parent_dir = os.path.dirname(repo_dir)
+    home_dir = os.path.expanduser("~")
+    search_dirs = list(dict.fromkeys([
+        parent_dir,
+        repo_dir,
+        r"C:\github",
+        os.path.join(home_dir, "Downloads"),
+        os.path.join(home_dir, "OneDrive", "Downloads"),
+        os.path.join(home_dir, "Desktop"),
+        os.path.join(home_dir, "OneDrive", "Desktop"),
+    ]))
     candidates = []
-    for pat in patterns:
-        candidates.extend(glob.glob(pat))
+    for d in search_dirs:
+        if os.path.isdir(d):
+            candidates.extend(glob.glob(os.path.join(d, "sepa_github_deploy_*.zip")))
 
     if not candidates:
-        print(f"[안내] 다운로드 폴더({downloads_dir})에서 sepa_github_deploy_*.zip 파일을 찾지 못했습니다.")
+        print("[안내] 아래 폴더들에서 sepa_github_deploy_*.zip 파일을 찾지 못했습니다:")
+        for d in search_dirs:
+            print(f"       - {d}")
         print("채팅에서 최신 ZIP 파일을 먼저 다운로드한 뒤 다시 실행해 주세요.")
         return
 
