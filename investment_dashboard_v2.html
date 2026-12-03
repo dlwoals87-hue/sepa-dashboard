@@ -33,9 +33,9 @@
         <img src="sepa-icon.svg" alt="SEPA" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-sm shrink-0" />
         <div class="flex items-center gap-1.5 min-w-0">
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
-            <span class="sm:hidden">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
+            <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v52</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v53</span>
         </div>
       </div>
 
@@ -75,7 +75,7 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 pb-24 md:pb-6 space-y-4 sm:space-y-5">
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 pb-24 md:pb-6 space-y-4 sm:space-y-5 overflow-x-hidden">
     <!-- ==================== TAB 1: DASHBOARD ==================== -->
     <section id="tab-dashboard" class="tab-panel space-y-5">
       <!-- Market Regime Top Banner (Pro Fintech Layout · Full Korean) -->
@@ -505,7 +505,7 @@
             <label class="inline-flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer">
               <input id="chk-spy-overlay" type="checkbox" /> SPY 상대비교(%)
             </label>
-            <select id="setup-ticker-select" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold"></select>
+            <select id="setup-ticker-select" class="w-full sm:w-auto sm:max-w-[260px] min-w-0 px-2.5 py-1.5 sm:py-1 rounded-lg border border-slate-300 bg-white font-semibold truncate"></select>
           </div>
         </div>
 
@@ -4349,7 +4349,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v52 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v53 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
