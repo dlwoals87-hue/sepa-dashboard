@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v53</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v54</span>
         </div>
       </div>
 
@@ -53,6 +53,7 @@
         <div class="flex items-center gap-2 min-w-0">
           <span id="data-mode-badge" class="font-semibold text-amber-700 whitespace-nowrap">샘플 모드</span>
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
+          <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
         <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-03 23:00</span>
       </div>
@@ -1627,9 +1628,15 @@ python -m unittest discover -s tests -v</pre>
 
     function setGhSyncBadge(txt, cls) {
       const el = document.getElementById("gh-sync-status");
-      if (!el) return;
-      el.textContent = txt;
-      el.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${cls}`;
+      if (el) {
+        el.textContent = txt;
+        el.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${cls}`;
+      }
+      const hb = document.getElementById("gh-header-badge");
+      if (hb) {
+        if (txt.includes("미연결")) hb.classList.add("hidden");
+        else hb.classList.remove("hidden");
+      }
     }
 
     async function findOrCreateSepaGist(token, createPayload) {
@@ -4349,7 +4356,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v53 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v54 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -4716,7 +4723,10 @@ python -m unittest discover -s tests -v</pre>
       setGhSyncBadge("미연결", "bg-slate-100 text-slate-600 border-slate-200");
       showToast("GitHub 동기화 연결을 해제했습니다");
     });
-    if (savedGhTok) pullUserStateFromGitHub(true, false);
+    if (savedGhTok) {
+      setGhSyncBadge("🟡 연결됨 · 동기화 확인 중...", "bg-amber-50 text-amber-800 border-amber-200");
+      pullUserStateFromGitHub(true, false);
+    }
     document.getElementById("btn-app-refresh")?.addEventListener("click", () => {
       const base = window.location.origin + window.location.pathname;
       window.location.replace(base + "?_t=" + Date.now() + (window.location.hash || ""));
