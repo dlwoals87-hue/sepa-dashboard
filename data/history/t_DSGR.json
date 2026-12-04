@@ -1,1 +1,1 @@
-{"ticker":"DSGR","dates":["2026-12-02"],"prices":[35.15],"candles":[{"time":"2026-12-02","open":35.15,"high":35.15,"low":35.15,"close":35.15,"volume":0}],"spy_prices":[738.86]}
+{"ticker":"DSGR","dates":["2026-12-02","2026-12-03"],"prices":[35.15,35.15],"candles":[{"time":"2026-12-02","open":35.15,"high":35.15,"low":35.15,"close":35.15,"volume":0},{"time":"2026-12-03","open":35.15,"high":35.15,"low":35.15,"close":35.15,"volume":0}],"spy_prices":[738.86,739.18]}
