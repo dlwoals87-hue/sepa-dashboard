@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v63</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v64</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:45</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:55</span>
       </div>
     </div>
 
@@ -902,32 +902,106 @@
       </div>
 
       <div id="j-panel-signal" class="hidden space-y-5">
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">자동 포착 신호</div><div id="sig-kpi-total" class="text-xl font-bold tabular-nums mt-1">0</div></div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">종료 매매 승률</div><div id="sig-kpi-winrate" class="text-xl font-bold tabular-nums mt-1">-</div></div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">시스템 기대값</div><div id="sig-kpi-exp" class="text-xl font-bold text-emerald-600 tabular-nums mt-1">-</div></div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">손익비 (PF)</div><div id="sig-kpi-pf" class="text-xl font-bold tabular-nums mt-1">-</div></div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">추적 중 (대기·보유)</div><div id="sig-kpi-open" class="text-xl font-bold text-indigo-600 tabular-nums mt-1">0</div></div>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <!-- Simulation Controls & Mode Switch -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold text-slate-900">SEPA 자동 포착 시그널 전진 검증 (VCP + 피벗 돌파 + 추세 10조건)</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">파이프라인 실행 시 자동 포착된 종목의 익일 시가(+5% 이내) 진입, -7% 손절, +1R 본전/+2R 익절선 상향, 20일선 이탈 청산 결과를 매일 자동 추적합니다.</p>
+              <h2 class="text-sm font-bold text-slate-900">🤖 1억 원 SEPA 자동 매수·매도 시뮬레이터 (로직 시각화 검증)</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">피벗 돌파 확인 시 내 자금 기준 수량 자동 계산 → -7% 손절 → +1R 본전 → +2R(1/3)·+3R(1/3) 익절 → 20일선 이탈 청산까지 전 과정을 시뮬레이션합니다.</p>
             </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="sim-mode-forward" type="button" onclick="setSimMode('forward')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">📡 실제 자동 추적 (Forward)</button>
+              <button id="sim-mode-backtest" type="button" onclick="setSimMode('backtest')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100">🔍 1년 주가 즉시 시뮬레이션 (미리보기)</button>
+            </div>
+          </div>
+          <div id="sim-mode-banner" class="px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-200 text-[11px] text-indigo-950"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs pt-1">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">초기 투자자본 (원)</label>
+              <input id="sim-equity" type="text" inputmode="numeric" value="100,000,000" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">1회 허용위험 (%)</label>
+              <input id="sim-risk-pct" type="number" step="0.1" min="0.1" max="1.0" value="0.5" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">종목당 최대 비중 (%)</label>
+              <input id="sim-max-weight" type="number" step="5" min="10" max="50" value="25" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">최대 동시 보유 (종목)</label>
+              <input id="sim-max-pos" type="number" step="1" min="1" max="10" value="4" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg font-bold tabular-nums" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="renderSignalTrackerTab()" class="w-full py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">시뮬레이션 재계산</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Summary KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500">시뮬레이션 총 자산</div>
+            <div id="sig-kpi-equity" class="text-lg font-extrabold tabular-nums mt-1 text-slate-900">100,000,000원</div>
+            <div id="sig-kpi-ret" class="text-[11px] font-bold text-slate-500 mt-0.5">0.0%</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500">누적 실현 손익</div>
+            <div id="sig-kpi-pnl" class="text-lg font-bold tabular-nums mt-1">0원</div>
+            <div id="sig-kpi-cash" class="text-[11px] text-slate-500 mt-0.5">가용 현금 -</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500">매매 승률</div>
+            <div id="sig-kpi-winrate" class="text-lg font-bold tabular-nums mt-1">-</div>
+            <div id="sig-kpi-total" class="text-[11px] text-slate-500 mt-0.5">총 0건</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500">기대값 (Expectancy)</div>
+            <div id="sig-kpi-exp" class="text-lg font-bold text-emerald-600 tabular-nums mt-1">-</div>
+            <div id="sig-kpi-pf" class="text-[11px] text-slate-500 mt-0.5">PF -</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs text-slate-500">현재 자동 보유</div>
+            <div id="sig-kpi-open" class="text-lg font-bold text-indigo-600 tabular-nums mt-1">0종목</div>
+            <div id="sig-kpi-skip" class="text-[11px] text-slate-500 mt-0.5">미진입/패스 0건</div>
+          </div>
+        </div>
+
+        <!-- Equity Curve Chart -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-slate-900">📈 가상 계좌 자산 추이 (초기 자본 대비 누적 변화)</h3>
             <div id="sig-regime-breakdown" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+          </div>
+          <div class="relative h-56 w-full bg-slate-50/70 rounded-xl border border-slate-200 p-2">
+            <canvas id="sim-equity-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Open Simulated Positions (6번 탭 스타일 카드) -->
+        <div id="sim-open-wrap" class="hidden space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-900">📌 현재 자동 보유 중(OPEN) 시뮬레이션 포지션 (진행도 &amp; 보호선)</h3>
+          <div id="sim-open-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Full Signal & Execution Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">종목별 자동 매수·매도 검증 내역 (행 클릭 시 단계별 타임라인 보기)</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">각 종목이 왜 진입/패스됐는지, 몇 주를 얼마에 샀는지, 언제 보호선을 올리고 분할 익절/손절했는지 클릭해서 검증할 수 있습니다.</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold whitespace-nowrap">
                   <th class="py-2.5 px-3">포착일</th>
-                  <th class="py-2.5 px-3">종목 (RS · 패턴)</th>
-                  <th class="py-2.5 px-3">포착 시 시장</th>
+                  <th class="py-2.5 px-3">종목 (RS)</th>
+                  <th class="py-2.5 px-3">시장 상태</th>
+                  <th class="py-2.5 px-3 text-right">투입금 (주수)</th>
                   <th class="py-2.5 px-3 text-right">피벗 → 진입/청산</th>
-                  <th class="py-2.5 px-3 text-right">최대 / 현재(최종) R</th>
-                  <th class="py-2.5 px-3 text-center">추적 상태</th>
-                  <th class="py-2.5 px-3">자동 판정 메모</th>
+                  <th class="py-2.5 px-3 text-right">R / 원화 손익</th>
+                  <th class="py-2.5 px-3 text-center">상태</th>
+                  <th class="py-2.5 px-3">과정 보기</th>
                 </tr>
               </thead>
               <tbody id="sig-tbody" class="divide-y divide-slate-100"></tbody>
@@ -1472,6 +1546,20 @@ python -m unittest discover -s tests -v</pre>
         <canvas id="index-ma-canvas"></canvas>
       </div>
       <div id="index-ma-note" class="text-[11px] text-slate-500"></div>
+    </div>
+  </div>
+
+  <!-- Signal Simulation Timeline Modal -->
+  <div id="sim-timeline-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl border border-slate-200 space-y-3.5 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="sim-tl-title" class="text-base font-bold text-slate-900">자동 매매 타임라인 검증</h3>
+          <p id="sim-tl-sub" class="text-[11px] text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeSimTimelineModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="sim-tl-body" class="space-y-2 text-xs"></div>
     </div>
   </div>
 
@@ -3943,62 +4031,371 @@ python -m unittest discover -s tests -v</pre>
       if (!isLive) renderSignalTrackerTab();
     }
 
+    let simMode = "forward";
+    let simEquityChartInst = null;
+    let simDisplayedTrades = [];
+
+    function setSimMode(m) {
+      simMode = m;
+      const bf = document.getElementById("sim-mode-forward");
+      const bb = document.getElementById("sim-mode-backtest");
+      if (bf && bb) {
+        bf.className = m === "forward" ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white" : "px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        bb.className = m === "backtest" ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white" : "px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100";
+      }
+      renderSignalTrackerTab();
+    }
+
+    function buildOneYearPreviewSignals() {
+      // Uses actual 1-year daily prices inside loaded stocks to simulate SEPA 60D breakout + -7% stop + 1R/2R/3R + 20D SMA exit
+      const pool = stocks.filter(s => s.data_valid !== false && s.tt_status === "PASS" && Array.isArray(s.prices) && s.prices.length >= 120)
+        .sort((a, b) => (b.system_rs_rank || 0) - (a.system_rs_rank || 0))
+        .slice(0, 45);
+      const out = [];
+      for (const s of pool) {
+        const px = s.prices;
+        const dts = Array.isArray(s.dates) && s.dates.length === px.length ? s.dates : px.map((_, i) => `D+${i}`);
+        for (let i = 65; i < px.length - 5; i++) {
+          const piv = Math.max(...px.slice(i - 60, i));
+          if (px[i] > piv && px[i - 1] <= piv) {
+            const sigDt = dts[i];
+            const entryPx = +px[i + 1].toFixed(2);
+            if (entryPx > piv * 1.05) {
+              out.push({
+                signal_date: sigDt, ticker: s.ticker, name: s.name, rs: s.system_rs_rank, regime: "RISK_ON",
+                pivot: +piv.toFixed(2), status: "SKIPPED_GAP_UP",
+                events: [
+                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+                  { date: dts[i + 1], action: "SKIP", price: entryPx, note: `익일 가격($${entryPx}) +5% 초과 추격 미진입` }
+                ],
+                note: "추격 금지(+5%↑) 패스"
+              });
+              i += 15;
+              continue;
+            }
+            const stop0 = +(entryPx * 0.93).toFixed(2);
+            const rUnit = Math.max(0.01, +(entryPx - stop0).toFixed(4));
+            let stopPx = stop0, remW = 1.0, realR = 0.0, hit1 = false, hit2 = false, hit3 = false, peak = entryPx;
+            const evs = [
+              { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+              { date: dts[i + 1], action: "BUY", price: entryPx, note: `익일 진입 $${entryPx} (초기 손절선 $${stop0}, 1R=$${rUnit.toFixed(2)})` }
+            ];
+            let status = "OPEN", exitDt = null, exitPx = null, finalR = null, note = "추적 보유 중";
+            for (let j = i + 2; j < px.length; j++) {
+              const c = px[j];
+              if (c > peak) peak = c;
+              if (c <= stopPx) {
+                exitPx = +c.toFixed(2);
+                exitDt = dts[j];
+                finalR = +(realR + (((exitPx - entryPx) / rUnit) * remW)).toFixed(2);
+                status = finalR > 0 ? "CLOSED_WIN" : "CLOSED_LOSS";
+                note = finalR > 0 ? `보호선($${stopPx}) 도달 익절` : `손절선($${stopPx}) 이탈 손절`;
+                evs.push({ date: exitDt, action: "EXIT", price: exitPx, note: `${note} → 최종 ${finalR >= 0 ? "+" : ""}${finalR}R` });
+                break;
+              }
+              if (!hit1 && c >= entryPx + rUnit) {
+                hit1 = true;
+                if (entryPx > stopPx) stopPx = entryPx;
+                evs.push({ date: dts[j], action: "MOVE_1R", price: +c.toFixed(2), note: `+1R 도달 → 보호선 본전($${entryPx}) 이동` });
+              }
+              if (!hit2 && c >= entryPx + rUnit * 2) {
+                hit2 = true;
+                const sw = +(remW / 3).toFixed(4);
+                realR += 2.0 * sw;
+                remW = +(remW - sw).toFixed(4);
+                stopPx = +(entryPx + rUnit).toFixed(2);
+                evs.push({ date: dts[j], action: "PARTIAL_2R", price: +c.toFixed(2), note: `+2R 도달 → 1/3 분할익절 + 보호선 +1R($${stopPx}) 상향` });
+              }
+              if (!hit3 && c >= entryPx + rUnit * 3) {
+                hit3 = true;
+                const sw = remW > 0.3 ? +(remW / 2).toFixed(4) : 0;
+                if (sw > 0) { realR += 3.0 * sw; remW = +(remW - sw).toFixed(4); }
+                stopPx = +(entryPx + rUnit * 2).toFixed(2);
+                evs.push({ date: dts[j], action: "PARTIAL_3R", price: +c.toFixed(2), note: `+3R 도달 → 추가 분할익절 + 보호선 +2R($${stopPx}) 상향` });
+              }
+              if (hit2 && j >= 20) {
+                const sma20 = px.slice(j - 19, j + 1).reduce((a, b) => a + b, 0) / 20;
+                if (c < sma20) {
+                  exitPx = +c.toFixed(2);
+                  exitDt = dts[j];
+                  finalR = +(realR + (((exitPx - entryPx) / rUnit) * remW)).toFixed(2);
+                  status = finalR > 0 ? "CLOSED_WIN" : "CLOSED_LOSS";
+                  note = `+2R 이후 20일선($${sma20.toFixed(2)}) 이탈 청산`;
+                  evs.push({ date: exitDt, action: "EXIT_20SMA", price: exitPx, note: `${note} → 최종 ${finalR >= 0 ? "+" : ""}${finalR}R` });
+                  break;
+                }
+              }
+            }
+            const lastC = +px[px.length - 1].toFixed(2);
+            const curR = +(realR + (((lastC - entryPx) / rUnit) * remW)).toFixed(2);
+            out.push({
+              signal_date: sigDt, entry_date: dts[i + 1], exit_date: exitDt, ticker: s.ticker, name: s.name,
+              rs: s.system_rs_rank, regime: "RISK_ON", pivot: +piv.toFixed(2), entry_price: entryPx,
+              initial_stop: stop0, stop_price: stopPx, current_price: lastC, exit_price: exitPx,
+              current_r: curR, final_r: finalR, max_r: +((peak - entryPx) / rUnit).toFixed(2),
+              rem_weight: remW, status, events: evs, note
+            });
+            break;
+          }
+        }
+      }
+      return out.sort((a, b) => String(a.signal_date).localeCompare(String(b.signal_date)));
+    }
+
+    function simulateCapitalAllocation(rawSignals, initEqKrw, riskPct, maxWeightPct, maxPos, fx) {
+      const sorted = rawSignals.slice().sort((a, b) => String(a.signal_date).localeCompare(String(b.signal_date)));
+      let cashKrw = initEqKrw;
+      let realizedPnlKrw = 0;
+      const openSlots = [];
+      const eqCurve = [{ label: "시작", equity: initEqKrw }];
+      const enriched = [];
+
+      const closeSlotBefore = (dt) => {
+        for (let k = openSlots.length - 1; k >= 0; k--) {
+          const sl = openSlots[k];
+          if (sl.exit_date && String(sl.exit_date) <= String(dt)) {
+            cashKrw += sl.returnedCashKrw;
+            openSlots.splice(k, 1);
+          }
+        }
+      };
+
+      for (const sig of sorted) {
+        const dt = sig.entry_date || sig.signal_date;
+        closeSlotBefore(dt);
+        const clone = { ...sig };
+
+        if (sig.status === "PENDING_ENTRY" || String(sig.status || "").startsWith("SKIPPED")) {
+          clone.sim_shares = 0;
+          clone.sim_cost_krw = 0;
+          clone.sim_pnl_krw = null;
+          enriched.push(clone);
+          continue;
+        }
+        if (openSlots.length >= maxPos) {
+          clone.status = "SKIPPED_MAX_POS";
+          clone.note = `최대 ${maxPos}종목 보유 한도로 자동 패스`;
+          clone.sim_shares = 0;
+          clone.sim_cost_krw = 0;
+          enriched.push(clone);
+          continue;
+        }
+        const entryPx = Number(sig.entry_price || 0);
+        const stopPx = Number(sig.initial_stop || entryPx * 0.93);
+        const rPerShKrw = Math.max(1, (entryPx - stopPx) * fx);
+        const curTotalEq = cashKrw + openSlots.reduce((a, b) => a + b.costKrw, 0);
+        const allowedLossKrw = curTotalEq * (riskPct / 100);
+        const maxBudgetKrw = Math.min(cashKrw, curTotalEq * (maxWeightPct / 100));
+        const shByRisk = Math.floor(allowedLossKrw / rPerShKrw);
+        const shByBudget = entryPx > 0 ? Math.floor(maxBudgetKrw / (entryPx * fx)) : 0;
+        const shares = Math.max(0, Math.min(shByRisk, shByBudget));
+
+        if (shares <= 0) {
+          clone.status = "SKIPPED_NO_CASH";
+          clone.note = "가용 현금/비중 한도 부족으로 자동 패스";
+          clone.sim_shares = 0;
+          clone.sim_cost_krw = 0;
+          enriched.push(clone);
+          continue;
+        }
+
+        const costKrw = Math.round(shares * entryPx * fx);
+        cashKrw -= costKrw;
+        clone.sim_shares = shares;
+        clone.sim_cost_krw = costKrw;
+
+        if (sig.status === "CLOSED_WIN" || sig.status === "CLOSED_LOSS") {
+          const rMult = Number(sig.final_r || 0);
+          const pnlKrw = Math.round(shares * rPerShKrw * rMult);
+          const returnedCashKrw = costKrw + pnlKrw;
+          realizedPnlKrw += pnlKrw;
+          clone.sim_pnl_krw = pnlKrw;
+          openSlots.push({ exit_date: sig.exit_date || dt, costKrw, returnedCashKrw });
+          eqCurve.push({ label: `${sig.ticker} (${sig.exit_date || dt})`, equity: Math.round(initEqKrw + realizedPnlKrw) });
+        } else {
+          const rMult = Number(sig.current_r || 0);
+          const unrlKrw = Math.round(shares * rPerShKrw * rMult);
+          clone.sim_pnl_krw = unrlKrw;
+          openSlots.push({ exit_date: null, costKrw, returnedCashKrw: costKrw + unrlKrw });
+        }
+        enriched.push(clone);
+      }
+      const openCostKrw = openSlots.filter(s => !s.exit_date).reduce((a, b) => a + b.costKrw, 0);
+      const openUnrlKrw = enriched.filter(s => s.status === "OPEN" && s.sim_shares > 0).reduce((a, b) => a + (b.sim_pnl_krw || 0), 0);
+      // Settle any closed slots remaining in openSlots
+      for (const sl of openSlots) { if (sl.exit_date) cashKrw += sl.returnedCashKrw; }
+      const totalEqKrw = Math.round(cashKrw + openCostKrw + openUnrlKrw);
+      return { enriched, cashKrw: Math.round(cashKrw), totalEqKrw, realizedPnlKrw: Math.round(realizedPnlKrw), eqCurve };
+    }
+
+    function openSimTimelineModal(idx) {
+      const s = simDisplayedTrades[idx];
+      if (!s) return;
+      const modal = document.getElementById("sim-timeline-modal");
+      const titleEl = document.getElementById("sim-tl-title");
+      const subEl = document.getElementById("sim-tl-sub");
+      const bodyEl = document.getElementById("sim-tl-body");
+      if (titleEl) titleEl.textContent = `${s.ticker} (${s.name || s.ticker}) — 자동 매매 실행 타임라인`;
+      if (subEl) subEl.textContent = `포착일 ${s.signal_date} · 투입 ${s.sim_shares || 0}주 (${(s.sim_cost_krw || 0).toLocaleString()}원) · 손익 ${s.sim_pnl_krw != null ? (s.sim_pnl_krw >= 0 ? "+" : "") + s.sim_pnl_krw.toLocaleString() + "원" : "-"}`;
+      const evs = Array.isArray(s.events) && s.events.length ? s.events : [{ date: s.signal_date, action: s.status, price: s.pivot, note: s.note || "-" }];
+      if (bodyEl) {
+        bodyEl.innerHTML = evs.map((ev, i) => `
+          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold tabular-nums shrink-0">${i + 1}. ${ev.date}</span>
+            <div class="flex-1">
+              <div class="font-bold text-slate-900">${ev.action}${ev.price != null ? ` ($${ev.price})` : ""}</div>
+              <div class="text-slate-600 mt-0.5">${ev.note}</div>
+            </div>
+          </div>`).join("");
+      }
+      modal?.classList.remove("hidden");
+      modal?.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeSimTimelineModal() {
+      const m = document.getElementById("sim-timeline-modal");
+      m?.classList.add("hidden");
+      m?.classList.remove("flex");
+    }
+    document.getElementById("sim-timeline-modal")?.addEventListener("click", e => {
+      if (e.target.id === "sim-timeline-modal") closeSimTimelineModal();
+    });
+
     function renderSignalTrackerTab() {
-      const st = latestPayloadData?.signal_tracker || null;
+      const initEq = parseKrwInput(document.getElementById("sim-equity")?.value) || 100000000;
+      const riskPct = Math.min(1.0, Math.max(0.1, Number(document.getElementById("sim-risk-pct")?.value || 0.5)));
+      const maxWt = Math.min(50, Math.max(10, Number(document.getElementById("sim-max-weight")?.value || 25)));
+      const maxPos = Math.min(10, Math.max(1, Math.floor(Number(document.getElementById("sim-max-pos")?.value || 4))));
+      const fx = Number(document.getElementById("rp-fx")?.value || 1400);
+
+      const banner = document.getElementById("sim-mode-banner");
+      const rawSignals = simMode === "backtest"
+        ? buildOneYearPreviewSignals()
+        : (latestPayloadData?.signal_tracker?.signals || []);
+
+      if (banner) {
+        banner.innerHTML = simMode === "backtest"
+          ? `<strong>⚠️ 참고용 최근 1년 백테스트 시뮬레이션 (미리보기):</strong> 현재 대시보드에 로드된 상위 주도주들의 실제 1년 일봉으로 SEPA 로직을 즉시 검증합니다. (상장폐지 종목 미포함으로 생존자 편향 주의)`
+          : `<strong>📡 실제 전진 검증 (Forward Test):</strong> 오늘 이후 GitHub Actions가 매일 포착한 종목만 누적·추적합니다. (편향 없는 100% 실제 성과 검증)`;
+      }
+
+      const sim = simulateCapitalAllocation(rawSignals, initEq, riskPct, maxWt, maxPos, fx);
+      simDisplayedTrades = sim.enriched.slice().reverse();
+
+      const closed = sim.enriched.filter(s => s.status === "CLOSED_WIN" || s.status === "CLOSED_LOSS");
+      const wins = closed.filter(s => (s.final_r || 0) > 0);
+      const losses = closed.filter(s => (s.final_r || 0) <= 0);
+      const wr = closed.length ? (wins.length / closed.length) : 0;
+      const avgW = wins.length ? wins.reduce((a, b) => a + b.final_r, 0) / wins.length : 0;
+      const avgL = losses.length ? losses.reduce((a, b) => a + b.final_r, 0) / losses.length : 0;
+      const exp = closed.length ? (wr * avgW) + ((1 - wr) * avgL) : null;
+      const gw = wins.reduce((a, b) => a + b.final_r, 0);
+      const gl = Math.abs(losses.reduce((a, b) => a + b.final_r, 0));
+      const pfTxt = !closed.length ? "-" : (gl > 0 ? (gw / gl).toFixed(2) : (gw > 0 ? "∞" : "-"));
+      const retPct = (((sim.totalEqKrw - initEq) / initEq) * 100).toFixed(2);
+      const openList = sim.enriched.filter(s => s.status === "OPEN" && s.sim_shares > 0);
+      const skipCount = sim.enriched.filter(s => String(s.status || "").startsWith("SKIPPED")).length;
+
+      document.getElementById("sig-kpi-equity").textContent = `${sim.totalEqKrw.toLocaleString()}원`;
+      const retEl = document.getElementById("sig-kpi-ret");
+      retEl.textContent = `${Number(retPct) >= 0 ? "+" : ""}${retPct}%`;
+      retEl.className = `text-[11px] font-bold mt-0.5 ${Number(retPct) >= 0 ? "text-emerald-600" : "text-rose-600"}`;
+      document.getElementById("sig-kpi-pnl").textContent = `${sim.realizedPnlKrw >= 0 ? "+" : ""}${sim.realizedPnlKrw.toLocaleString()}원`;
+      document.getElementById("sig-kpi-pnl").className = `text-lg font-bold tabular-nums mt-1 ${sim.realizedPnlKrw >= 0 ? "text-emerald-600" : "text-rose-600"}`;
+      document.getElementById("sig-kpi-cash").textContent = `가용 현금 ${sim.cashKrw.toLocaleString()}원`;
+      document.getElementById("sig-kpi-winrate").textContent = closed.length ? `${(wr * 100).toFixed(1)}%` : "집계중";
+      document.getElementById("sig-kpi-total").textContent = `종료 ${closed.length}건 / 전체 ${sim.enriched.length}건`;
+      document.getElementById("sig-kpi-exp").textContent = exp != null ? `${exp >= 0 ? "+" : ""}${exp.toFixed(2)}R` : "-";
+      document.getElementById("sig-kpi-pf").textContent = `PF ${pfTxt}`;
+      document.getElementById("sig-kpi-open").textContent = `${openList.length}종목`;
+      document.getElementById("sig-kpi-skip").textContent = `미진입/패스 ${skipCount}건`;
+
+      // Equity Curve Chart
+      const eqCanvas = document.getElementById("sim-equity-canvas");
+      if (eqCanvas) {
+        if (simEquityChartInst) { try { simEquityChartInst.destroy(); } catch (_) {} }
+        simEquityChartInst = new Chart(eqCanvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: sim.eqCurve.map(p => p.label),
+            datasets: [
+              { label: "가상 계좌 자산 (원)", data: sim.eqCurve.map(p => p.equity), borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.08)", fill: true, tension: 0.15, pointRadius: 2 },
+              { label: "초기 자본금", data: sim.eqCurve.map(() => initEq), borderColor: "#94a3b8", borderDash: [5, 5], pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+            scales: {
+              x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+              y: { ticks: { callback: v => Math.round(v / 10000).toLocaleString() + "만", font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      // Open Simulated Positions Cards (Tab 6 style)
+      const openWrap = document.getElementById("sim-open-wrap");
+      const openCards = document.getElementById("sim-open-cards");
+      if (openWrap && openCards) {
+        if (!openList.length) {
+          openWrap.classList.add("hidden");
+        } else {
+          openWrap.classList.remove("hidden");
+          openCards.innerHTML = openList.map(p => {
+            const rNum = Number(p.current_r || 0);
+            const pctFill = Math.max(4, Math.min(100, ((rNum + 1) / 5) * 100)).toFixed(1);
+            return `
+              <div class="p-3.5 rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white shadow-sm space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <div><strong class="text-sm text-slate-900">${p.ticker}</strong> <span class="text-slate-500">${p.sim_shares}주 (${p.sim_cost_krw.toLocaleString()}원)</span></div>
+                  <span class="px-2 py-0.5 rounded-lg font-bold ${rNum >= 0 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${rNum >= 0 ? "+" : ""}${rNum}R (${(p.sim_pnl_krw || 0) >= 0 ? "+" : ""}${(p.sim_pnl_krw || 0).toLocaleString()}원)</span>
+                </div>
+                <div class="flex flex-wrap gap-x-3 text-[11px] text-slate-600 tabular-nums">
+                  <span>진입: <strong>$${p.entry_price}</strong></span>
+                  <span>현재: <strong>$${p.current_price}</strong></span>
+                  <span>보호선: <strong class="text-rose-700">$${p.stop_price}</strong></span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width:${pctFill}%"></div></div>
+              </div>`;
+          }).join("");
+        }
+      }
+
       const tbody = document.getElementById("sig-tbody");
-      const brEl = document.getElementById("sig-regime-breakdown");
-      if (!st || !Array.isArray(st.signals) || !st.signals.length) {
-        document.getElementById("sig-kpi-total").textContent = "0";
-        document.getElementById("sig-kpi-winrate").textContent = "-";
-        document.getElementById("sig-kpi-exp").textContent = "-";
-        document.getElementById("sig-kpi-pf").textContent = "-";
-        document.getElementById("sig-kpi-open").textContent = "0";
-        if (brEl) brEl.innerHTML = "";
-        if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">아직 자동 포착된 시그널이 없습니다. GitHub Actions 파이프라인(<code>run_pipeline.py</code>)이 1회 이상 실행되면 VCP + 피벗 돌파 종목이 매일 자동 누적·추적됩니다.</td></tr>`;
-        return;
-      }
-      const sum = st.summary || {};
-      document.getElementById("sig-kpi-total").textContent = st.total_signals ?? st.signals.length;
-      document.getElementById("sig-kpi-winrate").textContent = sum.win_rate_pct != null ? `${sum.win_rate_pct}%` : "집계중";
-      document.getElementById("sig-kpi-exp").textContent = sum.expectancy_r != null ? `${sum.expectancy_r >= 0 ? "+" : ""}${sum.expectancy_r}R` : "-";
-      document.getElementById("sig-kpi-pf").textContent = sum.profit_factor === "INF" ? "∞" : (sum.profit_factor != null ? sum.profit_factor : "-");
-      document.getElementById("sig-kpi-open").textContent = st.open_count ?? 0;
-
-      if (brEl && st.by_regime) {
-        brEl.innerHTML = Object.entries(st.by_regime).map(([rk, rv]) => {
-          const wrTxt = rv.win_rate_pct != null ? `승률 ${rv.win_rate_pct}%` : "진행중";
-          return `<span class="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-semibold text-slate-700">${fmtRegimeKr(rk)}: ${rv.total}건 (${wrTxt})</span>`;
-        }).join("");
-      }
-
       const stMeta = {
         "PENDING_ENTRY": ["익일 시가 대기", "bg-slate-100 text-slate-700"],
         "OPEN": ["추적 보유 중", "bg-blue-100 text-blue-800"],
         "CLOSED_WIN": ["익절 종료", "bg-emerald-100 text-emerald-800"],
         "CLOSED_LOSS": ["손절 종료", "bg-rose-100 text-rose-800"],
-        "SKIPPED_GAP_UP": ["갭상승(+5%↑) 미진입", "bg-amber-100 text-amber-800"],
-        "SKIPPED_WEAK_OPEN": ["시가 약세 미진입", "bg-slate-100 text-slate-500"]
+        "SKIPPED_GAP_UP": ["갭상승(+5%↑) 패스", "bg-amber-100 text-amber-800"],
+        "SKIPPED_WEAK_OPEN": ["시가 약세 패스", "bg-slate-100 text-slate-500"],
+        "SKIPPED_RISK_OFF": ["하락장(RISK_OFF) 패스", "bg-rose-50 text-rose-600"],
+        "SKIPPED_MAX_POS": ["최대 종목수 패스", "bg-slate-100 text-slate-500"],
+        "SKIPPED_NO_CASH": ["현금 부족 패스", "bg-slate-100 text-slate-500"]
       };
       if (tbody) {
-        tbody.innerHTML = st.signals.map(s => {
+        tbody.innerHTML = simDisplayedTrades.length ? simDisplayedTrades.map((s, idx) => {
           const [stLbl, stCls] = stMeta[s.status] || [s.status, "bg-slate-100 text-slate-600"];
           const rShow = s.final_r != null ? s.final_r : s.current_r;
           const rTxt = rShow != null ? `${rShow >= 0 ? "+" : ""}${rShow}R` : "-";
-          const maxTxt = s.max_r != null ? `+${s.max_r}R` : "-";
+          const krwTxt = s.sim_pnl_krw != null ? `${s.sim_pnl_krw >= 0 ? "+" : ""}${s.sim_pnl_krw.toLocaleString()}원` : "-";
           const pxStr = s.entry_price != null
             ? `$${s.pivot} → $${s.entry_price}${s.exit_price != null ? ` → $${s.exit_price}` : (s.current_price != null ? ` (현재 $${s.current_price})` : "")}`
             : `피벗 $${s.pivot ?? "-"}`;
           return `
-            <tr class="hover:bg-slate-50">
+            <tr onclick="openSimTimelineModal(${idx})" class="hover:bg-indigo-50/40 cursor-pointer">
               <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.signal_date}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="state.selectedTicker='${s.ticker}';switchTab('setups')" class="font-bold text-indigo-700 hover:underline">${s.ticker}</button> <span class="text-[10px] text-slate-500">RS ${s.rs ?? "-"}</span></td>
+              <td class="py-2.5 px-3 whitespace-nowrap"><strong class="text-indigo-700">${s.ticker}</strong> <span class="text-[10px] text-slate-500">RS ${s.rs ?? "-"}</span></td>
               <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${fmtRegimeKr(s.regime)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${s.sim_shares ? `${(s.sim_cost_krw || 0).toLocaleString()}원 (${s.sim_shares}주)` : "-"}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><span class="text-slate-400">${maxTxt} /</span> <strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${rTxt}</strong></td>
+              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${rTxt}</strong> <span class="text-[10px] text-slate-500">(${krwTxt})</span></td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${stCls}">${stLbl}</span></td>
-              <td class="py-2.5 px-3 text-[11px] text-slate-600">${s.note || "-"}</td>
+              <td class="py-2.5 px-3 text-[11px] text-indigo-600 font-semibold whitespace-nowrap">타임라인 ↗</td>
             </tr>`;
-        }).join("");
+        }).join("") : `<tr><td colspan="8" class="py-8 text-center text-slate-500">아직 자동 포착된 시그널이 없습니다. 상단 <strong>'🔍 1년 주가 즉시 시뮬레이션 (미리보기)'</strong> 버튼을 누르면 바로 1억 계좌 시뮬레이션을 눈으로 확인하실 수 있습니다.</td></tr>`;
       }
     }
 
@@ -4308,7 +4705,7 @@ python -m unittest discover -s tests -v</pre>
     // Budget Example Modal events
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
-        ["budget-example-modal", "pyramid-guide-modal", "partial-sell-modal", "progress-example-modal", "import-modal", "guide-modal", "vcp-detail-modal", "index-ma-modal"].forEach(id => {
+        ["budget-example-modal", "pyramid-guide-modal", "partial-sell-modal", "progress-example-modal", "import-modal", "guide-modal", "vcp-detail-modal", "index-ma-modal", "sim-timeline-modal"].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains("hidden")) {
             el.classList.add("hidden");
@@ -4877,7 +5274,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v63 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v64 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

@@ -1,8 +1,8 @@
-"""Automated Forward Signal Tracker & Strategy Win-Rate Verifier."""
+"""Automated Forward Signal Tracker & Strategy Win-Rate Verifier with Step-by-Step Event Log."""
 
 import json
 import os
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 
 def _summarize_closed(signals: List[Dict]) -> Dict:
@@ -56,7 +56,6 @@ def update_signal_tracker(
     signals: List[Dict] = tracker.get("signals", [])
     reg_name = (regime or {}).get("regime", "CAUTION")
 
-    # 1. Update PENDING_ENTRY and OPEN signals using bars strictly after signal_date
     for sig in signals:
         status = sig.get("status")
         if status not in ("PENDING_ENTRY", "OPEN"):
@@ -68,10 +67,11 @@ def update_signal_tracker(
 
         sig_dt = sig.get("signal_date", "")
         last_proc = sig.get("last_updated_date", sig_dt)
-        # Filter bars strictly after last_updated_date
         new_bars = df[df.index.strftime("%Y-%m-%d") > last_proc]
         if new_bars.empty:
             continue
+
+        events = sig.setdefault("events", [])
 
         for bar_idx, row in new_bars.iterrows():
             bar_dt = bar_idx.strftime("%Y-%m-%d")
@@ -86,14 +86,22 @@ def update_signal_tracker(
                     sig["status"] = "SKIPPED_INVALID_PIVOT"
                     sig["last_updated_date"] = bar_dt
                     break
+                if sig.get("regime") == "RISK_OFF" and (sig.get("rs") or 0) < 90:
+                    sig["status"] = "SKIPPED_RISK_OFF"
+                    sig["note"] = "시장 상태 RISK_OFF(매수 중단)로 자동 패스"
+                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
+                    sig["last_updated_date"] = bar_dt
+                    break
                 if o_px > piv * 1.05:
                     sig["status"] = "SKIPPED_GAP_UP"
                     sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 +5% 초과로 추격 미진입"
+                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
                     sig["last_updated_date"] = bar_dt
                     break
                 if o_px < piv * 0.97:
                     sig["status"] = "SKIPPED_WEAK_OPEN"
                     sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 -3% 하회로 미진입"
+                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
                     sig["last_updated_date"] = bar_dt
                     break
 
@@ -106,24 +114,38 @@ def update_signal_tracker(
                 sig["initial_stop"] = stop_px
                 sig["stop_price"] = stop_px
                 sig["r_unit"] = r_unit
+                sig["rem_weight"] = 1.0
+                sig["realized_r_sum"] = 0.0
+                sig["hit_1r"] = False
+                sig["hit_2r"] = False
+                sig["hit_3r"] = False
                 sig["peak_price"] = round(h_px, 2)
                 sig["current_price"] = round(c_px, 2)
                 sig["max_r"] = round((h_px - entry_px) / r_unit, 2)
                 sig["current_r"] = round((c_px - entry_px) / r_unit, 2)
-                sig["hit_2r"] = h_px >= (entry_px + r_unit * 2)
-                # Same-day stop check after open
+                events.append({"date": bar_dt, "action": "BUY", "price": entry_px, "note": f"익일 시가 진입 (손절선 ${stop_px:.2f}, 1R=${r_unit:.2f})"})
+
                 if l_px <= stop_px:
                     sig["exit_date"] = bar_dt
                     sig["exit_price"] = stop_px
                     sig["final_r"] = -1.0
                     sig["status"] = "CLOSED_LOSS"
                     sig["note"] = "진입 당일 -7% 손절"
+                    events.append({"date": bar_dt, "action": "STOP_LOSS", "price": stop_px, "note": "진입 당일 -7% 손절 (-1.00R)"})
                     sig["last_updated_date"] = bar_dt
                     break
-                if h_px >= (entry_px + r_unit * 2):
+
+                if h_px >= (entry_px + r_unit * 3):
+                    sig["hit_1r"] = True
+                    sig["hit_2r"] = True
+                    sig["hit_3r"] = True
+                    sig["stop_price"] = round(entry_px + r_unit * 2, 2)
+                elif h_px >= (entry_px + r_unit * 2):
+                    sig["hit_1r"] = True
                     sig["hit_2r"] = True
                     sig["stop_price"] = round(entry_px + r_unit, 2)
                 elif h_px >= (entry_px + r_unit):
+                    sig["hit_1r"] = True
                     sig["stop_price"] = round(entry_px, 2)
                 sig["last_updated_date"] = bar_dt
                 continue
@@ -132,65 +154,92 @@ def update_signal_tracker(
             entry_px = float(sig["entry_price"])
             stop_px = float(sig["stop_price"])
             r_unit = float(sig["r_unit"])
+            rem_w = float(sig.get("rem_weight", 1.0))
+            real_r = float(sig.get("realized_r_sum", 0.0))
 
-            # Conservative gap-down or intraday stop check
             if o_px <= stop_px:
                 exit_px = round(o_px, 2)
-                final_r = round((exit_px - entry_px) / r_unit, 2)
+                leg_r = ((exit_px - entry_px) / r_unit) * rem_w
+                final_r = round(real_r + leg_r, 2)
                 sig["exit_date"] = bar_dt
                 sig["exit_price"] = exit_px
                 sig["final_r"] = final_r
                 sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
                 sig["note"] = f"시가 갭하락 손절/보호선 청산 (${exit_px:.2f})"
+                events.append({"date": bar_dt, "action": "EXIT_STOP", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
                 sig["last_updated_date"] = bar_dt
                 break
             if l_px <= stop_px:
                 exit_px = round(stop_px, 2)
-                final_r = round((exit_px - entry_px) / r_unit, 2)
+                leg_r = ((exit_px - entry_px) / r_unit) * rem_w
+                final_r = round(real_r + leg_r, 2)
                 sig["exit_date"] = bar_dt
                 sig["exit_price"] = exit_px
                 sig["final_r"] = final_r
                 sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
-                sig["note"] = f"장중 손절/보호선 도달 (${exit_px:.2f})"
+                sig["note"] = f"손절/보호선 도달 청산 (${exit_px:.2f})"
+                events.append({"date": bar_dt, "action": "EXIT_STOP", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
                 sig["last_updated_date"] = bar_dt
                 break
 
-            # Update peak & R
             peak_px = max(float(sig.get("peak_price") or entry_px), h_px)
             sig["peak_price"] = round(peak_px, 2)
             sig["current_price"] = round(c_px, 2)
             sig["max_r"] = round((peak_px - entry_px) / r_unit, 2)
-            sig["current_r"] = round((c_px - entry_px) / r_unit, 2)
+            sig["current_r"] = round(real_r + (((c_px - entry_px) / r_unit) * rem_w), 2)
 
-            if h_px >= (entry_px + r_unit * 2):
+            if not sig.get("hit_1r") and h_px >= (entry_px + r_unit):
+                sig["hit_1r"] = True
+                if entry_px > sig["stop_price"]:
+                    sig["stop_price"] = round(entry_px, 2)
+                events.append({"date": bar_dt, "action": "MOVE_STOP_1R", "price": round(entry_px + r_unit, 2), "note": f"+1R 도달 → 보호선 본전(${entry_px:.2f}) 이동"})
+
+            if not sig.get("hit_2r") and h_px >= (entry_px + r_unit * 2):
                 sig["hit_2r"] = True
+                p2r = round(entry_px + r_unit * 2, 2)
+                sell_w = round(rem_w / 3.0, 4)
+                real_r += 2.0 * sell_w
+                rem_w = round(rem_w - sell_w, 4)
+                sig["realized_r_sum"] = real_r
+                sig["rem_weight"] = rem_w
                 new_stop = round(entry_px + r_unit, 2)
-                if new_stop > stop_px:
+                if new_stop > sig["stop_price"]:
                     sig["stop_price"] = new_stop
-            elif h_px >= (entry_px + r_unit):
-                new_stop = round(entry_px, 2)
-                if new_stop > stop_px:
-                    sig["stop_price"] = new_stop
+                events.append({"date": bar_dt, "action": "PARTIAL_2R", "price": p2r, "note": f"+2R 도달 → 1/3 분할익절 + 보호선 +1R(${new_stop:.2f}) 상향"})
 
-            # Trend exit after hitting +2R: close below 20D SMA
+            if not sig.get("hit_3r") and h_px >= (entry_px + r_unit * 3):
+                sig["hit_3r"] = True
+                p3r = round(entry_px + r_unit * 3, 2)
+                sell_w = round(rem_w / 2.0, 4) if rem_w > 0.3 else 0.0
+                if sell_w > 0:
+                    real_r += 3.0 * sell_w
+                    rem_w = round(rem_w - sell_w, 4)
+                    sig["realized_r_sum"] = real_r
+                    sig["rem_weight"] = rem_w
+                new_stop = round(entry_px + r_unit * 2, 2)
+                if new_stop > sig["stop_price"]:
+                    sig["stop_price"] = new_stop
+                events.append({"date": bar_dt, "action": "PARTIAL_3R", "price": p3r, "note": f"+3R 도달 → 추가 분할익절 + 보호선 +2R(${new_stop:.2f}) 상향"})
+
             if sig.get("hit_2r"):
                 sub_df = df.loc[:bar_idx]
                 if len(sub_df) >= 20:
                     sma20 = float(sub_df["Close"].tail(20).mean())
                     if c_px < sma20:
                         exit_px = round(c_px, 2)
-                        final_r = round((exit_px - entry_px) / r_unit, 2)
+                        leg_r = ((exit_px - entry_px) / r_unit) * float(sig.get("rem_weight", rem_w))
+                        final_r = round(float(sig.get("realized_r_sum", real_r)) + leg_r, 2)
                         sig["exit_date"] = bar_dt
                         sig["exit_price"] = exit_px
                         sig["final_r"] = final_r
                         sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
-                        sig["note"] = f"+2R 달성 후 20일선(${sma20:.2f}) 이탈 익절"
+                        sig["note"] = f"+2R 달성 후 20일선(${sma20:.2f}) 이탈 최종 익절"
+                        events.append({"date": bar_dt, "action": "EXIT_20SMA", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
                         sig["last_updated_date"] = bar_dt
                         break
 
             sig["last_updated_date"] = bar_dt
 
-    # 2. Capture NEW qualifying signals today (Minervini TT PASS + RS>=70 + VCP + EOD CONFIRMED/ACTIONABLE)
     active_tickers = {s.get("ticker") for s in signals if s.get("status") in ("PENDING_ENTRY", "OPEN")}
     for st in analyzed_stocks:
         sym = st.get("ticker")
@@ -216,11 +265,11 @@ def update_signal_tracker(
                 "vol_ratio": st.get("vol_ratio"),
                 "status": "PENDING_ENTRY",
                 "last_updated_date": trade_date,
+                "events": [{"date": trade_date, "action": "SIGNAL", "price": st.get("pivot"), "note": f"VCP + 피벗(${st.get('pivot')}) 돌파 확인 (거래량 {st.get('vol_ratio')}x)"}],
                 "note": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
             })
             active_tickers.add(sym)
 
-    # Keep latest 500 signals
     signals = signals[:500]
     summary = _summarize_closed(signals)
     by_regime = {}
