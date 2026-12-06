@@ -4110,10 +4110,10 @@ python -m unittest discover -s tests -v</pre>
             const entryPx = +px[i + 1].toFixed(2);
             if (entryPx < piv) {
               out.push({
-                signal_date: sigDt, ticker: s.ticker, name: s.name, rs: s.system_rs_rank, regime: "RISK_ON",
+                signal_date: sigDt, ticker: s.ticker, name: s.name, rs: null, regime: "UNKNOWN_HIST", vol_verified: false,
                 pivot: +piv.toFixed(2), status: "SKIPPED_WEAK_OPEN",
                 events: [
-                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 종가 돌파 (미리보기 · 거래량 미검증)` },
                   { date: dts[i + 1], action: "SKIP", price: entryPx, note: `익일 가격($${entryPx})이 피벗($${piv.toFixed(2)}) 아래로 밀려 돌파 실패 → 매수 패스` }
                 ],
                 note: "피벗 아래로 밀려 미진입"
@@ -4123,10 +4123,10 @@ python -m unittest discover -s tests -v</pre>
             }
             if (entryPx > piv * 1.05) {
               out.push({
-                signal_date: sigDt, ticker: s.ticker, name: s.name, rs: s.system_rs_rank, regime: "RISK_ON",
+                signal_date: sigDt, ticker: s.ticker, name: s.name, rs: null, regime: "UNKNOWN_HIST", vol_verified: false,
                 pivot: +piv.toFixed(2), status: "SKIPPED_GAP_UP",
                 events: [
-                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 종가 돌파 (미리보기 · 거래량 미검증)` },
                   { date: dts[i + 1], action: "SKIP", price: entryPx, note: `익일 가격($${entryPx}) +5% 초과 추격 미진입` }
                 ],
                 note: "추격 금지(+5%↑) 패스"
@@ -4138,7 +4138,7 @@ python -m unittest discover -s tests -v</pre>
             const rUnit = Math.max(0.01, +(entryPx - stop0).toFixed(4));
             let stopPx = stop0, remW = 1.0, realR = 0.0, hit1 = false, hit2 = false, hit3 = false, peak = entryPx;
             const evs = [
-              { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+              { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 종가 돌파 (미리보기 · 거래량 미검증)` },
               { date: dts[i + 1], action: "BUY", price: entryPx, note: `익일 종가 기준 가상 진입(미리보기 근사) $${entryPx} (기계적 7% 손절선 $${stop0}, 1R=$${rUnit.toFixed(2)})` }
             ];
             let status = "OPEN", exitDt = null, exitPx = null, finalR = null, note = "추적 보유 중";
@@ -4191,9 +4191,9 @@ python -m unittest discover -s tests -v</pre>
             const curR = +(realR + (((lastC - entryPx) / rUnit) * remW)).toFixed(2);
             out.push({
               signal_date: sigDt, entry_date: dts[i + 1], exit_date: exitDt, ticker: s.ticker, name: s.name,
-              rs: s.system_rs_rank, regime: "RISK_ON", pivot: +piv.toFixed(2), entry_price: entryPx,
+              rs: null, regime: "UNKNOWN_HIST", vol_verified: false, pivot: +piv.toFixed(2), entry_price: entryPx,
               initial_stop: stop0, stop_price: stopPx, current_price: lastC, exit_price: exitPx,
-              current_r: curR, final_r: finalR, max_r: +((peak - entryPx) / rUnit).toFixed(2),
+              current_r: curR, final_r: finalR, realized_r_sum: +realR.toFixed(4), max_r: +((peak - entryPx) / rUnit).toFixed(2),
               rem_weight: remW, t_stages: [
                 { label: `T1(-${t1}%)`, date: dts[i - 50] },
                 { label: `T2(-${t2}%)`, date: dts[i - 30] },
@@ -4207,27 +4207,39 @@ python -m unittest discover -s tests -v</pre>
       return out.sort((a, b) => String(a.signal_date).localeCompare(String(b.signal_date)));
     }
 
+    function _getPointInTimePrice(ticker, dt, fallbackPx) {
+      const st = (typeof stocks !== "undefined" && Array.isArray(stocks)) ? stocks.find(x => x.ticker === ticker) : null;
+      if (st && Array.isArray(st.dates) && Array.isArray(st.prices)) {
+        const idx = st.dates.indexOf(dt);
+        if (idx >= 0 && Number.isFinite(Number(st.prices[idx]))) return Number(st.prices[idx]);
+      }
+      return fallbackPx;
+    }
+
     function simulateCapitalAllocation(rawSignals, initEqKrw, riskPct, maxWeightPct, maxPos, fx) {
-      const sorted = rawSignals.slice().sort((a, b) => String(a.signal_date).localeCompare(String(b.signal_date)));
+      const sorted = rawSignals.slice().sort((a, b) => String(a.entry_date || a.signal_date).localeCompare(String(b.entry_date || b.signal_date)));
       let cashKrw = initEqKrw;
       let realizedPnlKrw = 0;
       const openSlots = [];
-      const eqCurve = [{ label: "시작", equity: initEqKrw }];
+      const eqCurve = [{ label: "시작", date: "", equity: initEqKrw }];
       const enriched = [];
 
-      const closeSlotBefore = (dt) => {
-        for (let k = openSlots.length - 1; k >= 0; k--) {
-          const sl = openSlots[k];
-          if (sl.exit_date && String(sl.exit_date) <= String(dt)) {
-            cashKrw += sl.returnedCashKrw;
-            openSlots.splice(k, 1);
-          }
+      const settleExitsUpTo = (dt) => {
+        const due = openSlots
+          .filter(sl => sl.exit_date && String(sl.exit_date) <= String(dt))
+          .sort((a, b) => String(a.exit_date).localeCompare(String(b.exit_date)));
+        for (const sl of due) {
+          cashKrw += sl.returnedCashKrw;
+          realizedPnlKrw += sl.pnlKrw;
+          eqCurve.push({ label: `${sl.ticker} (${sl.exit_date})`, date: sl.exit_date, equity: Math.round(initEqKrw + realizedPnlKrw) });
+          const idx = openSlots.indexOf(sl);
+          if (idx >= 0) openSlots.splice(idx, 1);
         }
       };
 
       for (const sig of sorted) {
         const dt = sig.entry_date || sig.signal_date;
-        closeSlotBefore(dt);
+        settleExitsUpTo(dt);
         const clone = { ...sig };
 
         if (sig.status === "PENDING_ENTRY" || String(sig.status || "").startsWith("SKIPPED")) {
@@ -4248,7 +4260,12 @@ python -m unittest discover -s tests -v</pre>
         const entryPx = Number(sig.entry_price || 0);
         const stopPx = Number(sig.initial_stop || entryPx * 0.93);
         const rPerShKrw = Math.max(1, (entryPx - stopPx) * fx);
-        const curTotalEq = cashKrw + openSlots.reduce((a, b) => a + b.costKrw, 0);
+        // Point-in-time account valuation at entry date `dt` (never uses future prices)
+        const openValAtDt = openSlots.reduce((acc, sl) => {
+          const pitPx = _getPointInTimePrice(sl.ticker, dt, sl.entryPx);
+          return acc + Math.round(sl.shares * pitPx * fx);
+        }, 0);
+        const curTotalEq = cashKrw + openValAtDt;
         const allowedLossKrw = curTotalEq * (riskPct / 100);
         const maxBudgetKrw = Math.min(cashKrw, curTotalEq * (maxWeightPct / 100));
         const shByRisk = Math.floor(allowedLossKrw / rPerShKrw);
@@ -4273,26 +4290,39 @@ python -m unittest discover -s tests -v</pre>
           const rMult = Number(sig.final_r || 0);
           const pnlKrw = Math.round(shares * rPerShKrw * rMult);
           const returnedCashKrw = costKrw + pnlKrw;
-          realizedPnlKrw += pnlKrw;
           clone.sim_pnl_krw = pnlKrw;
-          openSlots.push({ exit_date: sig.exit_date || dt, costKrw, returnedCashKrw });
-          eqCurve.push({ label: `${sig.ticker} (${sig.exit_date || dt})`, equity: Math.round(initEqKrw + realizedPnlKrw) });
+          openSlots.push({ ticker: sig.ticker, entryPx, shares, exit_date: sig.exit_date || dt, costKrw, pnlKrw, returnedCashKrw });
         } else {
           const curPx = Number(sig.current_price || entryPx);
           const remW = Number(sig.rem_weight ?? 1.0);
           const realRSum = Number(sig.realized_r_sum || 0);
           const unrlKrw = Math.round(((curPx - entryPx) * shares * remW * fx) + (realRSum * shares * rPerShKrw));
           clone.sim_pnl_krw = unrlKrw;
-          openSlots.push({ exit_date: null, costKrw, returnedCashKrw: costKrw + unrlKrw });
+          openSlots.push({ ticker: sig.ticker, entryPx, shares, exit_date: null, costKrw, pnlKrw: 0, returnedCashKrw: costKrw + unrlKrw });
         }
         enriched.push(clone);
       }
-      const openCostKrw = openSlots.filter(s => !s.exit_date).reduce((a, b) => a + b.costKrw, 0);
+
+      // Settle all remaining closed trades in chronological exit_date order
+      settleExitsUpTo("9999-12-31");
+
+      const openCostKrw = openSlots.reduce((a, b) => a + b.costKrw, 0);
       const openUnrlKrw = enriched.filter(s => s.status === "OPEN" && s.sim_shares > 0).reduce((a, b) => a + (b.sim_pnl_krw || 0), 0);
-      // Settle any closed slots remaining in openSlots
-      for (const sl of openSlots) { if (sl.exit_date) cashKrw += sl.returnedCashKrw; }
       const totalEqKrw = Math.round(cashKrw + openCostKrw + openUnrlKrw);
-      return { enriched, cashKrw: Math.round(cashKrw), totalEqKrw, realizedPnlKrw: Math.round(realizedPnlKrw), eqCurve };
+
+      let peakEq = initEqKrw, maxEventDdPct = 0;
+      for (const pt of eqCurve) {
+        if (pt.equity > peakEq) peakEq = pt.equity;
+        if (peakEq > 0) maxEventDdPct = Math.max(maxEventDdPct, ((peakEq - pt.equity) / peakEq) * 100);
+      }
+      return {
+        enriched,
+        cashKrw: Math.round(cashKrw),
+        totalEqKrw,
+        realizedPnlKrw: Math.round(realizedPnlKrw),
+        eqCurve,
+        eventDrawdownPct: +maxEventDdPct.toFixed(2),
+      };
     }
 
     let simTlChartInst = null;
@@ -4578,7 +4608,7 @@ python -m unittest discover -s tests -v</pre>
 
       if (banner) {
         banner.innerHTML = simMode === "backtest"
-          ? `<strong>⚠️ 1년 미리보기 (로직 검증용):</strong> 실제 내 돈이 아니라 "1억 원으로 이 로직대로 돌렸다면?"을 보는 모의 성적표입니다. 과거 1년 주가 창이 매일 하루씩 이동하므로 목록이 조금씩 바뀔 수 있습니다.`
+          ? `<strong>⚠️ 1년 미리보기 (사후 선택 주도주 로직 연구용):</strong> 현재 TT·RS 상위 80종목의 과거 종가 근사 시뮬레이션입니다(과거 RS·시장상태·거래량 미검증 — 사후편향 제거 백테스트 아님).`
           : `<strong>📡 실제 자동 추적 (매일 고정 누적):</strong> 오늘 이후 매일 포착되는 종목이 영구 저장·누적됩니다. 한 번 잡힌 종목은 사라지지 않고 청산까지 그대로 추적됩니다.`;
       }
 
@@ -4621,7 +4651,7 @@ python -m unittest discover -s tests -v</pre>
       document.getElementById("sig-kpi-winrate").textContent = closed.length ? `${(wr * 100).toFixed(1)}%` : "집계중";
       document.getElementById("sig-kpi-total").textContent = `종료 ${closed.length}건 / 전체 ${sim.enriched.length}건`;
       document.getElementById("sig-kpi-exp").textContent = exp != null ? `${exp >= 0 ? "+" : ""}${exp.toFixed(2)}R` : "-";
-      document.getElementById("sig-kpi-pf").textContent = `PF ${pfTxt}`;
+      document.getElementById("sig-kpi-pf").textContent = `PF ${pfTxt} · 청산낙폭 -${sim.eventDrawdownPct}%`;
       document.getElementById("sig-kpi-open").textContent = `${openList.length}종목`;
       document.getElementById("sig-kpi-skip").textContent = `미진입/패스 ${skipCount}건`;
 
@@ -4702,8 +4732,8 @@ python -m unittest discover -s tests -v</pre>
           return `
             <tr onclick="openSimTimelineModal(${idx})" class="hover:bg-indigo-50/40 cursor-pointer">
               <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.signal_date}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation();state.selectedTicker='${s.ticker}';switchTab('setups');" class="font-bold text-indigo-700 hover:underline" title="실제 캔들차트로 이동">${s.ticker} 📈</button> <span class="text-[10px] text-slate-500">RS ${s.rs ?? "-"}</span></td>
-              <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${fmtRegimeKr(s.regime)}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation();state.selectedTicker='${s.ticker}';switchTab('setups');" class="font-bold text-indigo-700 hover:underline" title="실제 캔들차트로 이동">${s.ticker} 📈</button> <span class="text-[10px] text-slate-500">${s.rs != null ? "RS " + s.rs : "과거 RS 미보유"}</span></td>
+              <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${s.regime === "UNKNOWN_HIST" ? "과거 미보유" : fmtRegimeKr(s.regime)}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${s.sim_shares ? `${(s.sim_cost_krw || 0).toLocaleString()}원 (${s.sim_shares}주)` : "-"}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${krwTxt}</strong> <span class="text-[10px] text-slate-500">(${rTxt})</span></td>

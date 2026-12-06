@@ -19,6 +19,7 @@ from market_regime import evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
 from relative_strength import compute_universe_rs
+from signal_tracker import update_signal_tracker
 from trend_template import evaluate_trend_template
 from universe import filter_universe
 
@@ -686,8 +687,31 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     except Exception as _bh_err:
         print(f"[WARN] build_breadth_history failed (continuing pipeline): {_bh_err}")
         breadth_history = [{"date": trade_date, "b50": regime.get("pct_above_50_sma"), "b200": regime.get("pct_above_200_sma"), "leader_pct": regime.get("leader_tt_pass_pct")}]
+    market_trade_date = spy_df.index[-1].strftime("%Y-%m-%d") if (spy_df is not None and not spy_df.empty) else trade_date
+    tracker_path = os.path.join("data", "signal_tracker.json")
+    signal_tracker_payload = {"updated_at": market_trade_date, "total_signals": 0, "open_count": 0, "skipped_count": 0, "summary": {}, "by_regime": {}, "signals": []}
+    try:
+        if os.path.exists(tracker_path):
+            with open(tracker_path, "r", encoding="utf-8") as _tf:
+                _prev_tr = json.load(_tf)
+            _held_missing = [
+                s.get("ticker")
+                for s in _prev_tr.get("signals", [])
+                if s.get("status") in ("PENDING_ENTRY", "OPEN")
+                and s.get("ticker")
+                and s.get("ticker") not in ohlcv_map
+            ]
+            if _held_missing:
+                _extra_ohlcv = load_or_update_ohlcv(list(dict.fromkeys(_held_missing)))
+                ohlcv_map.update(_extra_ohlcv)
+        signal_tracker_payload = update_signal_tracker(tracker_path, analyzed_stocks, ohlcv_map, regime, market_trade_date)
+    except Exception as _st_err:
+        print(f"[WARN] signal_tracker update failed (existing tracker preserved): {_st_err}")
+        signal_tracker_payload["error"] = str(_st_err)
+
     payload = {
         "breadth_history": breadth_history,
+        "signal_tracker": signal_tracker_payload,
         "schema_version": "2.0.0",
         "trade_date": trade_date,
         "generated_at": datetime.now(timezone.utc).isoformat(),
