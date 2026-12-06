@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v62</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v63</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:35</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:45</span>
       </div>
     </div>
 
@@ -847,7 +847,7 @@
         <!-- Button Guide -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
           <div><strong class="text-blue-700">2차 매수 / 추가매수:</strong> 1차 매수 후 +0~5% 이내 안착 시 남은 2차 수량을 채우거나, 목표 완료 후 <strong>새 바닥(2차 VCP) 돌파 시</strong> 불타기 수량·금액을 기록합니다.</div>
-          <div><strong class="text-emerald-700">일부 익절 (수량 차감):</strong> +2R·+3R에서 일부 주수(예: 3주)만 팔았을 때 누르세요. 보유 수량은 줄고 판 수익은 <strong>7. 매매 일지</strong>에 바로 저장됩니다.</div>
+          <div><strong class="text-emerald-700">일부 익절 (수량 차감):</strong> +2R·+3R에서 일부 주수(예: 3주)만 팔았을 때 누르세요. 실현 수익이 누적되며, 최종 청산 시 전체 합산 R로 <strong>7. 매매 일지</strong>에 1건으로 기록됩니다.</div>
           <div><strong class="text-slate-900">매도 완료 (일지 저장):</strong> 남은 주식을 모두 팔았을 때 누르면 보유목록에서 빠지고 <strong>7. 매매 일지</strong>에 최종 기록됩니다.</div>
           <div><strong class="text-rose-700">삭제:</strong> 실수로 잘못 등록했을 때 매매일지에 남기지 않고 목록에서만 바로 지웁니다.</div>
         </div>
@@ -856,6 +856,15 @@
 
     <!-- ==================== TAB 7: TRADE JOURNAL ==================== -->
     <section id="tab-journal" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="j-sub-live" type="button" onclick="switchJournalSubTab('live')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">내 실전 매매 일지 (통합 R)</button>
+          <button id="j-sub-signal" type="button" onclick="switchJournalSubTab('signal')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100">🤖 시스템 자동 시그널 검증 (Forward Test)</button>
+        </div>
+        <span class="text-[11px] text-slate-500">실전 일지는 최초 진입~최종 청산을 1건으로 합산하며, 자동 검증은 파이프라인 포착 종목의 전진 성과를 추적합니다.</span>
+      </div>
+
+      <div id="j-panel-live" class="space-y-5">
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">총 매매 수</div><div id="j-count" class="text-xl font-bold tabular-nums mt-1">0</div></div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">승률</div><div id="j-winrate" class="text-xl font-bold tabular-nums mt-1">0%</div></div>
@@ -888,6 +897,42 @@
             </thead>
             <tbody id="j-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
+        </div>
+      </div>
+      </div>
+
+      <div id="j-panel-signal" class="hidden space-y-5">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">자동 포착 신호</div><div id="sig-kpi-total" class="text-xl font-bold tabular-nums mt-1">0</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">종료 매매 승률</div><div id="sig-kpi-winrate" class="text-xl font-bold tabular-nums mt-1">-</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">시스템 기대값</div><div id="sig-kpi-exp" class="text-xl font-bold text-emerald-600 tabular-nums mt-1">-</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">손익비 (PF)</div><div id="sig-kpi-pf" class="text-xl font-bold tabular-nums mt-1">-</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">추적 중 (대기·보유)</div><div id="sig-kpi-open" class="text-xl font-bold text-indigo-600 tabular-nums mt-1">0</div></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">SEPA 자동 포착 시그널 전진 검증 (VCP + 피벗 돌파 + 추세 10조건)</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">파이프라인 실행 시 자동 포착된 종목의 익일 시가(+5% 이내) 진입, -7% 손절, +1R 본전/+2R 익절선 상향, 20일선 이탈 청산 결과를 매일 자동 추적합니다.</p>
+            </div>
+            <div id="sig-regime-breakdown" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold whitespace-nowrap">
+                  <th class="py-2.5 px-3">포착일</th>
+                  <th class="py-2.5 px-3">종목 (RS · 패턴)</th>
+                  <th class="py-2.5 px-3">포착 시 시장</th>
+                  <th class="py-2.5 px-3 text-right">피벗 → 진입/청산</th>
+                  <th class="py-2.5 px-3 text-right">최대 / 현재(최종) R</th>
+                  <th class="py-2.5 px-3 text-center">추적 상태</th>
+                  <th class="py-2.5 px-3">자동 판정 메모</th>
+                </tr>
+              </thead>
+              <tbody id="sig-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -3885,35 +3930,115 @@ python -m unittest discover -s tests -v</pre>
       }).join("");
     }
 
+    function switchJournalSubTab(sub) {
+      const isLive = sub === "live";
+      document.getElementById("j-panel-live")?.classList.toggle("hidden", !isLive);
+      document.getElementById("j-panel-signal")?.classList.toggle("hidden", isLive);
+      const bLive = document.getElementById("j-sub-live");
+      const bSig = document.getElementById("j-sub-signal");
+      if (bLive && bSig) {
+        bLive.className = isLive ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        bSig.className = !isLive ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white" : "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100";
+      }
+      if (!isLive) renderSignalTrackerTab();
+    }
+
+    function renderSignalTrackerTab() {
+      const st = latestPayloadData?.signal_tracker || null;
+      const tbody = document.getElementById("sig-tbody");
+      const brEl = document.getElementById("sig-regime-breakdown");
+      if (!st || !Array.isArray(st.signals) || !st.signals.length) {
+        document.getElementById("sig-kpi-total").textContent = "0";
+        document.getElementById("sig-kpi-winrate").textContent = "-";
+        document.getElementById("sig-kpi-exp").textContent = "-";
+        document.getElementById("sig-kpi-pf").textContent = "-";
+        document.getElementById("sig-kpi-open").textContent = "0";
+        if (brEl) brEl.innerHTML = "";
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">아직 자동 포착된 시그널이 없습니다. GitHub Actions 파이프라인(<code>run_pipeline.py</code>)이 1회 이상 실행되면 VCP + 피벗 돌파 종목이 매일 자동 누적·추적됩니다.</td></tr>`;
+        return;
+      }
+      const sum = st.summary || {};
+      document.getElementById("sig-kpi-total").textContent = st.total_signals ?? st.signals.length;
+      document.getElementById("sig-kpi-winrate").textContent = sum.win_rate_pct != null ? `${sum.win_rate_pct}%` : "집계중";
+      document.getElementById("sig-kpi-exp").textContent = sum.expectancy_r != null ? `${sum.expectancy_r >= 0 ? "+" : ""}${sum.expectancy_r}R` : "-";
+      document.getElementById("sig-kpi-pf").textContent = sum.profit_factor === "INF" ? "∞" : (sum.profit_factor != null ? sum.profit_factor : "-");
+      document.getElementById("sig-kpi-open").textContent = st.open_count ?? 0;
+
+      if (brEl && st.by_regime) {
+        brEl.innerHTML = Object.entries(st.by_regime).map(([rk, rv]) => {
+          const wrTxt = rv.win_rate_pct != null ? `승률 ${rv.win_rate_pct}%` : "진행중";
+          return `<span class="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-semibold text-slate-700">${fmtRegimeKr(rk)}: ${rv.total}건 (${wrTxt})</span>`;
+        }).join("");
+      }
+
+      const stMeta = {
+        "PENDING_ENTRY": ["익일 시가 대기", "bg-slate-100 text-slate-700"],
+        "OPEN": ["추적 보유 중", "bg-blue-100 text-blue-800"],
+        "CLOSED_WIN": ["익절 종료", "bg-emerald-100 text-emerald-800"],
+        "CLOSED_LOSS": ["손절 종료", "bg-rose-100 text-rose-800"],
+        "SKIPPED_GAP_UP": ["갭상승(+5%↑) 미진입", "bg-amber-100 text-amber-800"],
+        "SKIPPED_WEAK_OPEN": ["시가 약세 미진입", "bg-slate-100 text-slate-500"]
+      };
+      if (tbody) {
+        tbody.innerHTML = st.signals.map(s => {
+          const [stLbl, stCls] = stMeta[s.status] || [s.status, "bg-slate-100 text-slate-600"];
+          const rShow = s.final_r != null ? s.final_r : s.current_r;
+          const rTxt = rShow != null ? `${rShow >= 0 ? "+" : ""}${rShow}R` : "-";
+          const maxTxt = s.max_r != null ? `+${s.max_r}R` : "-";
+          const pxStr = s.entry_price != null
+            ? `$${s.pivot} → $${s.entry_price}${s.exit_price != null ? ` → $${s.exit_price}` : (s.current_price != null ? ` (현재 $${s.current_price})` : "")}`
+            : `피벗 $${s.pivot ?? "-"}`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.signal_date}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="state.selectedTicker='${s.ticker}';switchTab('setups')" class="font-bold text-indigo-700 hover:underline">${s.ticker}</button> <span class="text-[10px] text-slate-500">RS ${s.rs ?? "-"}</span></td>
+              <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${fmtRegimeKr(s.regime)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><span class="text-slate-400">${maxTxt} /</span> <strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${rTxt}</strong></td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${stCls}">${stLbl}</span></td>
+              <td class="py-2.5 px-3 text-[11px] text-slate-600">${s.note || "-"}</td>
+            </tr>`;
+        }).join("");
+      }
+    }
+
     function renderJournalTab() {
       const mode = document.getElementById("j-mode-filter").value;
       const list = journalTrades.filter(t => mode === "ALL" || t.record_type === mode);
-      const rVals = list.map(t => (t.entry_price - t.initial_stop) > 0 ? +((t.exit_price - t.entry_price) / (t.entry_price - t.initial_stop)).toFixed(2) : 0);
-      const wins = rVals.filter(r => r > 0), losses = rVals.filter(r => r <= 0);
+      const rVals = list.map(t => {
+        if (typeof t.trade_r === "number" && Number.isFinite(t.trade_r)) return t.trade_r;
+        return (t.entry_price - t.initial_stop) > 0 ? +((t.exit_price - t.entry_price) / (t.entry_price - t.initial_stop)).toFixed(2) : 0;
+      });
+      const wins = rVals.filter(r => r > 0), losses = rVals.filter(r => r < 0);
       const wr = list.length ? wins.length / list.length : 0;
       const avgW = wins.length ? wins.reduce((a, b) => a + b, 0) / wins.length : 0;
       const avgL = losses.length ? losses.reduce((a, b) => a + b, 0) / losses.length : 0;
-      const exp = wr * avgW + (1 - wr) * avgL;
-      const pf = losses.length && Math.abs(losses.reduce((a, b) => a + b, 0)) > 0 ? (wins.reduce((a, b) => a + b, 0) / Math.abs(losses.reduce((a, b) => a + b, 0))).toFixed(2) : "99.0";
+      const lossRate = list.length ? losses.length / list.length : 0;
+      const exp = wr * avgW + lossRate * avgL;
+      const grossWin = wins.reduce((a, b) => a + b, 0);
+      const grossLoss = Math.abs(losses.reduce((a, b) => a + b, 0));
+      const pfText = !list.length || (grossWin === 0 && grossLoss === 0)
+        ? "산출 불가(-)"
+        : (grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : "∞");
       const comp = list.length ? Math.round((list.filter(t => t.rule_compliant).length / list.length) * 100) : 0;
 
       document.getElementById("j-count").textContent = list.length;
-      document.getElementById("j-winrate").textContent = `${(wr * 100).toFixed(1)}%`;
-      document.getElementById("j-exp").textContent = `${exp.toFixed(2)}R`;
-      document.getElementById("j-pf").textContent = pf;
-      document.getElementById("j-comp").textContent = `${comp}%`;
+      document.getElementById("j-winrate").textContent = list.length ? `${(wr * 100).toFixed(1)}%` : "-";
+      document.getElementById("j-exp").textContent = list.length ? `${exp >= 0 ? "+" : ""}${exp.toFixed(2)}R` : "-";
+      document.getElementById("j-pf").textContent = pfText;
+      document.getElementById("j-comp").textContent = list.length ? `${comp}%` : "-";
 
-      document.getElementById("j-tbody").innerHTML = list.map((t, i) => `
+      document.getElementById("j-tbody").innerHTML = list.length ? list.map((t, i) => `
         <tr>
-          <td class="py-2.5 px-3">${t.id} <span class="px-1.5 py-0.5 rounded text-[10px] ${t.record_type === "LIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}">${t.record_type}</span></td>
-          <td class="py-2.5 px-3 font-bold">${t.ticker}</td>
-          <td class="py-2.5 px-3">${t.regime} · ${t.setup}</td>
+          <td class="py-2.5 px-3">${t.trade_id || t.id} <span class="px-1.5 py-0.5 rounded text-[10px] ${t.record_type === "LIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}">${t.record_type}</span>${typeof t.trade_r !== "number" ? ` <span class="px-1 py-0.5 rounded text-[9px] bg-amber-50 text-amber-700">구버전</span>` : ""}</td>
+          <td class="py-2.5 px-3 font-bold">${t.ticker}${t.shares ? ` <span class="text-[10px] font-normal text-slate-500">(${t.shares}주)</span>` : ""}</td>
+          <td class="py-2.5 px-3 text-[11px]">${fmtRegimeKr(t.regime)} · ${t.setup}</td>
           <td class="py-2.5 px-3 text-right tabular-nums">$${t.entry_price} → $${t.exit_price}</td>
           <td class="py-2.5 px-3 text-right font-bold tabular-nums ${rVals[i] >= 0 ? "text-emerald-600" : "text-rose-600"}">${rVals[i] >= 0 ? "+" : ""}${rVals[i]}R</td>
           <td class="py-2.5 px-3 text-center">${t.rule_compliant ? "✓ 준수" : "✕ 위반"}</td>
           <td class="py-2.5 px-3 text-slate-600">${t.note}</td>
         </tr>
-      `).join("");
+      `).join("") : `<tr><td colspan="7" class="py-8 text-center text-slate-500">아직 기록된 완료 매매가 없습니다. 6. 보유종목에서 매도 완료 시 전체 합산 R이 자동 기록됩니다.</td></tr>`;
     }
 
     // ==================== EVENT LISTENERS ====================
@@ -4145,7 +4270,13 @@ python -m unittest discover -s tests -v</pre>
       const _buyStock = stocks.find(x => x.ticker === plan.ticker);
       if (_buyStock && _buyStock.data_valid === false) { showToast("핵심 데이터가 누락된 종목은 자동 등록할 수 없습니다"); return; }
       const _buyDate = (_buyStock && Array.isArray(_buyStock.dates) && _buyStock.dates.length) ? _buyStock.dates[_buyStock.dates.length - 1] : new Date().toISOString().slice(0, 10);
+      const _entryRegime = currentRegimeData?.regime || "CAUTION";
+      const _entrySetup = _buyStock ? (_buyStock.pattern_status || "NONE") : "MANUAL";
+      const _violations = [];
+      if (_entryRegime === "RISK_OFF" && (_buyStock?.system_rs_rank || 0) < 90) _violations.push("RISK_OFF_ENTRY");
+      if (plan.entry > 0 && ((plan.entry - plan.stop) / plan.entry) > 0.0705) _violations.push("WIDE_STOP_GT_7PCT");
       openPositions.push({
+        trade_id: `TR-${Date.now().toString(36).toUpperCase()}`,
         ticker: plan.ticker,
         shares: plan.tranche,
         planned_shares: plan.totalShares || plan.tranche,
@@ -4158,6 +4289,11 @@ python -m unittest discover -s tests -v</pre>
         planned_equity_krw: plan.equity,
         planned_budget_krw: plan.stockBudget,
         planned_fx: plan.fx,
+        entry_regime: _entryRegime,
+        entry_setup: _entrySetup,
+        initial_risk_usd: +((plan.entry - plan.stop) * plan.tranche).toFixed(2),
+        rule_violations: _violations,
+        fills: [{ type: "BUY_1ST", date: _buyDate, qty: plan.tranche, price: plan.entry }],
         price_date: currentTradeDate,
         buy_date: _buyDate,
         realized_pnl_usd: 0,
@@ -4215,28 +4351,17 @@ python -m unittest discover -s tests -v</pre>
       p.shares -= qty;
       p.realized_shares = (p.realized_shares || 0) + qty;
       p.realized_pnl_usd = (p.realized_pnl_usd || 0) + realizedUsd;
+      if (!Array.isArray(p.fills)) p.fills = [];
+      p.fills.push({ type: "SELL_PARTIAL", date: currentTradeDate, qty, price: sellPrice, realized_usd: +realizedUsd.toFixed(2) });
       if (window._psRecStop !== null && document.getElementById("ps-raise-stop").checked && window._psRecStop > p.stop_price) {
         p.stop_price = window._psRecStop;
       }
-      journalTrades.unshift({
-        id: `T-00${journalTrades.length + 1}`,
-        record_type: "LIVE",
-        ticker: p.ticker,
-        regime: currentRegimeData?.regime || "CAUTION",
-        setup: "VCP",
-        entry_price: p.avg_entry,
-        exit_price: sellPrice,
-        initial_stop: p.initial_stop,
-        rule_compliant: true,
-        note: `[일부 익절 ${qty}주] 잔여 ${p.shares}주 보유 중`
-      });
       psModal?.classList.add("hidden");
       psModal?.classList.remove("flex");
       renderDashboard();
       renderPositionsTab();
-      renderJournalTab();
       saveUserState();
-      showToast(`${p.ticker} ${qty}주 일부 익절 완료! 7. 매매 일지에 저장되었습니다.`);
+      showToast(`${p.ticker} ${qty}주 일부 익절 반영! 최종 청산 시 전체 합산 R로 7. 매매 일지에 저장됩니다.`);
     });
 
     const progModal = document.getElementById("progress-example-modal");
@@ -4528,6 +4653,8 @@ python -m unittest discover -s tests -v</pre>
               }
               p.shares = newShares;
               p.avg_entry = newAvg;
+              if (!Array.isArray(p.fills)) p.fills = [];
+              p.fills.push({ type: "BUY_ADD", date: currentTradeDate, qty: addQty, price: addPrice });
               if (p.planned_shares && newShares >= p.planned_shares && (p.realized_shares || 0) === 0) p.planned_shares = newShares;
               modal.classList.add("hidden");
               modal.classList.remove("flex");
@@ -4546,7 +4673,29 @@ python -m unittest discover -s tests -v</pre>
       if (cls) {
         const idx = Number(cls.dataset.closepos);
         const p = openPositions.splice(idx, 1)[0];
-        journalTrades.unshift({ id: `T-00${journalTrades.length + 1}`, record_type: "LIVE", ticker: p.ticker, regime: "CAUTION", setup: "VCP", entry_price: p.avg_entry, exit_price: p.current_price, initial_stop: p.initial_stop, rule_compliant: true, note: "매도 완료 후 일지 자동 기록" });
+        const totalShares = p.shares + (p.realized_shares || 0);
+        const finalLegPnlUsd = (p.current_price - p.avg_entry) * p.shares;
+        const totalPnlUsd = (p.realized_pnl_usd || 0) + finalLegPnlUsd;
+        const totalRiskUsd = Math.max(0.01, p.initial_risk_usd || ((p.avg_entry - p.initial_stop) * totalShares));
+        const tradeR = +(totalPnlUsd / totalRiskUsd).toFixed(2);
+        const isCompliant = !(Array.isArray(p.rule_violations) && p.rule_violations.length > 0);
+        const partNote = (p.realized_shares || 0) > 0 ? `일부익절 ${p.realized_shares}주 + 최종 ${p.shares}주` : `전량 ${p.shares}주`;
+        journalTrades.unshift({
+          id: p.trade_id || `T-00${journalTrades.length + 1}`,
+          trade_id: p.trade_id || `T-00${journalTrades.length + 1}`,
+          record_type: "LIVE",
+          ticker: p.ticker,
+          regime: p.entry_regime || currentRegimeData?.regime || "CAUTION",
+          setup: p.entry_setup || "VCP",
+          shares: totalShares,
+          entry_price: p.avg_entry,
+          exit_price: p.current_price,
+          initial_stop: p.initial_stop,
+          total_pnl_usd: +totalPnlUsd.toFixed(2),
+          trade_r: tradeR,
+          rule_compliant: isCompliant,
+          note: `매도 완료 (${partNote} · 총 손익 ${totalPnlUsd >= 0 ? "+" : ""}$${totalPnlUsd.toFixed(2)})`
+        });
         renderDashboard();
         renderPositionsTab();
         renderJournalTab();
@@ -4728,7 +4877,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v62 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v63 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
