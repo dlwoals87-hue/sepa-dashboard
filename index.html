@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v69</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v70</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:35</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 18:45</span>
       </div>
     </div>
 
@@ -4135,7 +4135,7 @@ python -m unittest discover -s tests -v</pre>
             let stopPx = stop0, remW = 1.0, realR = 0.0, hit1 = false, hit2 = false, hit3 = false, peak = entryPx;
             const evs = [
               { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
-              { date: dts[i + 1], action: "BUY", price: entryPx, note: `익일 진입 $${entryPx} (초기 손절선 $${stop0}, 1R=$${rUnit.toFixed(2)})` }
+              { date: dts[i + 1], action: "BUY", price: entryPx, note: `익일 종가 기준 가상 진입(미리보기 근사) $${entryPx} (기계적 7% 손절선 $${stop0}, 1R=$${rUnit.toFixed(2)})` }
             ];
             let status = "OPEN", exitDt = null, exitPx = null, finalR = null, note = "추적 보유 중";
             for (let j = i + 2; j < px.length; j++) {
@@ -4190,7 +4190,11 @@ python -m unittest discover -s tests -v</pre>
               rs: s.system_rs_rank, regime: "RISK_ON", pivot: +piv.toFixed(2), entry_price: entryPx,
               initial_stop: stop0, stop_price: stopPx, current_price: lastC, exit_price: exitPx,
               current_r: curR, final_r: finalR, max_r: +((peak - entryPx) / rUnit).toFixed(2),
-              rem_weight: remW, status, events: evs, note
+              rem_weight: remW, t_stages: [
+                { label: `T1(-${t1}%)`, date: dts[i - 50] },
+                { label: `T2(-${t2}%)`, date: dts[i - 30] },
+                { label: `T3(-${t3}%)`, date: dts[i - 10] }
+              ], status, events: evs, note
             });
             break;
           }
@@ -4270,8 +4274,10 @@ python -m unittest discover -s tests -v</pre>
           openSlots.push({ exit_date: sig.exit_date || dt, costKrw, returnedCashKrw });
           eqCurve.push({ label: `${sig.ticker} (${sig.exit_date || dt})`, equity: Math.round(initEqKrw + realizedPnlKrw) });
         } else {
-          const rMult = Number(sig.current_r || 0);
-          const unrlKrw = Math.round(shares * rPerShKrw * rMult);
+          const curPx = Number(sig.current_price || entryPx);
+          const remW = Number(sig.rem_weight ?? 1.0);
+          const realRSum = Number(sig.realized_r_sum || 0);
+          const unrlKrw = Math.round(((curPx - entryPx) * shares * remW * fx) + (realRSum * shares * rPerShKrw));
           clone.sim_pnl_krw = unrlKrw;
           openSlots.push({ exit_date: null, costKrw, returnedCashKrw: costKrw + unrlKrw });
         }
@@ -4412,6 +4418,13 @@ python -m unittest discover -s tests -v</pre>
 
           const markers = [];
           const sliceDates = new Set(sliceC.map(c => c.time));
+          if (Array.isArray(s.t_stages)) {
+            for (const ts of s.t_stages) {
+              if (ts.date && sliceDates.has(ts.date)) {
+                markers.push({ time: ts.date, position: "belowBar", color: "#64748b", shape: "circle", text: ts.label });
+              }
+            }
+          }
           for (const ev of evs) {
             if (!sliceDates.has(ev.date)) continue;
             const act = String(ev.action || "");
@@ -4451,6 +4464,12 @@ python -m unittest discover -s tests -v</pre>
         });
         const dayMarkers = {};
         const addMk = (di, item) => { if (!dayMarkers[di]) dayMarkers[di] = []; dayMarkers[di].push(item); };
+        if (Array.isArray(s.t_stages)) {
+          for (const ts of s.t_stages) {
+            const di = vDates.indexOf(ts.date);
+            if (di >= 0) addMk(di, { txt: ts.label, color: "#64748b", pos: "bottom" });
+          }
+        }
         for (const ev of evs) {
           const di = vDates.indexOf(ev.date);
           if (di < 0) continue;
@@ -5566,7 +5585,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v69 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v70 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
