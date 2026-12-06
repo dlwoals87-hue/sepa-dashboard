@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v70</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v71</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 18:45</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 19:25</span>
       </div>
     </div>
 
@@ -4096,11 +4096,15 @@ python -m unittest discover -s tests -v</pre>
             // Check prior uptrend >= 25% and 3-stage VCP contraction (T1 > T2 >= T3, T3 <= 12%)
             const priorLo = Math.min(...px.slice(Math.max(0, i - 120), i - 30));
             const priorRun = priorLo > 0 ? ((piv - priorLo) / priorLo) * 100 : 0;
-            const t1 = maxDdSlice(px.slice(i - 60, i - 40));
-            const t2 = maxDdSlice(px.slice(i - 40, i - 20));
-            const t3 = maxDdSlice(px.slice(i - 20, i));
-            const uniq20 = new Set(px.slice(i - 20, i)).size;
-            const isVcp = uniq20 >= 8 && priorRun >= 25 && t1 > t2 && t2 >= t3 && t3 <= 12.0;
+            const w1 = px.slice(i - 60, i - 40);
+            const w2 = px.slice(i - 40, i - 20);
+            const w3 = px.slice(i - 20, i);
+            const t1 = maxDdSlice(w1);
+            const t2 = maxDdSlice(w2);
+            const t3 = maxDdSlice(w3);
+            const t1Hi = Math.max(...w1), t1Lo = Math.min(...w1), t3Lo = Math.min(...w3);
+            const uniq20 = new Set(w3).size;
+            const isVcp = uniq20 >= 8 && priorRun >= 25 && t1 >= 8.0 && t1 <= 40.0 && (t1 - t3) >= 4.0 && t1 > t2 && t2 >= t3 && t3 <= 10.0 && t3Lo >= t1Lo * 0.99 && t1Hi >= piv * 0.88;
             if (!isVcp) continue;
             const sigDt = dts[i];
             const entryPx = +px[i + 1].toFixed(2);
@@ -5585,7 +5589,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v70 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v71 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

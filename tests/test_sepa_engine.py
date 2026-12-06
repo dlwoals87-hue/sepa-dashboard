@@ -175,5 +175,19 @@ class TestSepaEngine(unittest.TestCase):
         self.assertIn(res["pattern_status"], ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED"))
         self.assertLess(res["pivot"], 65.0)
 
+    def test_steady_uptrend_not_misclassified_as_vcp(self):
+        dates = pd.date_range("2026-01-01", periods=220, freq="B")
+        # Pure steady uptrend from 10 to 23 (like TAK) with tiny 2-3% ripples should NOT be VCP
+        closes = [10.0 + i * 0.06 for i in range(220)]
+        df = pd.DataFrame({
+            "Open": closes,
+            "High": [c * 1.01 for c in closes],
+            "Low": [c * 0.99 for c in closes],
+            "Close": closes,
+            "Volume": [1000000] * 220,
+        }, index=dates)
+        res = detect_vcp_pattern(df, VCPConfig())
+        self.assertNotIn(res["pattern_status"], ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED"))
+
 if __name__ == "__main__":
     unittest.main()

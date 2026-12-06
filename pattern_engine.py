@@ -64,11 +64,15 @@ def detect_vcp_pattern(df: Optional[pd.DataFrame], cfg: VCPConfig) -> Dict:
         contractions.append({"stage": f"T{idx}", "high": round(hi, 2), "low": round(lo, 2), "depth_pct": depth_pct, "avg_vol": round(avg_vol, 0)})
 
     depths = [c["depth_pct"] for c in contractions]
-    contracting = depths[0] > depths[1] and depths[1] >= depths[2]
-    tight_final = depths[2] <= cfg.max_final_contraction_pct
-    tight_10d = _max_pullback_pct(base_df.tail(10)) <= cfg.max_final_contraction_pct
-    vol_dryup = contractions[2]["avg_vol"] <= (vol_50 * cfg.volume_dryup_ratio) if vol_50 > 0 else False
     pivot = round(float(base_df["High"].max()), 2)
+    meaningful_t1 = 8.0 <= depths[0] <= 40.0
+    higher_lows = contractions[2]["low"] >= contractions[0]["low"] * 0.99
+    horizontal_base = contractions[0]["high"] >= (pivot * 0.88)
+    clear_shrink = (depths[0] - depths[2]) >= 4.0
+    contracting = meaningful_t1 and clear_shrink and higher_lows and horizontal_base and (depths[0] > depths[1] and depths[1] >= depths[2])
+    tight_final = depths[2] <= min(10.0, cfg.max_final_contraction_pct)
+    tight_10d = _max_pullback_pct(base_df.tail(10)) <= min(10.0, cfg.max_final_contraction_pct)
+    vol_dryup = contractions[2]["avg_vol"] <= (vol_50 * cfg.volume_dryup_ratio) if vol_50 > 0 else False
 
     if prior_uptrend_pct < cfg.min_prior_uptrend_pct:
         return {
