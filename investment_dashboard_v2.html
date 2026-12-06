@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v64</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v65</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:55</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:05</span>
       </div>
     </div>
 
@@ -1551,13 +1551,19 @@ python -m unittest discover -s tests -v</pre>
 
   <!-- Signal Simulation Timeline Modal -->
   <div id="sim-timeline-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl border border-slate-200 space-y-3.5 max-h-[85vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-xl border border-slate-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h3 id="sim-tl-title" class="text-base font-bold text-slate-900">자동 매매 타임라인 검증</h3>
           <p id="sim-tl-sub" class="text-[11px] text-slate-500 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeSimTimelineModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div class="flex items-center gap-2">
+          <button id="btn-sim-goto-chart" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">📈 실제 캔들차트에서 확인 →</button>
+          <button type="button" onclick="closeSimTimelineModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div class="relative h-56 w-full bg-slate-50/70 rounded-xl border border-slate-200 p-2">
+        <canvas id="sim-tl-canvas"></canvas>
       </div>
       <div id="sim-tl-body" class="space-y-2 text-xs"></div>
     </div>
@@ -4048,16 +4054,32 @@ python -m unittest discover -s tests -v</pre>
 
     function buildOneYearPreviewSignals() {
       // Uses actual 1-year daily prices inside loaded stocks to simulate SEPA 60D breakout + -7% stop + 1R/2R/3R + 20D SMA exit
-      const pool = stocks.filter(s => s.data_valid !== false && s.tt_status === "PASS" && Array.isArray(s.prices) && s.prices.length >= 120)
+      const maxDdSlice = (arr) => {
+        let hi = -1, mdd = 0;
+        for (const v of arr) {
+          if (v > hi) hi = v;
+          if (hi > 0) mdd = Math.max(mdd, ((hi - v) / hi) * 100);
+        }
+        return +mdd.toFixed(1);
+      };
+      const pool = stocks.filter(s => s.data_valid !== false && s.tt_status === "PASS" && Array.isArray(s.prices) && s.prices.length >= 140)
         .sort((a, b) => (b.system_rs_rank || 0) - (a.system_rs_rank || 0))
-        .slice(0, 45);
+        .slice(0, 80);
       const out = [];
       for (const s of pool) {
         const px = s.prices;
         const dts = Array.isArray(s.dates) && s.dates.length === px.length ? s.dates : px.map((_, i) => `D+${i}`);
-        for (let i = 65; i < px.length - 5; i++) {
+        for (let i = 120; i < px.length - 5; i++) {
           const piv = Math.max(...px.slice(i - 60, i));
           if (px[i] > piv && px[i - 1] <= piv) {
+            // Check prior uptrend >= 25% and 3-stage VCP contraction (T1 > T2 >= T3, T3 <= 12%)
+            const priorLo = Math.min(...px.slice(Math.max(0, i - 120), i - 30));
+            const priorRun = priorLo > 0 ? ((piv - priorLo) / priorLo) * 100 : 0;
+            const t1 = maxDdSlice(px.slice(i - 60, i - 40));
+            const t2 = maxDdSlice(px.slice(i - 40, i - 20));
+            const t3 = maxDdSlice(px.slice(i - 20, i));
+            const isVcp = priorRun >= 25 && t1 > t2 && t2 >= t3 && t3 <= 12.0;
+            if (!isVcp) continue;
             const sigDt = dts[i];
             const entryPx = +px[i + 1].toFixed(2);
             if (entryPx > piv * 1.05) {
@@ -4065,7 +4087,7 @@ python -m unittest discover -s tests -v</pre>
                 signal_date: sigDt, ticker: s.ticker, name: s.name, rs: s.system_rs_rank, regime: "RISK_ON",
                 pivot: +piv.toFixed(2), status: "SKIPPED_GAP_UP",
                 events: [
-                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
                   { date: dts[i + 1], action: "SKIP", price: entryPx, note: `익일 가격($${entryPx}) +5% 초과 추격 미진입` }
                 ],
                 note: "추격 금지(+5%↑) 패스"
@@ -4077,7 +4099,7 @@ python -m unittest discover -s tests -v</pre>
             const rUnit = Math.max(0.01, +(entryPx - stop0).toFixed(4));
             let stopPx = stop0, remW = 1.0, realR = 0.0, hit1 = false, hit2 = false, hit3 = false, peak = entryPx;
             const evs = [
-              { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+              { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
               { date: dts[i + 1], action: "BUY", price: entryPx, note: `익일 진입 $${entryPx} (초기 손절선 $${stop0}, 1R=$${rUnit.toFixed(2)})` }
             ];
             let status = "OPEN", exitDt = null, exitPx = null, finalR = null, note = "추적 보유 중";
@@ -4228,6 +4250,7 @@ python -m unittest discover -s tests -v</pre>
       return { enriched, cashKrw: Math.round(cashKrw), totalEqKrw, realizedPnlKrw: Math.round(realizedPnlKrw), eqCurve };
     }
 
+    let simTlChartInst = null;
     function openSimTimelineModal(idx) {
       const s = simDisplayedTrades[idx];
       if (!s) return;
@@ -4235,22 +4258,97 @@ python -m unittest discover -s tests -v</pre>
       const titleEl = document.getElementById("sim-tl-title");
       const subEl = document.getElementById("sim-tl-sub");
       const bodyEl = document.getElementById("sim-tl-body");
+      const gotoBtn = document.getElementById("btn-sim-goto-chart");
+      if (gotoBtn) {
+        gotoBtn.onclick = () => {
+          closeSimTimelineModal();
+          state.selectedTicker = s.ticker;
+          switchTab("setups");
+        };
+      }
       if (titleEl) titleEl.textContent = `${s.ticker} (${s.name || s.ticker}) — 자동 매매 실행 타임라인`;
       if (subEl) subEl.textContent = `포착일 ${s.signal_date} · 투입 ${s.sim_shares || 0}주 (${(s.sim_cost_krw || 0).toLocaleString()}원) · 손익 ${s.sim_pnl_krw != null ? (s.sim_pnl_krw >= 0 ? "+" : "") + s.sim_pnl_krw.toLocaleString() + "원" : "-"}`;
+
+      const actKr = {
+        "SIGNAL": "① VCP · 피벗 돌파 포착",
+        "BUY": "② 익일 매수 체결",
+        "MOVE_1R": "③ +1R 도달 · 본전 보호선 이동",
+        "MOVE_STOP_1R": "③ +1R 도달 · 본전 보호선 이동",
+        "PARTIAL_2R": "④ +2R 도달 · 1/3 분할 익절",
+        "PARTIAL_3R": "⑤ +3R 도달 · 추가 분할 익절",
+        "EXIT_20SMA": "⑥ 20일선 이탈 · 최종 익절 청산",
+        "EXIT": "⑥ 보호선/손절선 도달 청산",
+        "EXIT_STOP": "⑥ 보호선/손절선 도달 청산",
+        "STOP_LOSS": "⑥ -7% 손절 청산",
+        "SKIP": "⏭ 진입 조건 미달 패스"
+      };
+
       const evs = Array.isArray(s.events) && s.events.length ? s.events : [{ date: s.signal_date, action: s.status, price: s.pivot, note: s.note || "-" }];
       if (bodyEl) {
         bodyEl.innerHTML = evs.map((ev, i) => `
           <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold tabular-nums shrink-0">${i + 1}. ${ev.date}</span>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold tabular-nums shrink-0">${ev.date}</span>
             <div class="flex-1">
-              <div class="font-bold text-slate-900">${ev.action}${ev.price != null ? ` ($${ev.price})` : ""}</div>
+              <div class="font-bold text-slate-900">${actKr[ev.action] || ev.action}${ev.price != null ? ` ($${ev.price})` : ""}</div>
               <div class="text-slate-600 mt-0.5">${ev.note}</div>
             </div>
           </div>`).join("");
       }
+
       modal?.classList.remove("hidden");
       modal?.classList.add("flex");
       if (window.lucide) lucide.createIcons();
+
+      // Plot actual stock price slice + 20D SMA + milestone dots in #sim-tl-canvas
+      const stockObj = stocks.find(x => x.ticker === s.ticker);
+      const canvas = document.getElementById("sim-tl-canvas");
+      if (canvas && stockObj && Array.isArray(stockObj.prices) && stockObj.prices.length >= 30) {
+        const px = stockObj.prices;
+        const dts = Array.isArray(stockObj.dates) && stockObj.dates.length === px.length ? stockObj.dates : px.map((_, i) => `D+${i}`);
+        const sigIdx = Math.max(0, dts.indexOf(s.signal_date));
+        const endIdx = s.exit_date ? Math.min(px.length - 1, Math.max(sigIdx + 10, dts.indexOf(s.exit_date) + 8)) : px.length - 1;
+        const startIdx = Math.max(0, sigIdx - 25);
+        const vDates = dts.slice(startIdx, endIdx + 1);
+        const vPrices = px.slice(startIdx, endIdx + 1);
+        const vSma20 = vPrices.map((_, k) => {
+          const absIdx = startIdx + k;
+          if (absIdx < 19) return null;
+          return +(px.slice(absIdx - 19, absIdx + 1).reduce((a, b) => a + b, 0) / 20).toFixed(2);
+        });
+        const evPts = new Array(vDates.length).fill(null);
+        const evColors = new Array(vDates.length).fill("#4f46e5");
+        for (const ev of evs) {
+          const di = vDates.indexOf(ev.date);
+          if (di >= 0) {
+            evPts[di] = vPrices[di];
+            evColors[di] = ev.action.includes("EXIT") || ev.action.includes("STOP") ? "#e11d48" : ev.action.includes("PARTIAL") ? "#059669" : "#2563eb";
+          }
+        }
+        setTimeout(() => {
+          if (simTlChartInst) { try { simTlChartInst.destroy(); } catch (_) {} }
+          simTlChartInst = new Chart(canvas.getContext("2d"), {
+            type: "line",
+            data: {
+              labels: vDates,
+              datasets: [
+                { label: `${s.ticker} 실제 종가`, data: vPrices, borderColor: "#0f172a", borderWidth: 2, pointRadius: 0, tension: 0.1 },
+                { label: "20일 이동평균선", data: vSma20, borderColor: "#10b981", borderWidth: 1.5, pointRadius: 0, tension: 0.1 },
+                { label: "피벗 기준선", data: vDates.map(() => s.pivot), borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0 },
+                { label: "매수·익절·청산 시점", data: evPts, borderColor: "#ffffff", backgroundColor: evColors, pointRadius: 6, showLine: false }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+              scales: {
+                x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+                y: { ticks: { callback: v => "$" + v, font: { size: 10 } } }
+              }
+            }
+          });
+        }, 40);
+      }
     }
     function closeSimTimelineModal() {
       const m = document.getElementById("sim-timeline-modal");
@@ -4387,7 +4485,7 @@ python -m unittest discover -s tests -v</pre>
           return `
             <tr onclick="openSimTimelineModal(${idx})" class="hover:bg-indigo-50/40 cursor-pointer">
               <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.signal_date}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap"><strong class="text-indigo-700">${s.ticker}</strong> <span class="text-[10px] text-slate-500">RS ${s.rs ?? "-"}</span></td>
+              <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation();state.selectedTicker='${s.ticker}';switchTab('setups');" class="font-bold text-indigo-700 hover:underline" title="실제 캔들차트로 이동">${s.ticker} 📈</button> <span class="text-[10px] text-slate-500">RS ${s.rs ?? "-"}</span></td>
               <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${fmtRegimeKr(s.regime)}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${s.sim_shares ? `${(s.sim_cost_krw || 0).toLocaleString()}원 (${s.sim_shares}주)` : "-"}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
@@ -5274,7 +5372,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v64 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v65 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
