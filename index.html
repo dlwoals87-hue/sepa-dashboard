@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v65</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v66</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:05</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:15</span>
       </div>
     </div>
 
@@ -984,24 +984,33 @@
           <div id="sim-open-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- Full Signal & Execution Table -->
+        <!-- Full Signal & Execution Table with Category Filter Tabs -->
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-          <div>
-            <h3 class="text-sm font-bold text-slate-900">종목별 자동 매수·매도 검증 내역 (행 클릭 시 단계별 타임라인 보기)</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">각 종목이 왜 진입/패스됐는지, 몇 주를 얼마에 샀는지, 언제 보호선을 올리고 분할 익절/손절했는지 클릭해서 검증할 수 있습니다.</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">종목별 자동 매수·매도 검증 내역 (행 클릭 시 차트·타임라인 보기)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">기본으로 <strong>실제 매수된 종목만</strong> 깔끔하게 모아 보여줍니다. 패스된 종목이 궁금하면 오른쪽 단추를 눌러 확인하세요.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <button type="button" data-simcat="traded" onclick="setSimCat('traded')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white">✅ 실제 매매만 (<span id="sim-cnt-traded">0</span>)</button>
+              <button type="button" data-simcat="open" onclick="setSimCat('open')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-blue-50 text-blue-800 border border-blue-200">🔵 보유 중 (<span id="sim-cnt-open">0</span>)</button>
+              <button type="button" data-simcat="win" onclick="setSimCat('win')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">🏆 익절 (<span id="sim-cnt-win">0</span>)</button>
+              <button type="button" data-simcat="loss" onclick="setSimCat('loss')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-rose-50 text-rose-800 border border-rose-200">🔴 손절 (<span id="sim-cnt-loss">0</span>)</button>
+              <button type="button" data-simcat="skipped" onclick="setSimCat('skipped')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-600">⏭ 조건·한도 패스 (<span id="sim-cnt-skip">0</span>)</button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold whitespace-nowrap">
-                  <th class="py-2.5 px-3">포착일</th>
+                  <th class="py-2.5 px-3">진입(포착)일</th>
                   <th class="py-2.5 px-3">종목 (RS)</th>
                   <th class="py-2.5 px-3">시장 상태</th>
                   <th class="py-2.5 px-3 text-right">투입금 (주수)</th>
-                  <th class="py-2.5 px-3 text-right">피벗 → 진입/청산</th>
-                  <th class="py-2.5 px-3 text-right">R / 원화 손익</th>
+                  <th class="py-2.5 px-3 text-right">매수가 → 현재/청산</th>
+                  <th class="py-2.5 px-3 text-right">손익금 (R배수)</th>
                   <th class="py-2.5 px-3 text-center">상태</th>
-                  <th class="py-2.5 px-3">과정 보기</th>
+                  <th class="py-2.5 px-3">상세</th>
                 </tr>
               </thead>
               <tbody id="sig-tbody" class="divide-y divide-slate-100"></tbody>
@@ -4038,6 +4047,17 @@ python -m unittest discover -s tests -v</pre>
     }
 
     let simMode = "forward";
+    let simCat = "traded";
+    function setSimCat(c) {
+      simCat = c;
+      document.querySelectorAll(".sim-cat-btn").forEach(b => {
+        const act = b.dataset.simcat === c;
+        b.className = act
+          ? "sim-cat-btn px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white"
+          : "sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderSignalTrackerTab();
+    }
     let simEquityChartInst = null;
     let simDisplayedTrades = [];
 
@@ -4373,12 +4393,24 @@ python -m unittest discover -s tests -v</pre>
 
       if (banner) {
         banner.innerHTML = simMode === "backtest"
-          ? `<strong>⚠️ 참고용 최근 1년 백테스트 시뮬레이션 (미리보기):</strong> 현재 대시보드에 로드된 상위 주도주들의 실제 1년 일봉으로 SEPA 로직을 즉시 검증합니다. (상장폐지 종목 미포함으로 생존자 편향 주의)`
-          : `<strong>📡 실제 전진 검증 (Forward Test):</strong> 오늘 이후 GitHub Actions가 매일 포착한 종목만 누적·추적합니다. (편향 없는 100% 실제 성과 검증)`;
+          ? `<strong>⚠️ 1년 미리보기 (로직 검증용):</strong> 실제 내 돈이 아니라 "1억 원으로 이 로직대로 돌렸다면?"을 보는 모의 성적표입니다. 과거 1년 주가 창이 매일 하루씩 이동하므로 목록이 조금씩 바뀔 수 있습니다.`
+          : `<strong>📡 실제 자동 추적 (매일 고정 누적):</strong> 오늘 이후 매일 포착되는 종목이 영구 저장·누적됩니다. 한 번 잡힌 종목은 사라지지 않고 청산까지 그대로 추적됩니다.`;
       }
 
       const sim = simulateCapitalAllocation(rawSignals, initEq, riskPct, maxWt, maxPos, fx);
-      simDisplayedTrades = sim.enriched.slice().reverse();
+      const allRev = sim.enriched.slice().reverse();
+      const catTraded = allRev.filter(s => !String(s.status || "").startsWith("SKIPPED") && s.status !== "PENDING_ENTRY");
+      const catOpen = allRev.filter(s => s.status === "OPEN" || s.status === "PENDING_ENTRY");
+      const catWin = allRev.filter(s => s.status === "CLOSED_WIN");
+      const catLoss = allRev.filter(s => s.status === "CLOSED_LOSS");
+      const catSkip = allRev.filter(s => String(s.status || "").startsWith("SKIPPED"));
+      const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+      setCnt("sim-cnt-traded", catTraded.length);
+      setCnt("sim-cnt-open", catOpen.length);
+      setCnt("sim-cnt-win", catWin.length);
+      setCnt("sim-cnt-loss", catLoss.length);
+      setCnt("sim-cnt-skip", catSkip.length);
+      simDisplayedTrades = simCat === "open" ? catOpen : simCat === "win" ? catWin : simCat === "loss" ? catLoss : simCat === "skipped" ? catSkip : catTraded;
 
       const closed = sim.enriched.filter(s => s.status === "CLOSED_WIN" || s.status === "CLOSED_LOSS");
       const wins = closed.filter(s => (s.final_r || 0) > 0);
@@ -4489,7 +4521,7 @@ python -m unittest discover -s tests -v</pre>
               <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${fmtRegimeKr(s.regime)}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${s.sim_shares ? `${(s.sim_cost_krw || 0).toLocaleString()}원 (${s.sim_shares}주)` : "-"}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${rTxt}</strong> <span class="text-[10px] text-slate-500">(${krwTxt})</span></td>
+              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${krwTxt}</strong> <span class="text-[10px] text-slate-500">(${rTxt})</span></td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${stCls}">${stLbl}</span></td>
               <td class="py-2.5 px-3 text-[11px] text-indigo-600 font-semibold whitespace-nowrap">타임라인 ↗</td>
             </tr>`;
@@ -5372,7 +5404,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v65 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v66 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
