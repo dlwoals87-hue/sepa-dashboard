@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v68</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v69</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:25</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:35</span>
       </div>
     </div>
 
@@ -1571,7 +1571,8 @@ python -m unittest discover -s tests -v</pre>
           <button type="button" onclick="closeSimTimelineModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
       </div>
-      <div class="relative h-56 w-full bg-slate-50/70 rounded-xl border border-slate-200 p-2">
+      <div id="sim-tl-chart-wrap" class="relative h-80 sm:h-96 w-full bg-slate-50/70 rounded-xl border border-slate-200 p-2">
+        <div id="sim-tl-tv" class="w-full h-full hidden"></div>
         <canvas id="sim-tl-canvas"></canvas>
       </div>
       <div id="sim-tl-body" class="space-y-2 text-xs"></div>
@@ -4103,6 +4104,19 @@ python -m unittest discover -s tests -v</pre>
             if (!isVcp) continue;
             const sigDt = dts[i];
             const entryPx = +px[i + 1].toFixed(2);
+            if (entryPx < piv) {
+              out.push({
+                signal_date: sigDt, ticker: s.ticker, name: s.name, rs: s.system_rs_rank, regime: "RISK_ON",
+                pivot: +piv.toFixed(2), status: "SKIPPED_WEAK_OPEN",
+                events: [
+                  { date: sigDt, action: "SIGNAL", price: +piv.toFixed(2), note: `VCP 수축(${t1}%→${t2}%→${t3}%) + 60일 피벗($${piv.toFixed(2)}) 돌파 포착` },
+                  { date: dts[i + 1], action: "SKIP", price: entryPx, note: `익일 가격($${entryPx})이 피벗($${piv.toFixed(2)}) 아래로 밀려 돌파 실패 → 매수 패스` }
+                ],
+                note: "피벗 아래로 밀려 미진입"
+              });
+              i += 10;
+              continue;
+            }
             if (entryPx > piv * 1.05) {
               out.push({
                 signal_date: sigDt, ticker: s.ticker, name: s.name, rs: s.system_rs_rank, regime: "RISK_ON",
@@ -4272,7 +4286,8 @@ python -m unittest discover -s tests -v</pre>
     }
 
     let simTlChartInst = null;
-    function openSimTimelineModal(idx) {
+    let simTlTvChart = null;
+    async function openSimTimelineModal(idx) {
       const s = simDisplayedTrades[idx];
       if (!s) return;
       const modal = document.getElementById("sim-timeline-modal");
@@ -4290,45 +4305,143 @@ python -m unittest discover -s tests -v</pre>
       if (titleEl) titleEl.textContent = `${s.ticker} (${s.name || s.ticker}) — 자동 매매 실행 타임라인`;
       if (subEl) subEl.textContent = `포착일 ${s.signal_date} · 투입 ${s.sim_shares || 0}주 (${(s.sim_cost_krw || 0).toLocaleString()}원) · 손익 ${s.sim_pnl_krw != null ? (s.sim_pnl_krw >= 0 ? "+" : "") + s.sim_pnl_krw.toLocaleString() + "원" : "-"}`;
 
-      const actKr = {
-        "SIGNAL": "① VCP · 피벗 돌파 포착",
-        "BUY": "② 익일 매수 체결",
-        "MOVE_1R": "③ +1R 도달 · 본전 보호선 이동",
-        "MOVE_STOP_1R": "③ +1R 도달 · 본전 보호선 이동",
-        "PARTIAL_2R": "④ +2R 도달 · 1/3 분할 익절",
-        "PARTIAL_3R": "⑤ +3R 도달 · 추가 분할 익절",
-        "EXIT_20SMA": "⑥ 20일선 이탈 · 최종 익절 청산",
-        "EXIT": "⑥ 보호선/손절선 도달 청산",
-        "EXIT_STOP": "⑥ 보호선/손절선 도달 청산",
-        "STOP_LOSS": "⑥ -7% 손절 청산",
-        "SKIP": "⏭ 진입 조건 미달 패스"
+      const actMeta = {
+        "SIGNAL": ["① VCP · 피벗 돌파 포착", "주가가 저항선 아래에서 변동폭을 줄이며 매물을 소화한 뒤, 최근 60일 최고가(피벗)를 강하게 뚫어 매수 후보로 포착했습니다."],
+        "BUY": ["② 익일 매수 체결", "돌파 다음 날 피벗 위(+0~5% 이내)에 안착해 매수했고, 혹시 틀릴 때 손실을 계좌 0.5%로 제한하기 위해 -7%(1R) 손절선을 걸었습니다."],
+        "MOVE_1R": ["③ +1R 도달 · 본전 보호선 이동", "'1R 본전'이란? 내가 정한 초기 손절폭(1R)만큼 주가가 올라(+7%) 수익이 났으므로, 이제 손절선을 내 매수가로 끌어올려 '떨어져도 원금 손실 0원'인 무위험 거래로 잠그는 단계입니다."],
+        "MOVE_STOP_1R": ["③ +1R 도달 · 본전 보호선 이동", "'1R 본전'이란? 초기 손절폭(1R)만큼 수익이 났으므로, 손절선을 내 매수가로 올려 원금 손실 0원 거래로 잠급니다."],
+        "PARTIAL_2R": ["④ +2R 도달 · 1/3 분할 익절", "초기 손절폭의 2배(+14%) 수익 구간에서 1/3을 팔아 수익을 먼저 챙기고, 남은 물량의 보호선을 +1R로 올려 최소 +1R 수익을 확정합니다."],
+        "PARTIAL_3R": ["⑤ +3R 도달 · 추가 분할 익절", "초기 손절폭의 3배(+21%) 수익 구간에서 한 번 더 분할 익절하고, 보호선을 +2R로 올린 뒤 잔여 물량은 대시세를 끝까지 추종합니다."],
+        "EXIT_20SMA": ["⑥ 20일선 이탈 · 최종 익절 청산", "단기 추세선인 20일 이동평균선이 종가로 깨지면 추세가 꺾인 것으로 보고 잔여 물량을 전량 익절해 수익을 지킵니다."],
+        "EXIT": ["⑥ 보호선/손절선 도달 청산", "설정한 보호선(또는 손절선) 가격에 도달해 규칙대로 자동 전량 청산했습니다."],
+        "EXIT_STOP": ["⑥ 보호선/손절선 도달 청산", "설정한 보호선(또는 손절선) 가격에 도달해 규칙대로 자동 전량 청산했습니다."],
+        "STOP_LOSS": ["⑥ -7% 손절 청산", "예상과 달리 주가가 하락해 초기 손절선(-7%, -1R)에서 자동 손절해 계좌 원금을 지켰습니다."],
+        "SKIP": ["⏭ 진입 조건 미달 패스", "돌파 다음 날 피벗 아래로 밀렸거나(+0% 미만) +5%를 초과 급등해 추격 매수 금지 원칙에 따라 매수하지 않았습니다."]
       };
 
       const evs = Array.isArray(s.events) && s.events.length ? s.events : [{ date: s.signal_date, action: s.status, price: s.pivot, note: s.note || "-" }];
       if (bodyEl) {
-        bodyEl.innerHTML = evs.map((ev, i) => `
-          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold tabular-nums shrink-0">${ev.date}</span>
-            <div class="flex-1">
-              <div class="font-bold text-slate-900">${actKr[ev.action] || ev.action}${ev.price != null ? ` ($${ev.price})` : ""}</div>
-              <div class="text-slate-600 mt-0.5">${ev.note}</div>
+        bodyEl.innerHTML = evs.map(ev => {
+          const [lbl, whyTxt] = actMeta[ev.action] || [ev.action, ""];
+          return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-bold tabular-nums shrink-0">${ev.date}</span>
+              <span class="font-bold text-slate-900">${lbl}${ev.price != null ? ` ($${ev.price})` : ""}</span>
             </div>
-          </div>`).join("");
+            <div class="text-slate-700 font-medium">${ev.note}</div>
+            ${whyTxt ? `<div class="text-[11px] text-slate-500 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/70"><strong>💡 왜 이렇게 했나요?</strong> ${whyTxt}</div>` : ""}
+          </div>`;
+        }).join("");
       }
 
       modal?.classList.remove("hidden");
       modal?.classList.add("flex");
       if (window.lucide) lucide.createIcons();
 
-      // Plot actual stock price slice + 20D SMA + milestone dots in #sim-tl-canvas
       const stockObj = stocks.find(x => x.ticker === s.ticker);
       const canvas = document.getElementById("sim-tl-canvas");
+      const tvDiv = document.getElementById("sim-tl-tv");
+      if (simTlChartInst) { try { simTlChartInst.destroy(); } catch (_) {} simTlChartInst = null; }
+      if (simTlTvChart) { try { simTlTvChart.remove(); } catch (_) {} simTlTvChart = null; }
+
+      // Try loading full OHLCV candles + volume for identical 4. 차트·실적 experience
+      let ohlcvCandles = (stockObj?.longCache?.["1y"]?.candles) ? stockObj.longCache["1y"].candles : null;
+      if (!ohlcvCandles) {
+        try {
+          const r1 = await fetch(`/api/history?ticker=${encodeURIComponent(s.ticker)}&period=1y`);
+          if (r1.ok) { const j1 = await r1.json(); if (j1?.candles?.length >= 30) ohlcvCandles = j1.candles; }
+        } catch (_) {}
+      }
+      if (!ohlcvCandles) {
+        try {
+          const r2 = await fetch(`data/history/t_${encodeURIComponent(s.ticker)}.json`);
+          if (r2.ok) { const j2 = await r2.json(); if (j2?.candles?.length >= 30) ohlcvCandles = j2.candles; }
+        } catch (_) {}
+      }
+
+      if (ohlcvCandles && tvDiv && window.LightweightCharts) {
+        canvas?.classList.add("hidden");
+        tvDiv.classList.remove("hidden");
+        tvDiv.innerHTML = "";
+        const dtsAll = ohlcvCandles.map(c => c.time);
+        const sigIdx = Math.max(0, dtsAll.indexOf(s.signal_date));
+        const endIdx = s.exit_date ? Math.min(ohlcvCandles.length - 1, Math.max(sigIdx + 12, dtsAll.indexOf(s.exit_date) + 10)) : ohlcvCandles.length - 1;
+        const startIdx = Math.max(0, sigIdx - 60);
+        const sliceC = ohlcvCandles.slice(startIdx, endIdx + 1);
+
+        setTimeout(() => {
+          simTlTvChart = LightweightCharts.createChart(tvDiv, {
+            width: tvDiv.clientWidth || 680,
+            height: tvDiv.clientHeight || 350,
+            layout: { background: { color: "#ffffff" }, textColor: "#334155", fontSize: 11 },
+            grid: { vertLines: { color: "#f1f5f9" }, horzLines: { color: "#f1f5f9" } },
+            rightPriceScale: { borderColor: "#e2e8f0" },
+            timeScale: { borderColor: "#e2e8f0" }
+          });
+          const cSer = simTlTvChart.addCandlestickSeries({ upColor: "#ef4444", downColor: "#2563eb", borderUpColor: "#ef4444", borderDownColor: "#2563eb", wickUpColor: "#ef4444", wickDownColor: "#2563eb" });
+          cSer.setData(sliceC.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+          cSer.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.25 } });
+
+          const vSer = simTlTvChart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
+          vSer.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+          vSer.setData(sliceC.map(c => ({ time: c.time, value: c.volume || 0, color: c.close >= c.open ? "rgba(239,68,68,0.45)" : "rgba(37,99,235,0.45)" })));
+
+          // 20D SMA
+          const smaData = [];
+          for (let k = startIdx; k <= endIdx; k++) {
+            if (k >= 19) {
+              const avg = ohlcvCandles.slice(k - 19, k + 1).reduce((a, b) => a + b.close, 0) / 20;
+              smaData.push({ time: ohlcvCandles[k].time, value: +avg.toFixed(2) });
+            }
+          }
+          if (smaData.length) {
+            const smaSer = simTlTvChart.addLineSeries({ color: "#10b981", lineWidth: 1.5, title: "20일선" });
+            smaSer.setData(smaData);
+          }
+
+          if (s.pivot > 0) cSer.createPriceLine({ price: s.pivot, color: "#64748b", lineWidth: 1, lineStyle: 2, title: "피벗" });
+          const entryPx = Number(s.entry_price || 0);
+          const stop0 = Number(s.initial_stop || (entryPx * 0.93));
+          const rUnit = Math.max(0.01, entryPx - stop0);
+          if (entryPx > 0) {
+            cSer.createPriceLine({ price: +(entryPx + rUnit).toFixed(2), color: "#d97706", lineWidth: 1, lineStyle: 3, title: "+1R" });
+            cSer.createPriceLine({ price: +(entryPx + rUnit * 2).toFixed(2), color: "#059669", lineWidth: 1, lineStyle: 3, title: "+2R" });
+            cSer.createPriceLine({ price: +(entryPx + rUnit * 3).toFixed(2), color: "#7c3aed", lineWidth: 1, lineStyle: 3, title: "+3R" });
+          }
+
+          const markers = [];
+          const sliceDates = new Set(sliceC.map(c => c.time));
+          for (const ev of evs) {
+            if (!sliceDates.has(ev.date)) continue;
+            const act = String(ev.action || "");
+            if (act === "BUY") markers.push({ time: ev.date, position: "belowBar", color: "#2563eb", shape: "arrowUp", text: "B 매수" });
+            else if (act === "MOVE_1R" || act === "MOVE_STOP_1R") markers.push({ time: ev.date, position: "aboveBar", color: "#d97706", shape: "circle", text: "1R 본전" });
+            else if (act === "PARTIAL_2R") markers.push({ time: ev.date, position: "aboveBar", color: "#059669", shape: "arrowDown", text: "S 2R익절" });
+            else if (act === "PARTIAL_3R") markers.push({ time: ev.date, position: "aboveBar", color: "#7c3aed", shape: "arrowDown", text: "S 3R익절" });
+            else if (act === "EXIT_20SMA" || act === "EXIT" || act === "EXIT_STOP" || act === "STOP_LOSS") {
+              const isLoss = act === "STOP_LOSS" || (s.status === "CLOSED_LOSS");
+              markers.push({ time: ev.date, position: "aboveBar", color: isLoss ? "#e11d48" : "#059669", shape: "arrowDown", text: isLoss ? "S 손절" : "S 청산" });
+            }
+          }
+          if (markers.length) {
+            markers.sort((a, b) => a.time.localeCompare(b.time));
+            cSer.setMarkers(markers);
+          }
+          simTlTvChart.timeScale().fitContent();
+        }, 40);
+        return;
+      }
+
+      // Fallback Chart.js line chart with full 60D window when OHLCV candles are unavailable
+      if (tvDiv) tvDiv.classList.add("hidden");
+      if (canvas) canvas.classList.remove("hidden");
       if (canvas && stockObj && Array.isArray(stockObj.prices) && stockObj.prices.length >= 30) {
         const px = stockObj.prices;
         const dts = Array.isArray(stockObj.dates) && stockObj.dates.length === px.length ? stockObj.dates : px.map((_, i) => `D+${i}`);
         const sigIdx = Math.max(0, dts.indexOf(s.signal_date));
         const endIdx = s.exit_date ? Math.min(px.length - 1, Math.max(sigIdx + 10, dts.indexOf(s.exit_date) + 8)) : px.length - 1;
-        const startIdx = Math.max(0, sigIdx - 25);
+        const startIdx = Math.max(0, sigIdx - 60);
         const vDates = dts.slice(startIdx, endIdx + 1);
         const vPrices = px.slice(startIdx, endIdx + 1);
         const vSma20 = vPrices.map((_, k) => {
@@ -4336,7 +4449,6 @@ python -m unittest discover -s tests -v</pre>
           if (absIdx < 19) return null;
           return +(px.slice(absIdx - 19, absIdx + 1).reduce((a, b) => a + b, 0) / 20).toFixed(2);
         });
-        // Group events by date index so same-day milestones stack cleanly without overlap
         const dayMarkers = {};
         const addMk = (di, item) => { if (!dayMarkers[di]) dayMarkers[di] = []; dayMarkers[di].push(item); };
         for (const ev of evs) {
@@ -4365,7 +4477,6 @@ python -m unittest discover -s tests -v</pre>
           evShapes[di] = "triangle";
           evRots[di] = hasBuy ? 0 : 180;
         });
-
         const entryPx = Number(s.entry_price || 0);
         const stop0 = Number(s.initial_stop || (entryPx * 0.93));
         const rUnit = Math.max(0.01, entryPx - stop0);
@@ -4379,18 +4490,7 @@ python -m unittest discover -s tests -v</pre>
           dsList.push({ label: "+2R 목표", data: vDates.map(() => +(entryPx + rUnit * 2).toFixed(2)), borderColor: "rgba(5,150,105,0.45)", borderDash: [2, 3], borderWidth: 1, pointRadius: 0 });
           dsList.push({ label: "+3R 목표", data: vDates.map(() => +(entryPx + rUnit * 3).toFixed(2)), borderColor: "rgba(124,58,237,0.45)", borderDash: [2, 3], borderWidth: 1, pointRadius: 0 });
         }
-        dsList.push({
-          label: "▲B 매수 / ▼S 익절·손절",
-          data: evPts,
-          borderColor: "#ffffff",
-          backgroundColor: evColors,
-          pointStyle: evShapes,
-          rotation: evRots,
-          pointRadius: 7,
-          pointHoverRadius: 9,
-          showLine: false
-        });
-
+        dsList.push({ label: "▲B 매수 / ▼S 익절·손절", data: evPts, borderColor: "#ffffff", backgroundColor: evColors, pointStyle: evShapes, rotation: evRots, pointRadius: 7, showLine: false });
         const markerPlugin = {
           id: "simMarkerLabels",
           afterDatasetsDraw(chart) {
@@ -4404,23 +4504,18 @@ python -m unittest discover -s tests -v</pre>
               const di = Number(diStr);
               const pt = meta.data[di];
               if (!pt || evPts[di] == null) return;
-              const topItems = items.filter(x => x.pos === "top");
-              const botItems = items.filter(x => x.pos === "bottom");
-              botItems.forEach((it, k) => {
-                const y = pt.y + 18 + (k * 13);
+              items.filter(x => x.pos === "bottom").forEach((it, k) => {
                 ctx.fillStyle = it.color;
-                ctx.fillText(it.txt, pt.x, Math.min(chart.chartArea.bottom - 4, y));
+                ctx.fillText(it.txt, pt.x, Math.min(chart.chartArea.bottom - 4, pt.y + 18 + (k * 13)));
               });
-              topItems.forEach((it, k) => {
-                const y = pt.y - 12 - (k * 13);
+              items.filter(x => x.pos === "top").forEach((it, k) => {
                 ctx.fillStyle = it.color;
-                ctx.fillText(it.txt, pt.x, Math.max(chart.chartArea.top + 10, y));
+                ctx.fillText(it.txt, pt.x, Math.max(chart.chartArea.top + 10, pt.y - 12 - (k * 13)));
               });
             });
             ctx.restore();
           }
         };
-
         setTimeout(() => {
           if (simTlChartInst) { try { simTlChartInst.destroy(); } catch (_) {} }
           simTlChartInst = new Chart(canvas.getContext("2d"), {
@@ -4428,14 +4523,10 @@ python -m unittest discover -s tests -v</pre>
             data: { labels: vDates, datasets: dsList },
             plugins: [markerPlugin],
             options: {
-              responsive: true,
-              maintainAspectRatio: false,
+              responsive: true, maintainAspectRatio: false,
               layout: { padding: { top: 20, bottom: 14, left: 8, right: 8 } },
               plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
-              scales: {
-                x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
-                y: { ticks: { callback: v => "$" + v, font: { size: 10 } } }
-              }
+              scales: { x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } }, y: { ticks: { callback: v => "$" + v, font: { size: 10 } } } }
             }
           });
         }, 40);
@@ -5475,7 +5566,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v68 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v69 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
