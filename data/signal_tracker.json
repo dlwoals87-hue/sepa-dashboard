@@ -1,0 +1,17 @@
+{
+  "updated_at": "2026-12-04",
+  "engine_version": "pattern_engine_v71",
+  "total_signals": 0,
+  "open_count": 0,
+  "skipped_count": 0,
+  "summary": {
+    "closed_count": 0,
+    "win_rate_pct": null,
+    "avg_win_r": null,
+    "avg_loss_r": null,
+    "expectancy_r": null,
+    "profit_factor": null
+  },
+  "by_regime": {},
+  "signals": []
+}
