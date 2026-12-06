@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v66</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v67</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:15</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 17:20</span>
       </div>
     </div>
 
@@ -4335,31 +4335,101 @@ python -m unittest discover -s tests -v</pre>
           if (absIdx < 19) return null;
           return +(px.slice(absIdx - 19, absIdx + 1).reduce((a, b) => a + b, 0) / 20).toFixed(2);
         });
-        const evPts = new Array(vDates.length).fill(null);
-        const evColors = new Array(vDates.length).fill("#4f46e5");
+        // Group events by date index so same-day milestones stack cleanly without overlap
+        const dayMarkers = {};
         for (const ev of evs) {
           const di = vDates.indexOf(ev.date);
-          if (di >= 0) {
-            evPts[di] = vPrices[di];
-            evColors[di] = ev.action.includes("EXIT") || ev.action.includes("STOP") ? "#e11d48" : ev.action.includes("PARTIAL") ? "#059669" : "#2563eb";
+          if (di < 0) continue;
+          if (!dayMarkers[di]) dayMarkers[di] = [];
+          const act = String(ev.action || "");
+          if (act === "BUY") dayMarkers[di].push({ txt: "▲ B 매수", color: "#2563eb", pos: "bottom" });
+          else if (act === "MOVE_1R" || act === "MOVE_STOP_1R") dayMarkers[di].push({ txt: "1R 본전", color: "#d97706", pos: "top" });
+          else if (act === "PARTIAL_2R") dayMarkers[di].push({ txt: "▼ S (2R익절)", color: "#059669", pos: "top" });
+          else if (act === "PARTIAL_3R") dayMarkers[di].push({ txt: "▼ S (3R익절)", color: "#7c3aed", pos: "top" });
+          else if (act === "EXIT_20SMA" || act === "EXIT" || act === "EXIT_STOP" || act === "STOP_LOSS") {
+            const isLoss = act === "STOP_LOSS" || (s.status === "CLOSED_LOSS");
+            dayMarkers[di].push({ txt: isLoss ? "▼ S 손절" : "▼ S 청산", color: isLoss ? "#e11d48" : "#059669", pos: "top" });
           }
         }
+        const evPts = new Array(vDates.length).fill(null);
+        const evColors = new Array(vDates.length).fill("#2563eb");
+        const evShapes = new Array(vDates.length).fill("circle");
+        const evRots = new Array(vDates.length).fill(0);
+        Object.entries(dayMarkers).forEach(([diStr, items]) => {
+          const di = Number(diStr);
+          evPts[di] = vPrices[di];
+          const hasBuy = items.some(x => x.txt.includes("B"));
+          const hasSell = items.some(x => x.txt.includes("S"));
+          evColors[di] = hasBuy ? "#2563eb" : hasSell ? (items.some(x => x.txt.includes("손절")) ? "#e11d48" : "#059669") : "#d97706";
+          evShapes[di] = "triangle";
+          evRots[di] = hasBuy ? 0 : 180;
+        });
+
+        const entryPx = Number(s.entry_price || 0);
+        const stop0 = Number(s.initial_stop || (entryPx * 0.93));
+        const rUnit = Math.max(0.01, entryPx - stop0);
+        const dsList = [
+          { label: `${s.ticker} 실제 종가`, data: vPrices, borderColor: "#0f172a", borderWidth: 2, pointRadius: 0, tension: 0.1 },
+          { label: "20일 이동평균선", data: vSma20, borderColor: "#10b981", borderWidth: 1.5, pointRadius: 0, tension: 0.1 },
+          { label: "피벗 기준선", data: vDates.map(() => s.pivot), borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0 }
+        ];
+        if (entryPx > 0) {
+          dsList.push({ label: "+1R 목표", data: vDates.map(() => +(entryPx + rUnit).toFixed(2)), borderColor: "rgba(217,119,6,0.45)", borderDash: [2, 3], borderWidth: 1, pointRadius: 0 });
+          dsList.push({ label: "+2R 목표", data: vDates.map(() => +(entryPx + rUnit * 2).toFixed(2)), borderColor: "rgba(5,150,105,0.45)", borderDash: [2, 3], borderWidth: 1, pointRadius: 0 });
+          dsList.push({ label: "+3R 목표", data: vDates.map(() => +(entryPx + rUnit * 3).toFixed(2)), borderColor: "rgba(124,58,237,0.45)", borderDash: [2, 3], borderWidth: 1, pointRadius: 0 });
+        }
+        dsList.push({
+          label: "▲B 매수 / ▼S 익절·손절",
+          data: evPts,
+          borderColor: "#ffffff",
+          backgroundColor: evColors,
+          pointStyle: evShapes,
+          rotation: evRots,
+          pointRadius: 7,
+          pointHoverRadius: 9,
+          showLine: false
+        });
+
+        const markerPlugin = {
+          id: "simMarkerLabels",
+          afterDatasetsDraw(chart) {
+            const ctx = chart.ctx;
+            const meta = chart.getDatasetMeta(dsList.length - 1);
+            if (!meta || !meta.data) return;
+            ctx.save();
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            Object.entries(dayMarkers).forEach(([diStr, items]) => {
+              const di = Number(diStr);
+              const pt = meta.data[di];
+              if (!pt || evPts[di] == null) return;
+              const topItems = items.filter(x => x.pos === "top");
+              const botItems = items.filter(x => x.pos === "bottom");
+              botItems.forEach((it, k) => {
+                const y = pt.y + 18 + (k * 13);
+                ctx.fillStyle = it.color;
+                ctx.fillText(it.txt, pt.x, Math.min(chart.chartArea.bottom - 4, y));
+              });
+              topItems.forEach((it, k) => {
+                const y = pt.y - 12 - (k * 13);
+                ctx.fillStyle = it.color;
+                ctx.fillText(it.txt, pt.x, Math.max(chart.chartArea.top + 10, y));
+              });
+            });
+            ctx.restore();
+          }
+        };
+
         setTimeout(() => {
           if (simTlChartInst) { try { simTlChartInst.destroy(); } catch (_) {} }
           simTlChartInst = new Chart(canvas.getContext("2d"), {
             type: "line",
-            data: {
-              labels: vDates,
-              datasets: [
-                { label: `${s.ticker} 실제 종가`, data: vPrices, borderColor: "#0f172a", borderWidth: 2, pointRadius: 0, tension: 0.1 },
-                { label: "20일 이동평균선", data: vSma20, borderColor: "#10b981", borderWidth: 1.5, pointRadius: 0, tension: 0.1 },
-                { label: "피벗 기준선", data: vDates.map(() => s.pivot), borderColor: "#94a3b8", borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0 },
-                { label: "매수·익절·청산 시점", data: evPts, borderColor: "#ffffff", backgroundColor: evColors, pointRadius: 6, showLine: false }
-              ]
-            },
+            data: { labels: vDates, datasets: dsList },
+            plugins: [markerPlugin],
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              layout: { padding: { top: 20, bottom: 14, left: 8, right: 8 } },
               plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
               scales: {
                 x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
@@ -5404,7 +5474,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v66 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v67 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
