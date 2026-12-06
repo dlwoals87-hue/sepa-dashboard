@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v61</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v62</span>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
-        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:30</span>
+        <span id="last-updated-badge" class="text-slate-500 whitespace-nowrap">업데이트: 2026-12-06 16:35</span>
       </div>
     </div>
 
@@ -1598,6 +1598,7 @@ python -m unittest discover -s tests -v</pre>
     let currentRegimeData = null;
     let breadthHistory = [];
     let latestPayloadData = null;
+    let isLivePayloadMode = false;
     const LS_RT_PROXY_KEY = "sepa_v2_rt_proxy_url";
     let realtimeProxyUrl = (localStorage.getItem(LS_RT_PROXY_KEY) || "").trim().replace(/\/$/, "");
     let realtimeQuotes = {};
@@ -2676,7 +2677,18 @@ python -m unittest discover -s tests -v</pre>
       if (noteEl) {
         noteEl.textContent = hasReal
           ? `${(s.finData && s.finData.source) || "SEC EDGAR / Yahoo Finance"} 실제 재무제표 (${state.finMode === "annual" ? "연간 + TTM" : "분기별 Q1~Q4"})`
-          : `샘플 예시 표시 중 (상승추세 합격·Nasdaq 100 실제 재무제표는 Actions 업데이트 후 자동 로드)`;
+          : isLivePayloadMode
+            ? `${s.ticker} 실제 재무제표 미수집 (가짜 샘플 데이터를 표시하지 않습니다)`
+            : `샘플 예시 표시 중 (실제 데이터 로드 시 자동 교체)`;
+      }
+      if (!hasReal && isLivePayloadMode) {
+        finChartEpsInst = makeMiniBarChart("finChartEps", finChartEpsInst, [], [], "#3b82f6");
+        finChartSalesInst = makeMiniBarChart("finChartSales", finChartSalesInst, [], [], "#a855f7");
+        finChartNetInst = makeMiniBarChart("finChartNet", finChartNetInst, [], [], "#14b8a6");
+        document.getElementById("fin-detail-tbody").innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">실제 재무제표(${s.ticker})가 아직 수집되지 않았습니다.</td></tr>`;
+        const finComElEmpty = document.getElementById("fin-minervini-comment");
+        if (finComElEmpty) finComElEmpty.innerHTML = `<div class="font-bold text-slate-900 mb-0.5">미너비니 · 오닐 실적(EPS YoY) 판독</div><div class="text-slate-500">실제 재무제표 데이터가 없어 실적 가속 판독을 보류합니다.</div>`;
+        return;
       }
 
       const demoAnnual = {
@@ -2821,10 +2833,10 @@ python -m unittest discover -s tests -v</pre>
       const useLong = s.longCache && s.longCache[state.setupPeriod];
       const activePrices = useLong ? useLong.prices : s.prices;
       const activeDates = useLong ? useLong.dates : s.dates;
-      const rawDailyCandles = (useLong && useLong.candles) ? useLong.candles : buildDemoCandles(activePrices, activeDates);
+      const rawDailyCandles = (useLong && useLong.candles) ? useLong.candles : (Array.isArray(activePrices) && activePrices.length >= 2 ? buildDemoCandles(activePrices, activeDates) : []);
       const activeCandles = resampleCandles(rawDailyCandles, state.setupTf);
 
-      document.getElementById("setup-title").textContent = `${s.ticker} (${s.name}) — 캔들스틱 차트 (피벗 $${s.pivot} · 손절선 $${(s.pivot * 0.93).toFixed(2)})`;
+      document.getElementById("setup-title").textContent = (typeof s.pivot === "number" && s.pivot > 0) ? `${s.ticker} (${s.name}) — 캔들스틱 차트 (피벗 $${s.pivot} · 손절선 $${(s.pivot * 0.93).toFixed(2)})` : `${s.ticker} (${s.name}) — 캔들스틱 차트 (피벗 데이터 미수집)`;
 
       const patKrS = {
         "VCP_VALIDATED": "수축완성 (VCP)", "VCP_REVIEW_REQUIRED": "수축검토필요",
@@ -4659,6 +4671,7 @@ python -m unittest discover -s tests -v</pre>
       });
       if (parsed.universe_stats) universeStats = parsed.universe_stats;
       latestPayloadData = parsed;
+      isLivePayloadMode = true;
       breadthHistory = Array.isArray(parsed.breadth_history) ? parsed.breadth_history : [];
       if (Array.isArray(parsed.spy_prices) && parsed.spy_prices.length) SPY_60 = parsed.spy_prices;
       if (parsed.market_regime) {
@@ -4715,7 +4728,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v61 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v62 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
