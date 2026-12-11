@@ -6,6 +6,10 @@ on:
     - cron: "30 22 * * 1-5"
   workflow_dispatch:
 
+concurrency:
+  group: sepa-data-update
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -39,12 +43,13 @@ jobs:
           python run_pipeline.py
 
       - name: Commit and push updated JSON/CSV/Excel
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add sepa_dashboard_data.json sepa_candidates.csv sepa_report_v2.xlsx data/
           if ! git diff --staged --quiet; then
             git commit -m "chore: update SEPA market data ($(date -u +%Y-%m-%d))"
-            git pull --rebase origin main || true
+            git pull --rebase --autostash origin main
             git push
           fi

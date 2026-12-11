@@ -1,6 +1,6 @@
 """Market Regime Engine: Market -> Leadership -> Stock."""
 
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 import pandas as pd
 from config import MarketRegimeConfig
 
@@ -198,3 +198,66 @@ def evaluate_market_regime(
         "qqq_ftd_proxy": qqq_ftd,
         "reason": reason,
     }
+
+
+def build_regime_history(
+    spy_df: Optional[pd.DataFrame],
+    qqq_df: Optional[pd.DataFrame],
+    market_history_list: Optional[List[Dict]] = None,
+    current_regime: Optional[str] = None,
+    current_trade_date: Optional[str] = None,
+    lookback_days: int = 90,
+    expected_completed_day: Optional[str] = None,
+    current_confirmed: bool = True,
+) -> Dict[str, str]:
+    """Builds a causal date->regime map (each date represents regime confirmed at that date's Close)."""
+    history: Dict[str, str] = {}
+    if isinstance(market_history_list, list):
+        for row in market_history_list:
+            if isinstance(row, dict) and row.get("date") and row.get("regime"):
+                history[str(row["date"])] = str(row["regime"])
+
+    if spy_df is not None and qqq_df is not None and len(spy_df) >= 200 and len(qqq_df) >= 200:
+        spy_s200 = spy_df["Close"].rolling(200).mean()
+        qqq_s200 = qqq_df["Close"].rolling(200).mean()
+        spy_s50 = spy_df["Close"].rolling(50).mean()
+        qqq_s50 = qqq_df["Close"].rolling(50).mean()
+        qqq_map = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(qqq_df.index)}
+
+        tail_idx = spy_df.index[-lookback_days:] if len(spy_df) > lookback_days else spy_df.index
+        for idx in tail_idx:
+            dt_str = idx.strftime("%Y-%m-%d")
+            qi = qqq_map.get(dt_str)
+            if qi is None or pd.isna(spy_s200.loc[idx]) or pd.isna(qqq_s200.iloc[qi]):
+                continue
+            s_c = float(spy_df.loc[idx, "Close"])
+            q_c = float(qqq_df["Close"].iloc[qi])
+            s_200 = float(spy_s200.loc[idx])
+            q_200 = float(qqq_s200.iloc[qi])
+            s_50 = float(spy_s50.loc[idx]) if not pd.isna(spy_s50.loc[idx]) else s_200
+            q_50 = float(qqq_s50.iloc[qi]) if not pd.isna(qqq_s50.iloc[qi]) else q_200
+            if s_c <= s_200 and q_c <= q_200:
+                history[dt_str] = "RISK_OFF"
+            elif dt_str not in history:
+                if s_c <= s_200 or q_c <= q_200 or (s_c <= s_50 and q_c <= q_50):
+                    history[dt_str] = "DEFENSIVE"
+                else:
+                    history[dt_str] = "CAUTION"
+
+    if expected_completed_day:
+        history = {k: v for k, v in history.items() if k <= str(expected_completed_day)}
+    if current_confirmed and current_trade_date and current_regime:
+        if not expected_completed_day or str(current_trade_date) <= str(expected_completed_day):
+            history[str(current_trade_date)] = str(current_regime)
+    return dict(sorted(history.items()))
+
+
+def compute_prior_regime(regime_history: Dict[str, str], trade_date: str) -> Tuple[Optional[str], Optional[str]]:
+    """Returns (prior_regime, prior_regime_date) for the latest confirmed date strictly before trade_date."""
+    if not regime_history or not trade_date:
+        return None, None
+    prev_dates = [d for d in regime_history.keys() if d < trade_date]
+    if not prev_dates:
+        return None, None
+    latest_prev = max(prev_dates)
+    return regime_history[latest_prev], latest_prev

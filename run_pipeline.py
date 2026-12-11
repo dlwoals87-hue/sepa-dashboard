@@ -9,17 +9,20 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List
 
 import pandas as pd
-import yfinance as yf
+try:
+    import yfinance as yf
+except ImportError:
+    yf = None
 
 from config import DEFAULT_CONFIG
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
 from fundamentals import analyze_fundamentals
-from market_regime import evaluate_market_regime
+from market_regime import build_regime_history, compute_prior_regime, evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
 from relative_strength import compute_universe_rs
-from signal_tracker import update_signal_tracker
+from signal_tracker import _validate_bar_row, get_latest_completed_us_trading_day, next_us_trading_day, update_signal_tracker, validate_index_freshness, validate_index_sufficiency, validate_spy_freshness
 from trend_template import evaluate_trend_template
 from universe import filter_universe
 
@@ -308,6 +311,179 @@ def build_breadth_history(history, spy_df, eligible_set, sp500_set, ndx100_set, 
         pass
     return ordered
 
+
+def recover_missing_held_ohlcv(
+    tracker_data: Dict,
+    ohlcv_map: Dict,
+    expected_us_day: str,
+    fetch_delta_fn=None,
+) -> List[str]:
+    """Selectively re-fetches ONLY held OPEN/PENDING_ENTRY tickers with missing/invalid bars and replaces invalid rows safely."""
+    if not isinstance(tracker_data, dict):
+        return []
+    need_recovery: Dict[str, str] = {}
+    for sig in tracker_data.get("signals", []):
+        if sig.get("status") not in ("PENDING_ENTRY", "OPEN"):
+            continue
+        sym = sig.get("ticker")
+        if not sym:
+            continue
+        last_proc = sig.get("last_updated_date") or sig.get("signal_date") or ""
+        if not last_proc or last_proc >= expected_us_day:
+            continue
+        df = ohlcv_map.get(sym)
+        expected_next_td = next_us_trading_day(last_proc)
+        missing_any = df is None or df.empty
+        missing_gap = False
+        has_invalid_bar = False
+        if not missing_any:
+            df_dates = set(df.index.strftime("%Y-%m-%d"))
+            if expected_next_td <= expected_us_day and expected_next_td not in df_dates:
+                missing_gap = True
+            elif max(df_dates) < expected_us_day:
+                missing_gap = True
+            for b_idx, b_row in df.iterrows():
+                b_dt = b_idx.strftime("%Y-%m-%d")
+                if last_proc < b_dt <= expected_us_day:
+                    ok_b, _ = _validate_bar_row(b_row)
+                    if not ok_b:
+                        has_invalid_bar = True
+                        break
+        if missing_any or missing_gap or has_invalid_bar or sig.get("tracking_delayed"):
+            prev = need_recovery.get(sym)
+            if prev is None or last_proc < prev:
+                need_recovery[sym] = last_proc
+
+    if not need_recovery:
+        return []
+
+    earliest_dt = min(need_recovery.values())
+    start_dt = (datetime.strptime(earliest_dt, "%Y-%m-%d").date() - timedelta(days=1)).strftime("%Y-%m-%d")
+    fetcher = fetch_delta_fn or fetch_yfinance_delta_batch
+    recovered_syms: List[str] = []
+    try:
+        fetched = fetcher(list(need_recovery.keys()), start_dt)
+        for sym, new_df in (fetched or {}).items():
+            if new_df is None or new_df.empty:
+                continue
+            new_df = new_df[new_df.index.strftime("%Y-%m-%d") <= expected_us_day]
+            if new_df.empty:
+                continue
+
+            valid_new_by_dt = {}
+            for n_idx, n_row in new_df.iterrows():
+                if _validate_bar_row(n_row)[0]:
+                    valid_new_by_dt[n_idx.strftime("%Y-%m-%d")] = (n_idx, n_row)
+
+            old_df = ohlcv_map.get(sym)
+            if old_df is None or old_df.empty:
+                if not valid_new_by_dt:
+                    continue
+                valid_rows = [v[1] for v in valid_new_by_dt.values()]
+                valid_idxs = [v[0] for v in valid_new_by_dt.values()]
+                ohlcv_map[sym] = pd.DataFrame(valid_rows, index=pd.DatetimeIndex(valid_idxs)).sort_index()
+                recovered_syms.append(sym)
+                continue
+
+            merged_rows = {}
+            actually_recovered = False
+            for o_idx, o_row in old_df.iterrows():
+                o_dt = o_idx.strftime("%Y-%m-%d")
+                if _validate_bar_row(o_row)[0]:
+                    # Preserve existing valid cached bar unconditionally
+                    merged_rows[o_dt] = (o_idx, o_row)
+                elif o_dt in valid_new_by_dt:
+                    # Replace invalid cached bar (e.g. Volume=0) with valid fetched bar
+                    merged_rows[o_dt] = valid_new_by_dt[o_dt]
+                    actually_recovered = True
+                else:
+                    merged_rows[o_dt] = (o_idx, o_row)
+
+            for n_dt, (n_idx, n_row) in valid_new_by_dt.items():
+                if n_dt not in merged_rows:
+                    merged_rows[n_dt] = (n_idx, n_row)
+                    actually_recovered = True
+
+            if actually_recovered:
+                ordered = sorted(merged_rows.items(), key=lambda kv: kv[0])
+                ohlcv_map[sym] = pd.DataFrame(
+                    [v[1][1] for v in ordered],
+                    index=pd.DatetimeIndex([v[1][0] for v in ordered]),
+                ).tail(1300)
+                recovered_syms.append(sym)
+    except Exception as exc:
+        print(f"[WARN] Selective held-stock OHLCV recovery failed (continuing safely): {exc}")
+    return recovered_syms
+
+def execute_tracker_update_safe(
+    tracker_path: str,
+    out_json: str,
+    analyzed_stocks: List[Dict],
+    ohlcv_map: Dict,
+    regime_for_tracker: Dict,
+    market_trade_date: str,
+    spy_valid: bool,
+    index_fresh: bool,
+    index_reason: str,
+    now_utc: datetime,
+    expected_us_day: str,
+    fetch_delta_fn=None,
+) -> Dict:
+    signal_tracker_payload = {
+        "updated_at": market_trade_date,
+        "last_success_date": None,
+        "update_status": "INIT",
+        "new_signals_blocked": not index_fresh,
+        "new_signals_block_reason": index_reason,
+        "total_signals": 0,
+        "open_count": 0,
+        "skipped_count": 0,
+        "summary": {},
+        "by_regime": {},
+        "signals": [],
+    }
+    _last_valid_tracker = None
+    try:
+        if os.path.exists(tracker_path):
+            with open(tracker_path, "r", encoding="utf-8") as _tf:
+                _last_valid_tracker = json.load(_tf)
+            recover_missing_held_ohlcv(_last_valid_tracker, ohlcv_map, expected_us_day, fetch_delta_fn=fetch_delta_fn)
+        if not spy_valid and _last_valid_tracker is not None:
+            signal_tracker_payload = dict(_last_valid_tracker)
+            signal_tracker_payload["last_success_date"] = _last_valid_tracker.get("last_success_date") or _last_valid_tracker.get("updated_at")
+            signal_tracker_payload["update_status"] = "STALE_WARNING"
+            signal_tracker_payload["new_signals_blocked"] = True
+            signal_tracker_payload["new_signals_block_reason"] = index_reason or "SPY 데이터 누락으로 신규 포착 보류"
+            signal_tracker_payload["stale_warning"] = index_reason or "SPY 데이터 누락으로 신규 포착·갱신 보류"
+        else:
+            signal_tracker_payload = update_signal_tracker(
+                tracker_path, analyzed_stocks, ohlcv_map, regime_for_tracker, market_trade_date,
+                allow_new_signals=index_fresh, now_utc=now_utc,
+            )
+            if not index_fresh:
+                signal_tracker_payload["update_status"] = "STALE_WARNING"
+                signal_tracker_payload["stale_warning"] = index_reason
+    except Exception as _st_err:
+        print(f"[WARN] signal_tracker update failed (existing tracker preserved): {_st_err}")
+        if _last_valid_tracker is not None:
+            signal_tracker_payload = dict(_last_valid_tracker)
+        elif os.path.exists(out_json):
+            try:
+                with open(out_json, "r", encoding="utf-8") as _oj:
+                    _prev_dash = json.load(_oj)
+                if isinstance(_prev_dash.get("signal_tracker"), dict):
+                    signal_tracker_payload = dict(_prev_dash["signal_tracker"])
+            except Exception:
+                pass
+        signal_tracker_payload["last_success_date"] = signal_tracker_payload.get("last_success_date") or signal_tracker_payload.get("updated_at")
+        signal_tracker_payload["update_status"] = "FAILED"
+        signal_tracker_payload["new_signals_blocked"] = True
+        signal_tracker_payload["new_signals_block_reason"] = f"갱신 실패: {_st_err}"
+        signal_tracker_payload["error"] = str(_st_err)
+        signal_tracker_payload["stale_warning"] = True
+    return signal_tracker_payload
+
+
 def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int = 0, out_json: str = "sepa_dashboard_data.json") -> Dict:
     cfg_u = DEFAULT_CONFIG["universe"]
     cfg_r = DEFAULT_CONFIG["regime"]
@@ -338,9 +514,24 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     if max_universe > 0:
         tickers = tickers[:max_universe]
 
-    print("[2/4] Stage 2: yfinance 주가 데이터 확보 중...")
+    print("[2/4] Stage 2: yfinance 주가 데이터 확보 및 기준 거래일 확정(미래참조 차단) 중...")
     ohlcv_map = load_or_update_ohlcv(tickers)
+    now_utc = datetime.now(timezone.utc)
+    expected_us_day = get_latest_completed_us_trading_day(now_utc)
+    for _sym_k, _df_k in list(ohlcv_map.items()):
+        if _df_k is not None and not _df_k.empty:
+            ohlcv_map[_sym_k] = _df_k[_df_k.index.strftime("%Y-%m-%d") <= expected_us_day]
+
     spy_df, qqq_df, iwm_df = ohlcv_map.get("SPY"), ohlcv_map.get("QQQ"), ohlcv_map.get("IWM")
+    spy_fresh, market_trade_date, spy_reason = validate_spy_freshness(spy_df, now_utc)
+    qqq_fresh, _, qqq_reason = validate_index_freshness(qqq_df, expected_us_day, "QQQ")
+    spy_suff, spy_suff_reason = validate_index_sufficiency(spy_df, 200, "SPY")
+    qqq_suff, qqq_suff_reason = validate_index_sufficiency(qqq_df, 200, "QQQ")
+    if market_trade_date < expected_us_day:
+        for _sym_k, _df_k in list(ohlcv_map.items()):
+            if _df_k is not None and not _df_k.empty:
+                ohlcv_map[_sym_k] = _df_k[_df_k.index.strftime("%Y-%m-%d") <= market_trade_date]
+        spy_df, qqq_df, iwm_df = ohlcv_map.get("SPY"), ohlcv_map.get("QQQ"), ohlcv_map.get("IWM")
 
     print("[3/4] Stage 0 유니버스 필터링 및 SEPA 엔진(RS, TT01~TT10, VCP, Regime) 계산 중...")
     raw_records: List[Dict] = []
@@ -396,7 +587,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             leader_total += 1
             if tt["tt_status"] == "PASS":
                 leader_tt_pass += 1
-        analyzed_stocks.append({**rec, **rs_info, **tt, **pat})
+        analyzed_stocks.append({**rec, **rs_info, **tt, **pat, "analysis_trade_date": market_trade_date})
 
     pct_50 = (above_50_cnt / total_valid * 100.0) if total_valid > 0 else None
     pct_200 = (above_200_cnt / total_valid * 100.0) if total_valid > 0 else None
@@ -687,27 +878,42 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     except Exception as _bh_err:
         print(f"[WARN] build_breadth_history failed (continuing pipeline): {_bh_err}")
         breadth_history = [{"date": trade_date, "b50": regime.get("pct_above_50_sma"), "b200": regime.get("pct_above_200_sma"), "leader_pct": regime.get("leader_tt_pass_pct")}]
-    market_trade_date = spy_df.index[-1].strftime("%Y-%m-%d") if (spy_df is not None and not spy_df.empty) else trade_date
+    spy_valid = spy_df is not None and not spy_df.empty
+    regime_confirmed = spy_fresh and qqq_fresh and spy_suff and qqq_suff and (regime.get("status") == "OK")
+    index_fresh = regime_confirmed
+    index_reason = spy_reason or qqq_reason or spy_suff_reason or qqq_suff_reason or (
+        "" if regime.get("status") == "OK" else f"시장 상태 미확정({regime.get('status')})"
+    )
+    allow_new_signals = index_fresh
+    if not allow_new_signals:
+        print(f"[WARN] 시장 지수(SPY/QQQ) 최신성·충분성 검증 실패({index_reason}, 기대 완료일={expected_us_day}) — 신규 포착 중단")
+
+    regime_history = build_regime_history(
+        spy_df, qqq_df, breadth_history, regime.get("regime"), market_trade_date,
+        expected_completed_day=expected_us_day, current_confirmed=regime_confirmed,
+    )
+    prior_reg, prior_reg_dt = compute_prior_regime(regime_history, market_trade_date)
+    regime_for_tracker = {
+        **regime,
+        "prior_regime": prior_reg,
+        "prior_regime_date": prior_reg_dt,
+        "regime_history": regime_history,
+    }
+
     tracker_path = os.path.join("data", "signal_tracker.json")
-    signal_tracker_payload = {"updated_at": market_trade_date, "total_signals": 0, "open_count": 0, "skipped_count": 0, "summary": {}, "by_regime": {}, "signals": []}
-    try:
-        if os.path.exists(tracker_path):
-            with open(tracker_path, "r", encoding="utf-8") as _tf:
-                _prev_tr = json.load(_tf)
-            _held_missing = [
-                s.get("ticker")
-                for s in _prev_tr.get("signals", [])
-                if s.get("status") in ("PENDING_ENTRY", "OPEN")
-                and s.get("ticker")
-                and s.get("ticker") not in ohlcv_map
-            ]
-            if _held_missing:
-                _extra_ohlcv = load_or_update_ohlcv(list(dict.fromkeys(_held_missing)))
-                ohlcv_map.update(_extra_ohlcv)
-        signal_tracker_payload = update_signal_tracker(tracker_path, analyzed_stocks, ohlcv_map, regime, market_trade_date)
-    except Exception as _st_err:
-        print(f"[WARN] signal_tracker update failed (existing tracker preserved): {_st_err}")
-        signal_tracker_payload["error"] = str(_st_err)
+    signal_tracker_payload = execute_tracker_update_safe(
+        tracker_path=tracker_path,
+        out_json=out_json,
+        analyzed_stocks=analyzed_stocks,
+        ohlcv_map=ohlcv_map,
+        regime_for_tracker=regime_for_tracker,
+        market_trade_date=market_trade_date,
+        spy_valid=spy_valid,
+        index_fresh=index_fresh,
+        index_reason=index_reason,
+        now_utc=now_utc,
+        expected_us_day=expected_us_day,
+    )
 
     payload = {
         "breadth_history": breadth_history,
