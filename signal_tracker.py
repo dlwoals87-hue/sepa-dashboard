@@ -1,23 +1,236 @@
-"""Automated Forward Signal Tracker & Strategy Win-Rate Verifier (Step 3-A Hardened).
+"""Automated Forward Signal Tracker & Strategy Win-Rate Verifier (Step 3-B Hardened v3).
 
 Key guarantees:
-  - Atomic JSON writes (`tmp` + `os.fsync` + `os.replace`) and corrupted-JSON backup (never wipes to []).
-  - Permanent retention of ALL historical signals (OPEN, PENDING_ENTRY, CLOSED_*, SKIPPED_*).
-  - Strict anti-lookahead: slices OHLCV bars to `<= trade_date` and skips incomplete/NaN bars.
-  - Idempotent same-day execution: never duplicates signals, buys, partial exits, or closes.
-  - Conservative daily OHLCV ordering: checks gap-down open and intraday stop-loss BEFORE
-    raising protective stops or executing intraday +1R/+2R/+3R partial profits (never applies
-    a newly raised stop retroactively to the same bar's low).
+  - Policy A (User-defined conservative rule, NOT official Minervini rule):
+    RISK_OFF blocks ALL new entries (even RS >= 90), while existing OPEN positions
+    continue to be tracked and managed normally.
+  - Strict causal regime resolution:
+    Entry at day D Open uses ONLY the confirmed regime of the exact prior US trading day,
+    never D's Close regime and never a future/stale regime applied retroactively.
+  - US market calendar & DST-aware freshness verification (America/New_York, NYSE/NASDAQ holidays).
+  - Trading-day continuity guard:
+    Missing trading days or corrupted bars halt `last_updated_date` progression so they are
+    never permanently skipped and are reprocessed in chronological order once data recovers.
+  - Strict OHLCV & pivot integrity:
+    Rejects 0/negative volume, <=0 prices, NaN/Inf, invalid OHLC, incomplete bars,
+    duplicate/non-monotonic dates, stale individual-stock bars, analysis_trade_date mismatch,
+    and unconfirmed pivot breakouts on trade_date.
+  - Atomic JSON writes (`tmp` + `os.fsync` + `os.replace`) and corrupted-JSON backup.
+  - Permanent retention of ALL historical signals without retroactive mutation.
 """
 
 import json
+import math
 import os
 import shutil
-from datetime import datetime
-from typing import Dict, List, Optional
+from datetime import date, datetime, time as dt_time, timedelta, timezone
+from typing import Dict, List, Optional, Set, Tuple
+from zoneinfo import ZoneInfo
 
 
 ENGINE_VERSION = "pattern_engine_v71"
+US_EASTERN = ZoneInfo("America/New_York")
+US_MARKET_CLOSE_CUTOFF = dt_time(16, 15)
+
+
+def _gregorian_easter(year: int) -> date:
+    """Computes Easter Sunday using the Meeus/Jones/Butcher Gregorian algorithm."""
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return date(year, month, day)
+
+
+def _observed_holiday(d: date) -> date:
+    if d.weekday() == 5:  # Saturday -> Friday
+        return d - timedelta(days=1)
+    if d.weekday() == 6:  # Sunday -> Monday
+        return d + timedelta(days=1)
+    return d
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
+    d = date(year, month, 1)
+    offset = (weekday - d.weekday()) % 7
+    return d + timedelta(days=offset + (n - 1) * 7)
+
+
+def _last_weekday(year: int, month: int, weekday: int) -> date:
+    if month == 12:
+        d = date(year, 12, 31)
+    else:
+        d = date(year, month + 1, 1) - timedelta(days=1)
+    offset = (d.weekday() - weekday) % 7
+    return d - timedelta(days=offset)
+
+
+def us_market_holidays(year: int) -> Set[date]:
+    """Returns standard NYSE/NASDAQ full-day market holidays for a given year."""
+    holidays = {
+        _observed_holiday(date(year, 1, 1)),       # New Year's Day
+        _nth_weekday(year, 1, 0, 3),               # MLK Jr. Day (3rd Mon Jan)
+        _nth_weekday(year, 2, 0, 3),               # Presidents' Day (3rd Mon Feb)
+        _gregorian_easter(year) - timedelta(days=2),  # Good Friday
+        _last_weekday(year, 5, 0),                 # Memorial Day (last Mon May)
+        _observed_holiday(date(year, 7, 4)),       # Independence Day
+        _nth_weekday(year, 9, 0, 1),               # Labor Day (1st Mon Sep)
+        _nth_weekday(year, 11, 3, 4),              # Thanksgiving (4th Thu Nov)
+        _observed_holiday(date(year, 12, 25)),     # Christmas Day
+    }
+    if year >= 2022:
+        holidays.add(_observed_holiday(date(year, 6, 19)))  # Juneteenth
+    return holidays
+
+
+def is_us_trading_day(d: date) -> bool:
+    if d.weekday() >= 5:
+        return False
+    hols = us_market_holidays(d.year - 1) | us_market_holidays(d.year) | us_market_holidays(d.year + 1)
+    return d not in hols
+
+
+def next_us_trading_day(d_str: str) -> str:
+    d = datetime.strptime(d_str, "%Y-%m-%d").date() + timedelta(days=1)
+    for _ in range(15):
+        if is_us_trading_day(d):
+            return d.strftime("%Y-%m-%d")
+        d += timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def prev_us_trading_day(d_str: str) -> str:
+    d = datetime.strptime(d_str, "%Y-%m-%d").date() - timedelta(days=1)
+    for _ in range(15):
+        if is_us_trading_day(d):
+            return d.strftime("%Y-%m-%d")
+        d -= timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def _has_trading_day_strictly_between(d1_str: str, d2_str: str) -> bool:
+    d1 = datetime.strptime(d1_str, "%Y-%m-%d").date() + timedelta(days=1)
+    d2 = datetime.strptime(d2_str, "%Y-%m-%d").date()
+    while d1 < d2:
+        if is_us_trading_day(d1):
+            return True
+        d1 += timedelta(days=1)
+    return False
+
+
+def get_latest_completed_us_trading_day(now_utc: Optional[datetime] = None) -> str:
+    """Returns the latest US market trading day (YYYY-MM-DD) whose regular close has completed (EST/EDT aware)."""
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
+    elif now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    now_et = now_utc.astimezone(US_EASTERN)
+    cur_d = now_et.date()
+    if is_us_trading_day(cur_d) and now_et.time() >= US_MARKET_CLOSE_CUTOFF:
+        return cur_d.strftime("%Y-%m-%d")
+    d = cur_d - timedelta(days=1)
+    for _ in range(15):
+        if is_us_trading_day(d):
+            return d.strftime("%Y-%m-%d")
+        d -= timedelta(days=1)
+    return cur_d.strftime("%Y-%m-%d")
+
+
+def is_bar_complete_us(bar_date_str: str, now_utc: Optional[datetime] = None) -> bool:
+    """Returns True if bar_date_str is <= latest completed US trading day."""
+    if not bar_date_str:
+        return False
+    completed = get_latest_completed_us_trading_day(now_utc)
+    return bar_date_str <= completed
+
+
+def _validate_ohlcv_df(df) -> Tuple[bool, str]:
+    if df is None or getattr(df, "empty", True):
+        return False, "EMPTY_OHLCV"
+    req_cols = ("Open", "High", "Low", "Close", "Volume")
+    if any(col not in df.columns for col in req_cols):
+        return False, "MISSING_OHLCV_COLUMN"
+    idx = df.index
+    if getattr(idx, "has_duplicates", False):
+        return False, "DUPLICATE_DATES"
+    if not getattr(idx, "is_monotonic_increasing", True):
+        return False, "NON_MONOTONIC_DATES"
+    return True, ""
+
+
+def _validate_bar_row(row) -> Tuple[bool, str]:
+    req_cols = ("Open", "High", "Low", "Close", "Volume")
+    try:
+        vals = [float(row[c]) for c in req_cols]
+    except Exception:
+        return False, "MISSING_OHLCV_COLUMN"
+    o_px, h_px, l_px, c_px, v_px = vals
+    if any(not math.isfinite(v) for v in vals):
+        return False, "NAN_OR_INF_VALUE"
+    if o_px <= 0 or h_px <= 0 or l_px <= 0 or c_px <= 0:
+        return False, "NON_POSITIVE_PRICE"
+    if v_px <= 0:
+        return False, "NON_POSITIVE_VOLUME"
+    if h_px < l_px or not (l_px <= o_px <= h_px and l_px <= c_px <= h_px):
+        return False, "INVALID_OHLC_RELATION"
+    return True, ""
+
+
+def _is_valid_bar(o_px: float, h_px: float, l_px: float, c_px: float, v_px: float) -> bool:
+    ok, _ = _validate_bar_row({"Open": o_px, "High": h_px, "Low": l_px, "Close": c_px, "Volume": v_px})
+    return ok
+
+
+def validate_index_freshness(index_df, expected_completed_day: str, symbol: str = "SPY") -> Tuple[bool, str, str]:
+    """Validates an index (SPY/QQQ) OHLCV integrity and exactness against expected_completed_day."""
+    df_ok, df_err = _validate_ohlcv_df(index_df)
+    if not df_ok:
+        return False, expected_completed_day, f"{symbol} 데이터 이상({df_err})"
+    df_done = index_df[index_df.index.strftime("%Y-%m-%d") <= expected_completed_day]
+    if df_done.empty:
+        return False, expected_completed_day, f"{symbol} 완료 거래일 일봉 없음"
+    last_row = df_done.iloc[-1]
+    last_dt_str = df_done.index[-1].strftime("%Y-%m-%d")
+    bar_ok, bar_err = _validate_bar_row(last_row)
+    if not bar_ok:
+        return False, last_dt_str, f"{symbol} 최신 일봉 오류({bar_err})"
+    if last_dt_str != expected_completed_day:
+        return False, last_dt_str, f"{symbol} 최신 일봉({last_dt_str})이 최근 완료 거래일({expected_completed_day})과 불일치"
+    return True, last_dt_str, ""
+
+
+def validate_spy_freshness(spy_df, now_utc: Optional[datetime] = None) -> Tuple[bool, str, str]:
+    """Validates SPY OHLCV integrity and exactness against latest completed US trading day."""
+    expected_dt = get_latest_completed_us_trading_day(now_utc)
+    return validate_index_freshness(spy_df, expected_dt, "SPY")
+
+
+def validate_index_sufficiency(index_df, min_bars: int = 200, symbol: str = "SPY") -> Tuple[bool, str]:
+    """Validates that an index DataFrame has >= min_bars valid Close prices (e.g. 200-SMA)."""
+    df_ok, df_err = _validate_ohlcv_df(index_df)
+    if not df_ok:
+        return False, f"{symbol} 데이터 이상({df_err})"
+    if len(index_df) < min_bars:
+        return False, f"{symbol} 데이터 부족({len(index_df)}/{min_bars}봉 미만)"
+    tail_closes = index_df["Close"].tail(min_bars)
+    for v in tail_closes:
+        try:
+            fv = float(v)
+        except Exception:
+            return False, f"{symbol} 종가 파싱 오류"
+        if not math.isfinite(fv) or fv <= 0:
+            return False, f"{symbol} 200일선 계산 구간 내 비정상 종가 존재"
+    return True, "" 
 
 
 def _summarize_closed(signals: List[Dict]) -> Dict:
@@ -84,15 +297,55 @@ def _load_tracker_safe(tracker_path: str) -> Dict:
         raise RuntimeError(f"signal_tracker JSON 손상 — 원본 백업({bak_path}) 후 중단: {exc}") from exc
 
 
-def _is_valid_bar(o_px: float, h_px: float, l_px: float, c_px: float) -> bool:
-    vals = (o_px, h_px, l_px, c_px)
-    if any(v != v for v in vals):  # NaN check
-        return False
-    if any(v <= 0 for v in vals):
-        return False
-    if h_px < l_px:
-        return False
-    return True
+def _resolve_entry_regime(
+    sig: Dict,
+    bar_dt: str,
+    prev_bar_dt: Optional[str],
+    regime: Optional[Dict],
+    trade_date: str,
+) -> Tuple[Optional[str], str]:
+    """Resolves the market regime actually available at `bar_dt` Open without lookahead or stale fallback."""
+    if sig.get("regime") == "RISK_OFF":
+        return "RISK_OFF", f"신호일({sig.get('signal_date')}) 시장 상태 RISK_OFF"
+
+    expected_prev_td = prev_us_trading_day(bar_dt)
+    sig_dt = sig.get("signal_date", "")
+    reg_dict = regime or {}
+    reg_hist = reg_dict.get("regime_history")
+
+    if isinstance(reg_hist, dict) and reg_hist:
+        if expected_prev_td in reg_hist:
+            eff = reg_hist[expected_prev_td]
+            return eff, f"진입 직전 거래일({expected_prev_td} 종가 확정) 시장 상태: {eff}"
+        if (
+            prev_bar_dt is not None
+            and prev_bar_dt == sig_dt
+            and not _has_trading_day_strictly_between(sig_dt, bar_dt)
+            and sig_dt in reg_hist
+        ):
+            eff = reg_hist[sig_dt]
+            return eff, f"직전 영업일({sig_dt} 종가 확정) 시장 상태: {eff}"
+        return None, f"진입 직전 완료 거래일({expected_prev_td}) 시장 상태 이력 누락으로 안전 보류/차단"
+
+    if bar_dt == trade_date and reg_dict.get("prior_regime"):
+        pr_dt = reg_dict.get("prior_regime_date")
+        if pr_dt is None or str(pr_dt) == expected_prev_td or (
+            str(pr_dt) < bar_dt and not _has_trading_day_strictly_between(str(pr_dt), bar_dt)
+        ):
+            eff = reg_dict["prior_regime"]
+            return eff, f"진입 직전일 확정 시장 상태: {eff}"
+        return None, f"prior_regime 기준일({pr_dt})이 직전 완료 거래일({expected_prev_td})과 불일치"
+
+    if (
+        prev_bar_dt is not None
+        and prev_bar_dt == sig_dt
+        and (prev_bar_dt == expected_prev_td or not _has_trading_day_strictly_between(sig_dt, bar_dt))
+        and sig.get("regime")
+    ):
+        eff = sig["regime"]
+        return eff, f"신호일({sig_dt} 종가 확정) 시장 상태: {eff}"
+
+    return None, f"{bar_dt} 진입 시점의 직전 완료 거래일({expected_prev_td}) 시장 상태 이력 미확보로 안전 차단"
 
 
 def _apply_intraday_targets(sig: Dict, bar_dt: str, h_px: float, entry_px: float, r_unit: float, events: List[Dict]) -> None:
@@ -108,7 +361,7 @@ def _apply_intraday_targets(sig: Dict, bar_dt: str, h_px: float, entry_px: float
             "date": bar_dt,
             "action": "MOVE_STOP_1R",
             "price": round(entry_px + r_unit, 2),
-            "note": f"+1R 도달 → 보호선 본전(${entry_px:.2f}) 이동",
+            "note": f"+1R 도달 → 본전 보호선(${entry_px:.2f}) 상향 (갭하락 시 슬리피지 가능)",
         })
 
     if not sig.get("hit_2r") and h_px >= (entry_px + r_unit * 2):
@@ -158,42 +411,101 @@ def update_signal_tracker(
     ohlcv_map: Dict,
     regime: Dict,
     trade_date: str,
+    allow_new_signals: bool = True,
+    now_utc: Optional[datetime] = None,
 ) -> Dict:
     tracker = _load_tracker_safe(tracker_path)
+    prev_last_success = tracker.get("last_success_date") or tracker.get("updated_at")
     signals: List[Dict] = tracker.get("signals", [])
     reg_name = (regime or {}).get("regime", "CAUTION")
+    reg_status = (regime or {}).get("status")
+    td_date_obj = datetime.strptime(trade_date, "%Y-%m-%d").date()
+    effective_td = trade_date if is_us_trading_day(td_date_obj) else prev_us_trading_day(trade_date)
+    data_quality_warnings: List[Dict] = []
 
     for sig in signals:
         status = sig.get("status")
         if status not in ("PENDING_ENTRY", "OPEN"):
             continue
         sym = sig.get("ticker")
-        df = ohlcv_map.get(sym)
-        if df is None or df.empty:
-            continue
-
-        # Strictly slice up to trade_date (prevent any look-ahead)
-        df_upto = df[df.index.strftime("%Y-%m-%d") <= trade_date]
-        if df_upto.empty:
-            continue
-
         sig_dt = sig.get("signal_date", "")
         last_proc = sig.get("last_updated_date", sig_dt)
+        df = ohlcv_map.get(sym)
+        df_ok, df_err = _validate_ohlcv_df(df)
+        if not df_ok:
+            if last_proc and last_proc < effective_td:
+                sig["tracking_delayed"] = True
+                sig["tracking_delay_reason"] = f"{sym} 일봉 데이터 누락/이상({df_err})으로 {last_proc} 이후 추적 보류"
+                data_quality_warnings.append({"ticker": sym, "date": effective_td, "stage": "TRACK_OPEN", "reason": f"MISSING_OHLCV({df_err})"})
+            elif df is not None:
+                data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "TRACK_OPEN", "reason": df_err})
+            continue
+
+        df_upto = df[df.index.strftime("%Y-%m-%d") <= trade_date]
+        if now_utc is not None:
+            completed_dt = get_latest_completed_us_trading_day(now_utc)
+            df_upto = df_upto[df_upto.index.strftime("%Y-%m-%d") <= completed_dt]
+        if df_upto.empty:
+            if last_proc and last_proc < effective_td:
+                sig["tracking_delayed"] = True
+                sig["tracking_delay_reason"] = f"{sym} 기준일({effective_td})까지 유효 일봉 없음 — 추적 보류"
+                data_quality_warnings.append({"ticker": sym, "date": effective_td, "stage": "TRACK_OPEN", "reason": "NO_BAR_UPTO_TRADE_DATE"})
+            continue
+
+        all_dates = [d.strftime("%Y-%m-%d") for d in df_upto.index]
         new_bars = df_upto[df_upto.index.strftime("%Y-%m-%d") > last_proc]
         if new_bars.empty:
+            if last_proc and last_proc < effective_td:
+                expected_next_td = next_us_trading_day(last_proc)
+                if expected_next_td <= effective_td:
+                    sig["tracking_delayed"] = True
+                    sig["tracking_delay_reason"] = f"{expected_next_td}~{effective_td} 일봉 누락으로 추적 보류"
+                    data_quality_warnings.append({
+                        "ticker": sym,
+                        "date": effective_td,
+                        "stage": "TRACK_OPEN",
+                        "reason": f"MISSING_LATEST_BAR(last_updated={last_proc}, expected={effective_td})",
+                    })
             continue
 
         events = sig.setdefault("events", [])
 
         for bar_idx, row in new_bars.iterrows():
             bar_dt = bar_idx.strftime("%Y-%m-%d")
+            if now_utc is not None and not is_bar_complete_us(bar_dt, now_utc):
+                data_quality_warnings.append({"ticker": sym, "date": bar_dt, "stage": "TRACK_OPEN", "reason": "INCOMPLETE_BAR"})
+                break
+
+            # US trading day continuity check: never skip over a missing US trading day
+            cur_last_proc = sig.get("last_updated_date", sig_dt)
+            if cur_last_proc:
+                expected_next_td = next_us_trading_day(cur_last_proc)
+                if bar_dt > expected_next_td:
+                    reason = f"MISSING_TRADING_DAY(expected={expected_next_td}, got={bar_dt})"
+                    data_quality_warnings.append({"ticker": sym, "date": expected_next_td, "stage": "TRACK_CONTINUITY", "reason": reason})
+                    sig.setdefault("data_warnings", []).append({"date": expected_next_td, "reason": reason})
+                    sig["tracking_delayed"] = True
+                    sig["tracking_delay_reason"] = f"{expected_next_td} 거래일 일봉 누락으로 추적 보류 (데이터 복구 시 순차 재처리)"
+                    break
+
+            bar_ok, bar_err = _validate_bar_row(row)
+            if not bar_ok:
+                data_quality_warnings.append({"ticker": sym, "date": bar_dt, "stage": "TRACK_OPEN", "reason": bar_err})
+                sig.setdefault("data_warnings", []).append({"date": bar_dt, "reason": bar_err})
+                sig["tracking_delayed"] = True
+                sig["tracking_delay_reason"] = f"{bar_dt} 일봉 오류({bar_err})로 추적 보류"
+                break
+
+            sig.pop("tracking_delayed", None)
+            sig.pop("tracking_delay_reason", None)
+
             o_px = float(row["Open"])
             h_px = float(row["High"])
             l_px = float(row["Low"])
             c_px = float(row["Close"])
 
-            if not _is_valid_bar(o_px, h_px, l_px, c_px):
-                continue
+            pos_i = all_dates.index(bar_dt)
+            prev_bar_dt = all_dates[pos_i - 1] if pos_i > 0 else None
 
             if sig.get("status") == "PENDING_ENTRY":
                 piv = float(sig.get("pivot") or 0)
@@ -201,12 +513,21 @@ def update_signal_tracker(
                     sig["status"] = "SKIPPED_INVALID_PIVOT"
                     sig["last_updated_date"] = bar_dt
                     break
-                if sig.get("regime") == "RISK_OFF" and (sig.get("rs") or 0) < 90:
+
+                eff_reg, reg_note = _resolve_entry_regime(sig, bar_dt, prev_bar_dt, regime, trade_date)
+                if eff_reg == "RISK_OFF":
                     sig["status"] = "SKIPPED_RISK_OFF"
-                    sig["note"] = "시장 상태 RISK_OFF(매수 중단)로 자동 패스"
+                    sig["note"] = f"시장 상태 RISK_OFF(사용자 정의 보수적 전면 매수 차단)로 자동 패스 ({reg_note})"
                     events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
                     sig["last_updated_date"] = bar_dt
                     break
+                if eff_reg is None:
+                    sig["status"] = "SKIPPED_REGIME_UNAVAILABLE"
+                    sig["note"] = f"시장 상태 이력 미확보로 안전 차단 ({reg_note})"
+                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
+                    sig["last_updated_date"] = bar_dt
+                    break
+
                 if o_px > piv * 1.05:
                     sig["status"] = "SKIPPED_GAP_UP"
                     sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 +5% 초과로 추격 미진입"
@@ -245,7 +566,6 @@ def update_signal_tracker(
                     "note": f"익일 시가 진입 (손절선 ${stop_px:.2f}, 1R=${r_unit:.2f})",
                 })
 
-                # Conservative daily-bar assumption: check stop-loss BEFORE upside targets on entry day
                 if l_px <= stop_px:
                     sig["exit_date"] = bar_dt
                     sig["exit_price"] = stop_px
@@ -263,14 +583,13 @@ def update_signal_tracker(
                 sig["last_updated_date"] = bar_dt
                 continue
 
-            # Already OPEN
+            # Already OPEN (tracked regardless of RISK_OFF or TT dropout)
             entry_px = float(sig["entry_price"])
             stop_px = float(sig["stop_price"])
             r_unit = float(sig["r_unit"])
             rem_w = float(sig.get("rem_weight", 1.0))
             real_r = float(sig.get("realized_r_sum", 0.0))
 
-            # 1) Gap-down open <= stop_px: fill at actual Open (never assumed at stop_px)
             if o_px <= stop_px:
                 exit_px = round(o_px, 2)
                 leg_r = ((exit_px - entry_px) / r_unit) * rem_w
@@ -284,7 +603,6 @@ def update_signal_tracker(
                 sig["last_updated_date"] = bar_dt
                 break
 
-            # 2) Intraday low <= existing stop_px: conservative assumption checks stop BEFORE raising stop today
             if l_px <= stop_px:
                 exit_px = round(stop_px, 2)
                 leg_r = ((exit_px - entry_px) / r_unit) * rem_w
@@ -303,13 +621,11 @@ def update_signal_tracker(
             sig["current_price"] = round(c_px, 2)
             sig["max_r"] = round((peak_px - entry_px) / r_unit, 2)
 
-            # 3) Intraday targets (+1R, +2R, +3R)
             _apply_intraday_targets(sig, bar_dt, h_px, entry_px, r_unit, events)
             rem_w = float(sig.get("rem_weight", 1.0))
             real_r = float(sig.get("realized_r_sum", 0.0))
             sig["current_r"] = round(real_r + (((c_px - entry_px) / r_unit) * rem_w), 2)
 
-            # 4) 20D SMA close exit after +2R reached
             if sig.get("hit_2r"):
                 sub_df = df_upto.loc[:bar_idx]
                 if len(sub_df) >= 20:
@@ -329,26 +645,115 @@ def update_signal_tracker(
 
             sig["last_updated_date"] = bar_dt
 
-    existing_ids = {s.get("signal_id") for s in signals}
-    active_tickers = {s.get("ticker") for s in signals if s.get("status") in ("PENDING_ENTRY", "OPEN")}
-    for st in analyzed_stocks:
-        sym = st.get("ticker")
-        if not sym or sym in active_tickers:
-            continue
-        sig_id = f"SIG-{trade_date.replace('-', '')}-{sym}"
-        if sig_id in existing_ids:
-            continue
-        if (
-            st.get("universe_status") == "ACTIONABLE"
-            and st.get("tt_status") == "PASS"
-            and (st.get("system_rs_rank") or 0) >= 70
-            and st.get("pattern_status") in ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED")
-            and st.get("entry_status") in ("EOD CONFIRMED", "ACTIONABLE")
-        ):
+        # Post-loop completeness check: even after partial recovery, verify OPEN/PENDING_ENTRY reached effective_td
+        if sig.get("status") in ("PENDING_ENTRY", "OPEN") and not sig.get("tracking_delayed"):
+            final_last = sig.get("last_updated_date", sig_dt)
+            if final_last and final_last < effective_td:
+                expected_next_td = next_us_trading_day(final_last)
+                if expected_next_td <= effective_td:
+                    sig["tracking_delayed"] = True
+                    sig["tracking_delay_reason"] = f"{expected_next_td}~{effective_td} 일봉 누락으로 추적 보류"
+                    data_quality_warnings.append({
+                        "ticker": sym,
+                        "date": effective_td,
+                        "stage": "TRACK_OPEN",
+                        "reason": f"MISSING_LATEST_BAR(last_updated={final_last}, expected={effective_td})",
+                    })
+
+    trade_date_complete = True if now_utc is None else is_bar_complete_us(trade_date, now_utc)
+    regime_unconfirmed = (reg_status is not None and reg_status != "OK")
+    new_signals_blocked = (not allow_new_signals) or (reg_name == "RISK_OFF") or (not trade_date_complete) or regime_unconfirmed
+    block_reason = ""
+    if reg_name == "RISK_OFF":
+        block_reason = "시장 상태 RISK_OFF (정책 A 전면 차단)"
+    elif regime_unconfirmed:
+        block_reason = f"시장 상태 미확정({reg_status}) — 200일선 데이터 충분성 미달로 신규 포착 중단"
+    elif not allow_new_signals:
+        block_reason = "시장 기준 데이터(SPY/QQQ) 부재 또는 최신성·충분성 미달"
+    elif not trade_date_complete:
+        block_reason = f"기준 거래일({trade_date}) 미국 정규장 미완성 일봉"
+
+    # Policy A: Block ALL new signals during RISK_OFF or when market/bar data is unreliable
+    if not new_signals_blocked:
+        existing_ids = {s.get("signal_id") for s in signals}
+        active_tickers = {s.get("ticker") for s in signals if s.get("status") in ("PENDING_ENTRY", "OPEN")}
+        for st in analyzed_stocks:
+            sym = st.get("ticker")
+            if not sym or sym in active_tickers:
+                continue
+            sig_id = f"SIG-{trade_date.replace('-', '')}-{sym}"
+            if sig_id in existing_ids:
+                continue
+
+            if not (
+                st.get("universe_status") == "ACTIONABLE"
+                and st.get("tt_status") == "PASS"
+                and (st.get("system_rs_rank") or 0) >= 70
+                and st.get("pattern_status") in ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED")
+                and st.get("entry_status") in ("EOD CONFIRMED", "ACTIONABLE")
+            ):
+                continue
+
+            analysis_td = st.get("analysis_trade_date")
+            if analysis_td is not None and analysis_td != trade_date:
+                data_quality_warnings.append({
+                    "ticker": sym,
+                    "date": trade_date,
+                    "stage": "NEW_SIGNAL",
+                    "reason": f"ANALYSIS_DATE_MISMATCH(analysis={analysis_td}, tracker={trade_date})",
+                })
+                continue
+
+            _df_st = ohlcv_map.get(sym)
+            _df_ok, _df_err = _validate_ohlcv_df(_df_st)
+            if not _df_ok:
+                data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "NEW_SIGNAL", "reason": _df_err})
+                continue
+
+            _df_st_upto = _df_st[_df_st.index.strftime("%Y-%m-%d") <= trade_date]
+            if _df_st_upto.empty:
+                data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "NEW_SIGNAL", "reason": "NO_BAR_UPTO_TRADE_DATE"})
+                continue
+
+            _last_dt_str = _df_st_upto.index[-1].strftime("%Y-%m-%d")
+            if _last_dt_str != trade_date:
+                data_quality_warnings.append({
+                    "ticker": sym,
+                    "date": trade_date,
+                    "stage": "NEW_SIGNAL",
+                    "reason": f"STALE_STOCK_DATA(last={_last_dt_str}, expected={trade_date})",
+                })
+                continue
+
+            _last_bar = _df_st_upto.iloc[-1]
+            _bar_ok, _bar_err = _validate_bar_row(_last_bar)
+            if not _bar_ok:
+                data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "NEW_SIGNAL", "reason": _bar_err})
+                continue
+
+            piv_v = st.get("pivot")
+            try:
+                piv_f = float(piv_v)
+            except Exception:
+                piv_f = 0.0
+            c_last = float(_last_bar["Close"])
+            h_last = float(_last_bar["High"])
+            if piv_f <= 0 or c_last <= piv_f or h_last <= piv_f:
+                data_quality_warnings.append({
+                    "ticker": sym,
+                    "date": trade_date,
+                    "stage": "NEW_SIGNAL",
+                    "reason": f"PIVOT_NOT_BROKEN_ON_TRADE_DATE(close={c_last}, high={h_last}, pivot={piv_f})",
+                })
+                continue
+
+            vol_r = st.get("vol_ratio")
+            if vol_r is None or not math.isfinite(float(vol_r)) or float(vol_r) <= 0:
+                data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "NEW_SIGNAL", "reason": "INVALID_VOL_RATIO"})
+                continue
+
             pat_st = st.get("pattern_status")
             rs_val = st.get("system_rs_rank")
-            vol_r = st.get("vol_ratio")
-            piv_v = st.get("pivot")
             sel_reason = f"{pat_st} + TT PASS + RS {rs_val} + {st.get('entry_status')} (거래량 {vol_r}x)"
             signals.insert(0, {
                 "signal_id": sig_id,
@@ -374,7 +779,6 @@ def update_signal_tracker(
             existing_ids.add(sig_id)
             active_tickers.add(sym)
 
-    # Permanent retention: NO truncation (`signals[:500]` removed)
     summary = _summarize_closed(signals)
     by_regime = {}
     for rk in ("RISK_ON", "CAUTION", "DEFENSIVE", "RISK_OFF"):
@@ -384,14 +788,24 @@ def update_signal_tracker(
             st_sum["total"] = len(sub)
             by_regime[rk] = st_sum
 
+    delayed_cnt = sum(1 for s in signals if s.get("tracking_delayed"))
     payload = {
         "updated_at": trade_date,
+        "last_run_date": trade_date,
+        "last_success_date": prev_last_success if (delayed_cnt > 0 and prev_last_success) else (None if delayed_cnt > 0 else trade_date),
+        "update_status": "STALE_WARNING" if delayed_cnt > 0 else "OK",
+        "stale_warning": f"보유 종목 {delayed_cnt}건 일봉 누락으로 추적 지연 중" if delayed_cnt > 0 else False,
+        "new_signals_blocked": new_signals_blocked,
+        "new_signals_block_reason": block_reason,
+        "tracking_delayed_count": delayed_cnt,
         "engine_version": ENGINE_VERSION,
+        "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
         "total_signals": len(signals),
         "open_count": sum(1 for s in signals if s.get("status") in ("PENDING_ENTRY", "OPEN")),
         "skipped_count": sum(1 for s in signals if str(s.get("status", "")).startswith("SKIPPED")),
         "summary": summary,
         "by_regime": by_regime,
+        "data_quality_warnings": data_quality_warnings[:50],
         "signals": signals,
     }
     _atomic_write_json(tracker_path, payload)
