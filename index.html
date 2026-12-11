@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v71</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v73</span>
         </div>
       </div>
 
@@ -4734,7 +4734,7 @@ python -m unittest discover -s tests -v</pre>
           const blockLabel = isBlocked ? "신규 신호 포착 중단됨" : "신규 신호 포착 정상";
           banner.innerHTML = `<div class="text-rose-800 bg-rose-50 border border-rose-300 rounded-lg px-3 py-2 space-y-1 text-xs"><div><strong>⚠️ Forward Tracker ${statusLabel}:</strong> ${esc(stErr)}</div><div class="text-rose-700">마지막 정상 갱신 거래일: <strong>${esc(lastOkDt)}</strong> · 상태: <strong>${statusLabel}</strong> · 데이터 보존: <strong>기존 정상 매매 기록·통계 유지 중</strong> · 신규 포착: <strong>${blockLabel}</strong></div></div>`;
         } else {
-          banner.innerHTML = `<strong>📡 실제 자동 추적 (매일 고정 누적):</strong> 오늘 이후 매일 포착되는 종목이 영구 저장·누적됩니다. 한 번 잡힌 종목은 사라지지 않고 청산까지 그대로 추적됩니다.`;
+          banner.innerHTML = `<div><strong>📡 실제 자동 추적 (매일 고정 누적):</strong> 오늘 이후 매일 포착되는 종목이 영구 저장·누적됩니다. 한 번 잡힌 종목은 사라지지 않고 청산까지 그대로 추적됩니다.</div><div class="mt-1 text-[10px] text-indigo-800"><strong>포착 요건 6가지:</strong> 유니버스(ACTIONABLE) · Trend Template(PASS) · RS 70+ · VCP(검증/검토) · 당일 피벗 돌파(EOD) · 유효 거래량(&gt;0)</div>`;
         }
       }
 
@@ -4886,7 +4886,7 @@ python -m unittest discover -s tests -v</pre>
           return `
             <tr onclick="openSimTimelineModal(${idx})" class="hover:bg-indigo-50/40 cursor-pointer">
               <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.entry_date ? `<div class="font-semibold text-slate-900">진입 ${s.entry_date}</div><div class="text-[10px] text-slate-400">포착 ${s.signal_date}</div>` : `<div>포착 ${s.signal_date}</div>`}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation();state.selectedTicker='${s.ticker}';switchTab('setups');" class="font-bold text-indigo-700 hover:underline" title="실제 캔들차트로 이동">${s.ticker} 📈</button> <span class="text-[10px] text-slate-500">${s.rs != null ? "RS " + s.rs : "과거 RS 미보유"}</span></td>
+              <td class="py-2.5 px-3 whitespace-nowrap"><div><button type="button" onclick="event.stopPropagation();state.selectedTicker='${s.ticker}';switchTab('setups');" class="font-bold text-indigo-700 hover:underline" title="실제 캔들차트로 이동">${s.ticker} 📈</button> <span class="text-[10px] text-slate-500">${s.rs != null ? "RS " + s.rs : "과거 RS 미보유"}</span></div>${s.selection_reason ? `<div class="text-[10px] text-slate-500 mt-0.5">${String(s.selection_reason).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>` : (s.pattern_status ? `<div class="text-[10px] text-slate-500 mt-0.5">${s.pattern_status}${s.vol_ratio ? " · 거래량 " + s.vol_ratio + "x" : ""}</div>` : "")}</td>
               <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${s.regime === "UNKNOWN_HIST" ? "과거 미보유" : fmtRegimeKr(s.regime)}${s.track_mode === "SHADOW_RISK_OFF" ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[9px] font-bold">Shadow</span>` : ""}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${s.sim_shares ? `${(s.sim_cost_krw || 0).toLocaleString()}원 (${s.sim_shares}주)` : "-"}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
@@ -5773,7 +5773,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v71 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v73 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
