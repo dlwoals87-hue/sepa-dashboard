@@ -967,6 +967,31 @@
           </div>
         </div>
 
+        <!-- Unlimited Strategy Scorecard (No 4-Slot Cap + RISK_OFF Shadow) -->
+        <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-slate-800">📊 제한 없는 순수 전략 성적표 <span class="font-normal text-slate-500">(4종목 슬롯 제한 없이 요건 통과 전 종목 추적)</span></div>
+            <span class="text-[10px] text-slate-500">실계좌 1억 시뮬레이션과 별개로 엔진 자체 승률·기대값 검증</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <div class="text-[11px] font-semibold text-indigo-700">📡 정상장 Forward (무제한)</div>
+              <div id="sig-unlim-live-wr" class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">-</div>
+              <div id="sig-unlim-live-sub" class="text-[11px] text-slate-500 mt-0.5">종료 0건 · 전체 0건</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <div class="text-[11px] font-semibold text-rose-700">🌑 하락장 Shadow (RISK_OFF 관찰)</div>
+              <div id="sig-unlim-shadow-wr" class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">-</div>
+              <div id="sig-unlim-shadow-sub" class="text-[11px] text-slate-500 mt-0.5">종료 0건 · 관찰 0건</div>
+            </div>
+            <div class="bg-white border border-indigo-200 rounded-xl p-3">
+              <div class="text-[11px] font-semibold text-slate-800">🏆 전체 통합 순수 성과 (무제한)</div>
+              <div id="sig-unlim-all-wr" class="text-sm font-extrabold text-indigo-700 tabular-nums mt-0.5">-</div>
+              <div id="sig-unlim-all-sub" class="text-[11px] text-slate-500 mt-0.5">종료 0건 · 전체 0건</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Equity Curve Chart -->
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -997,6 +1022,7 @@
               <button type="button" data-simcat="win" onclick="setSimCat('win')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">🏆 익절 (<span id="sim-cnt-win">0</span>)</button>
               <button type="button" data-simcat="loss" onclick="setSimCat('loss')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-rose-50 text-rose-800 border border-rose-200">🔴 손절 (<span id="sim-cnt-loss">0</span>)</button>
               <button type="button" data-simcat="skipped" onclick="setSimCat('skipped')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-600">⏭ 조건·한도 패스 (<span id="sim-cnt-skip">0</span>)</button>
+              <button type="button" data-simcat="shadow" onclick="setSimCat('shadow')" class="sim-cat-btn px-2.5 py-1 rounded-lg font-medium bg-rose-50 text-rose-800 border border-rose-200">🌑 하락장 Shadow (<span id="sim-cnt-shadow">0</span>)</button>
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -4719,13 +4745,41 @@ python -m unittest discover -s tests -v</pre>
       const catWin = allRev.filter(s => s.status === "CLOSED_WIN");
       const catLoss = allRev.filter(s => s.status === "CLOSED_LOSS");
       const catSkip = allRev.filter(s => String(s.status || "").startsWith("SKIPPED"));
+      const shadowSignals = simMode === "backtest" ? [] : (latestPayloadData?.signal_tracker?.shadow_signals || []);
+      const catShadow = shadowSignals.slice().reverse();
       const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
       setCnt("sim-cnt-traded", catTraded.length);
       setCnt("sim-cnt-open", catOpen.length);
       setCnt("sim-cnt-win", catWin.length);
       setCnt("sim-cnt-loss", catLoss.length);
       setCnt("sim-cnt-skip", catSkip.length);
-      simDisplayedTrades = simCat === "open" ? catOpen : simCat === "win" ? catWin : simCat === "loss" ? catLoss : simCat === "skipped" ? catSkip : catTraded;
+      setCnt("sim-cnt-shadow", catShadow.length);
+      simDisplayedTrades = simCat === "open" ? catOpen : simCat === "win" ? catWin : simCat === "loss" ? catLoss : simCat === "skipped" ? catSkip : simCat === "shadow" ? catShadow : catTraded;
+
+      // Render Unlimited Pure Strategy Scorecards (no 4-slot cap)
+      const calcUnlim = (arr) => {
+        const cl = arr.filter(s => s.status === "CLOSED_WIN" || s.status === "CLOSED_LOSS");
+        const w = cl.filter(s => (s.final_r || 0) > 0);
+        const wrV = cl.length ? (w.length / cl.length) : 0;
+        const expV = cl.length ? (cl.reduce((a, b) => a + (b.final_r || 0), 0) / cl.length) : null;
+        const openV = arr.filter(s => s.status === "OPEN" || s.status === "PENDING_ENTRY").length;
+        return { total: arr.length, closed_count: cl.length, win_rate_pct: +(wrV * 100).toFixed(1), expectancy_r: expV != null ? +expV.toFixed(2) : null, open_count: openV };
+      };
+      const stMetaObj = latestPayloadData?.signal_tracker || {};
+      const uLive = (simMode === "forward" && stMetaObj.summary) ? { ...calcUnlim(rawSignals), ...stMetaObj.summary } : calcUnlim(rawSignals);
+      const uShadow = (simMode === "forward" && stMetaObj.shadow_summary) ? stMetaObj.shadow_summary : calcUnlim(shadowSignals);
+      const uAll = (simMode === "forward" && stMetaObj.all_strategy_summary) ? stMetaObj.all_strategy_summary : calcUnlim(rawSignals.concat(shadowSignals));
+      const fmtCard = (wrId, subId, d, openLabel) => {
+        const wrEl = document.getElementById(wrId);
+        const subEl = document.getElementById(subId);
+        const clN = Number(d.closed_count ?? 0);
+        const expN = Number(d.expectancy_r ?? 0);
+        if (wrEl) wrEl.textContent = clN ? `승률 ${d.win_rate_pct}% · ${expN >= 0 ? "+" : ""}${expN}R` : (d.total ? "추적 중 (집계 대기)" : "포착 0건");
+        if (subEl) subEl.textContent = `종료 ${clN}건 · ${openLabel} ${d.open_count ?? 0}건 · 전체 ${d.total ?? 0}건`;
+      };
+      fmtCard("sig-unlim-live-wr", "sig-unlim-live-sub", uLive, "보유/대기");
+      fmtCard("sig-unlim-shadow-wr", "sig-unlim-shadow-sub", uShadow, "관찰 중");
+      fmtCard("sig-unlim-all-wr", "sig-unlim-all-sub", uAll, "진행 중");
 
       const closed = sim.enriched.filter(s => s.status === "CLOSED_WIN" || s.status === "CLOSED_LOSS");
       const wins = closed.filter(s => (s.final_r || 0) > 0);
@@ -4831,9 +4885,9 @@ python -m unittest discover -s tests -v</pre>
             : `피벗 $${s.pivot ?? "-"}`;
           return `
             <tr onclick="openSimTimelineModal(${idx})" class="hover:bg-indigo-50/40 cursor-pointer">
-              <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.signal_date}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap tabular-nums">${s.entry_date ? `<div class="font-semibold text-slate-900">진입 ${s.entry_date}</div><div class="text-[10px] text-slate-400">포착 ${s.signal_date}</div>` : `<div>포착 ${s.signal_date}</div>`}</td>
               <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation();state.selectedTicker='${s.ticker}';switchTab('setups');" class="font-bold text-indigo-700 hover:underline" title="실제 캔들차트로 이동">${s.ticker} 📈</button> <span class="text-[10px] text-slate-500">${s.rs != null ? "RS " + s.rs : "과거 RS 미보유"}</span></td>
-              <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${s.regime === "UNKNOWN_HIST" ? "과거 미보유" : fmtRegimeKr(s.regime)}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap text-[11px]">${s.regime === "UNKNOWN_HIST" ? "과거 미보유" : fmtRegimeKr(s.regime)}${s.track_mode === "SHADOW_RISK_OFF" ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-white text-[9px] font-bold">Shadow</span>` : ""}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${s.sim_shares ? `${(s.sim_cost_krw || 0).toLocaleString()}원 (${s.sim_shares}주)` : "-"}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${pxStr}</td>
               <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap"><strong class="${(rShow ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}">${krwTxt}</strong> <span class="text-[10px] text-slate-500">(${rTxt})</span></td>
