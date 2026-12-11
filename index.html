@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v73</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v74</span>
         </div>
       </div>
 
@@ -5773,7 +5773,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v73 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v74 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -6381,26 +6381,157 @@ python -m unittest discover -s tests -v</pre>
         const idxTags = [s.in_sp500 ? "S&P 500" : "", s.in_ndx100 ? "Nasdaq 100" : ""].filter(Boolean).join(" · ") || "미국 상장 일반주";
         const siteUrl = prof.website ? (prof.website.startsWith("http") ? prof.website : `https://${prof.website}`) : "";
 
-        // Middle-school friendly business model explanation from SEC/Nasdaq industry & sector
-        const explainBizKo = (sec, ind, nm) => {
+        // Elementary-school friendly business model + concrete real-life example
+        const buildEasyBiz = (sym, sec, ind, nm) => {
+          const KNOWN = {
+            AAPL: { what: "아이폰·아이패드·맥북을 팔고, 앱스토어·아이클라우드·애플페이 수수료로 돈을 버는 회사입니다.", ex: "문방구에서 공책(아이폰)을 판 뒤, 그 공책에 붙이는 스티커 가게(앱스토어) 자리세까지 매일 받는 것과 같아요.", grow: "아이폰 신제품이 잘 팔리고, 아이폰을 쓰는 사람이 늘어나 앱·구독 결제가 많아질 때 수익이 커집니다." },
+            MSFT: { what: "윈도우·엑셀·파워포인트 같은 컴퓨터 프로그램과 기업용 클라우드 서버(애저)를 빌려주고 돈을 버는 회사입니다.", ex: "학교나 회사 컴퓨터마다 필수 학용품(오피스)을 매달 대여해주고, 거대한 인터넷 창고(클라우드) 월세도 받는 셈이에요.", grow: "AI 업무 도우미(코파일럿)와 클라우드 서버를 쓰는 회사가 늘어날수록 매년 구독 매출이 쌓입니다." },
+            NVDA: { what: "AI(인공지능) 컴퓨터와 게임기에 들어가는 초고성능 두뇌 칩(GPU)을 설계해서 파는 회사입니다.", ex: "금광을 캐는 사람들에게 삽과 곡괭이(AI 칩)를 독점으로 파는 가게라고 생각하면 쉬워요.", grow: "전 세계 빅테크 기업들이 AI 데이터센터를 지을 때마다 이 회사 칩 주문이 폭증합니다." },
+            AMZN: { what: "거대한 인터넷 쇼핑몰(로켓배송)과 기업용 클라우드 컴퓨터(AWS)를 운영해 돈을 버는 회사입니다.", ex: "동네에서 제일 큰 온라인 마트를 운영하면서, 다른 가게들에게 인터넷 창고(AWS)와 택배 트럭까지 빌려주는 구조예요.", grow: "쇼핑몰 배달 효율이 좋아져 이익이 남고, 클라우드(AWS) 고객이 늘 때 주가가 강해집니다." },
+            GOOGL: { what: "구글 검색창과 유튜브에 광고를 실어주고 광고비를 받아 돈을 버는 회사입니다.", ex: "사람들이 제일 많이 모이는 공원(구글·유튜브)을 무료로 열어두고, 그 옆에 광고판을 세워 광고비를 받는 것과 같아요.", grow: "유튜브 시청 시간과 검색 광고 단가가 오르고 AI·클라우드 매출이 커질 때 실적이 좋아집니다." },
+            META: { what: "인스타그램·페이스북·왓츠앱을 무료로 제공하고, 그 안에 뜨는 맞춤형 광고비로 돈을 버는 회사입니다.", ex: "전 세계 친구들이 모이는 놀이터(인스타)를 무료로 열어주고, 장사하는 사람들에게 광고 전단지 자리를 파는 셈이에요.", grow: "사용자가 앱에 오래 머물수록, 그리고 AI가 광고를 더 잘 맞춰줄수록 광고주들이 돈을 더 많이 씁니다." },
+            TSLA: { what: "전기로 가는 자동차(전기차)와 대형 배터리, 자율주행 소프트웨어를 만들어 파는 회사입니다.", ex: "기름 대신 전기로 달리는 바퀴 달린 로봇(자동차)을 팔고, 운전 실력(자율주행)도 유료로 업데이트해주는 회사예요.", grow: "전기차 판매 대수가 늘고 자율주행·로보택시·에너지 저장장치(배터리) 매출이 커질 때 주목받습니다." },
+            NFLX: { what: "매달 구독료를 받고 영화·드라마·애니메이션을 무제한으로 보여주는 온라인 극장 회사입니다.", ex: "집 안 TV와 스마트폰 안에 나만의 거대한 만화·영화 대여점을 열어두고 월 회비를 받는 것과 같아요.", grow: "인기 작품이 나와 새로 가입하는 구독자가 늘거나 요금제를 올려도 이탈이 적을 때 수익이 급증합니다." },
+            PLTR: { what: "정부·군대·대기업이 가진 복잡한 데이터를 AI로 분석해 중요한 결정을 내리도록 돕는 소프트웨어 회사입니다.", ex: "흩어져 있는 수많은 퍼즐 조각(데이터)을 AI가 1초 만에 맞춰서 '지금 어디에 문제가 있는지' 알려주는 똑똑한 참모예요.", grow: "국방·정부 계약뿐 아니라 일반 대기업들이 이 회사 AI 플랫폼을 새로 도입할 때 매출이 크게 늡니다." },
+            IBTA: { what: "마트나 쇼핑 앱에서 영수증 인증·할인 쿠폰 캐시백을 제공하고, 브랜드 회사로부터 홍보 수수료를 받는 회사입니다.", ex: "마트에서 과자를 사고 앱에 영수증을 찍으면 용돈(캐시백)을 돌려주고, 과자 회사로부터 '우리 과자 홍보해줘서 고마워' 하고 수수료를 받는 구조예요.", grow: "제휴 마트(월마트 등)와 쿠폰을 쓰는 소비자가 늘어날수록 브랜드 광고주 예산이 이 회사로 몰립니다." }
+          };
+          if (KNOWN[sym]) return KNOWN[sym];
+
           const text = `${sec} ${ind}`.toLowerCase();
-          if (text.includes("semiconductor")) return `${nm}는 스마트폰, AI 서버, 컴퓨터, 자동차 등에 들어가는 핵심 반도체 칩이나 제조 장비를 설계·생산해 판매하는 회사입니다. 전 세계 IT·AI 투자가 늘수록 주문과 이익이 함께 커지는 구조입니다.`;
-          if (text.includes("software") || text.includes("prepackaged") || text.includes("saas")) return `${nm}는 기업이나 개인이 업무·보안·데이터 분석 등에 쓰는 소프트웨어(구독형 프로그램·클라우드 서비스)를 만들어 파는 회사입니다. 한 번 고객이 쓰기 시작하면 매년 구독료가 쌓여 이익률이 높은 편입니다.`;
-          if (text.includes("biotech") || text.includes("pharmaceutical") || text.includes("biological") || sec === "Health Care" || sec === "Healthcare") return `${nm}는 질병을 치료하는 신약이나 바이오 의약품을 연구·개발하고 병원·환자에게 판매하는 회사입니다. 신약 승인이나 임상 성공, 처방 매출 증가 여부가 주가를 움직이는 가장 큰 열쇠입니다.`;
-          if (text.includes("medical") || text.includes("surgical") || text.includes("instrument")) return `${nm}는 병원에서 수술·진단·치료에 사용하는 의료기기나 진단 장비를 만들어 공급하는 회사입니다. 고령화와 의료 서비스 수요가 늘어날수록 꾸준한 매출이 발생합니다.`;
-          if (text.includes("insurance") || text.includes("casualty") || text.includes("fire, marine")) return `${nm}는 기업이나 개인으로부터 보험료를 받아 위험을 대신 보장해주고(손해보험·재보험), 모아둔 보험금을 채권·주식 등에 투자해 굴려서 수익을 내는 보험 회사입니다.`;
-          if (text.includes("bank") || text.includes("credit") || text.includes("lending")) return `${nm}는 예금을 받아 기업·개인에게 대출해주고 이자 차익(예대마진)과 금융 수수료로 돈을 버는 은행·금융 회사입니다.`;
-          if (text.includes("financial") || text.includes("investment") || text.includes("broker") || sec === "Financial" || sec === "Financials") return `${nm}는 기업·개인의 자산 운용, 투자 중개, 결제·보험 등 금융 서비스를 제공하고 수수료 및 투자 수익을 얻는 금융 기업입니다.`;
-          if (text.includes("oil") || text.includes("gas") || text.includes("petroleum") || sec === "Energy") return `${nm}는 원유·천연가스를 시추·정제하거나 에너지 인프라(파이프라인·운송)를 운영해 수익을 내는 에너지 기업입니다. 국제 유가와 에너지 수요 변화에 실적이 크게 연동됩니다.`;
-          if (text.includes("electric") || text.includes("utility") || text.includes("power") || sec === "Utilities") return `${nm}는 가정과 기업·데이터센터에 전기·가스·수도 같은 필수 에너지를 공급하고 사용 요금을 받는 유틸리티 기업입니다.`;
-          if (text.includes("aerospace") || text.includes("defense")) return `${nm}는 항공기 부품, 위성·우주 시스템, 국방 무기체계 등을 만들어 정부와 항공사에 납품하는 항공우주·방산 기업입니다.`;
-          if (text.includes("retail") || text.includes("store") || text.includes("apparel") || text.includes("restaurant")) return `${nm}는 소비자에게 의류·생활용품·식품·외식 서비스를 직접 판매하는 소비재·유통 기업입니다. 매장 확장과 경기·소비 심리 변화에 실적이 좌우됩니다.`;
-          if (text.includes("communication") || text.includes("telecom") || text.includes("media") || sec === "Communication Services") return `${nm}는 인터넷·모바일 통신망, 온라인 플랫폼, 콘텐츠·광고 서비스를 제공해 이용자 요금과 광고비로 수익을 내는 기업입니다.`;
-          if (text.includes("real estate") || text.includes("reit")) return `${nm}는 물류센터·오피스·데이터센터·주거용 부동산 등을 보유하고 임대료를 받아 배당과 수익을 만드는 부동산(리츠) 기업입니다.`;
-          if (sec === "Industrials") return `${nm}는 건설·물류·제조 공장에 필요한 기계·설비·운송 서비스를 기업 고객에게 공급하는 산업재 기업입니다. 경기 회복과 설비 투자가 늘 때 매출이 함께 증가합니다.`;
-          return `${nm}는 ${fmtSector(sec)}(${indTxt}) 분야에서 제품이나 전문 서비스를 공급해 매출과 이익을 창출하는 미국 상장 기업입니다.`;
+          if (text.includes("advertis") || text.includes("marketing")) {
+            return {
+              what: `${nm}는 다른 회사들의 광고·할인 쿠폰·홍보 캠페인을 앱이나 인터넷에 대신 띄워주고 광고 수수료를 받는 회사입니다.`,
+              ex: "동네 가게들이 '우리 가게 손님 좀 모아주세요' 하고 돈을 주면, 전단지나 스마트폰 할인 쿠폰을 뿌려 손님을 연결해주고 소개비를 받는 것과 같아요.",
+              grow: "플랫폼을 이용하는 소비자가 많아지고, 기업들이 마케팅 광고비를 늘릴수록 수수료 매출이 빠르게 커집니다."
+            };
+          }
+          if (text.includes("semiconductor")) {
+            return {
+              what: `${nm}는 스마트폰, AI 서버, 컴퓨터, 자동차에 들어가는 핵심 반도체 칩이나 칩 만드는 장비를 파는 회사입니다.`,
+              ex: "전자제품이 움직이려면 꼭 필요한 '아주 작은 두뇌 부품'이나 그 부품을 찍어내는 정밀 기계를 만들어 파는 공장이에요.",
+              grow: "AI 데이터센터 투자나 스마트폰·PC 교체 주기가 돌아와 칩 주문이 몰릴 때 실적이 폭발적으로 늡니다."
+            };
+          }
+          if (text.includes("software") || text.includes("prepackaged") || text.includes("saas") || text.includes("security") || text.includes("cloud")) {
+            return {
+              what: `${nm}는 회사나 개인이 업무·보안·데이터 관리에 쓰는 프로그램(구독형 소프트웨어)을 만들어 매달 사용료를 받는 회사입니다.`,
+              ex: "한 번 만든 학습지나 게임 프로그램을 인터넷으로 수만 명에게 복사해서 빌려주고 매달 구독료를 받는 구조와 같아요.",
+              grow: "새 고객이 늘어나면서 기존 고객이 해지하지 않고 계속 쓰면, 추가 원가 없이 이익률이 계속 높아집니다."
+            };
+          }
+          if (text.includes("internet") || text.includes("e-commerce") || text.includes("online") || text.includes("portal")) {
+            return {
+              what: `${nm}는 스마트폰 앱이나 웹사이트를 운영하며 물건 중개, 예약, 구독, 또는 온라인 광고로 돈을 버는 플랫폼 회사입니다.`,
+              ex: "사람들이 온라인에서 만나 거래하는 큰 장터나 놀이터를 열어두고, 거래가 성사될 때마다 조금씩 수수료를 받는 셈이에요.",
+              grow: "방문자 수와 실제 결제 건수가 꾸준히 늘어날수록 플랫폼 영향력과 수익이 눈덩이처럼 커집니다."
+            };
+          }
+          if (text.includes("biotech") || text.includes("pharmaceutical") || text.includes("biological") || sec === "Health Care" || sec === "Healthcare") {
+            return {
+              what: `${nm}는 병을 고치는 신약이나 바이오 의약품을 연구해 만들고, 병원과 약국에 팔아 돈을 버는 제약·바이오 회사입니다.`,
+              ex: "세상에 없던 새로운 감기약이나 치료제를 발명해서, 나라(FDA)의 허가를 받은 뒤 전 세계 병원에 판매하는 회사예요.",
+              grow: "임상시험이 성공하거나 신약이 정식 승인되어 처방 환자가 늘어나면 매출과 주가가 크게 도약합니다."
+            };
+          }
+          if (text.includes("medical") || text.includes("surgical") || text.includes("instrument") || text.includes("diagnostic")) {
+            return {
+              what: `${nm}는 병원에서 수술·검사·진단에 쓰는 의료기기나 검사 장비를 만들어 공급하는 회사입니다.`,
+              ex: "의사 선생님이 수술할 때 쓰는 정밀 로봇이나 피 검사 기계를 만들어 병원에 납품하고 소모품도 계속 파는 셈이에요.",
+              grow: "고령화로 병원 검사·수술 건수가 늘어날수록 장비와 소모품 주문이 꾸준히 증가합니다."
+            };
+          }
+          if (text.includes("insurance") || text.includes("casualty") || text.includes("fire, marine")) {
+            return {
+              what: `${nm}는 사람이나 회사로부터 보험료를 받고 사고가 났을 때 보상해주는 대신, 모아둔 돈으로 투자 수익을 내는 보험 회사입니다.`,
+              ex: "친구들끼리 비상금(보험료)을 조금씩 모아두고 사고 난 친구만 도와준 뒤, 남은 돈은 안전하게 은행·채권에 굴려 이자를 버는 구조예요.",
+              grow: "큰 사고가 적어 보험금 지출이 줄고, 금리가 높아 모아둔 돈의 이자 수익이 커질 때 이익이 많이 남습니다."
+            };
+          }
+          if (text.includes("bank") || text.includes("credit") || text.includes("lending") || text.includes("payment") || text.includes("fintech")) {
+            return {
+              what: `${nm}는 돈을 빌려주고 이자를 받거나(은행), 카드·간편결제·송금 서비스를 제공해 수수료를 버는 금융 회사입니다.`,
+              ex: "저축한 사람에게 주는 이자보다 돈 빌린 사람에게 받는 이자를 조금 더 높게 받거나, 카드 긁을 때마다 1%씩 수수료를 챙기는 셈이에요.",
+              grow: "경기가 좋아서 대출 연체가 적고 카드 결제 금액·송금 거래량이 늘어날수록 수익이 안정적으로 커집니다."
+            };
+          }
+          if (text.includes("financial") || text.includes("investment") || text.includes("broker") || sec === "Financial" || sec === "Financials") {
+            return {
+              what: `${nm}는 개인과 기업의 돈을 대신 굴려주거나(자산운용), 주식·채권 거래를 중개해 수수료를 받는 금융 서비스 회사입니다.`,
+              ex: "저금통 돈을 잘 굴려주는 전문가 역할을 해주고, 관리비(수수료)를 조금씩 받는 것과 같아요.",
+              grow: "주식시장이 활발해 거래가 늘고 맡겨진 투자금 규모가 커질수록 수수료 수입이 증가합니다."
+            };
+          }
+          if (text.includes("oil") || text.includes("gas") || text.includes("petroleum") || sec === "Energy") {
+            return {
+              what: `${nm}는 땅이나 바다에서 석유·천연가스를 캐내거나 정제·운반해서 팔아 돈을 버는 에너지 회사입니다.`,
+              ex: "자동차 기름과 난방에 꼭 필요한 석유·가스를 직접 캐거나 주유소·발전소에 배달해 주고 값을 받는 회사예요.",
+              grow: "국제 기름값과 가스 가격이 오르거나 에너지 사용량이 늘어날 때 이익이 크게 증가합니다."
+            };
+          }
+          if (text.includes("electric") || text.includes("utility") || text.includes("power") || text.includes("solar") || sec === "Utilities") {
+            return {
+              what: `${nm}는 집과 공장·AI 데이터센터에 전기·가스·물 같은 필수 에너지를 공급하고 매달 사용 요금을 받는 회사입니다.`,
+              ex: "우리 집 벽 콘센트에 전기가 끊기지 않고 들어오게 전선과 발전소를 관리하고 전기요금을 받는 회사예요.",
+              grow: "AI 데이터센터가 많이 생겨 전기 사용량이 늘어나면 요금 수입과 설비 투자가 함께 커집니다."
+            };
+          }
+          if (text.includes("aerospace") || text.includes("defense")) {
+            return {
+              what: `${nm}는 비행기 부품, 인공위성, 국방 무기체계를 만들어 정부와 항공사에 납품하는 항공우주·방산 회사입니다.`,
+              ex: "여객기 엔진이나 나라를 지키는 레이더·미사일·위성을 주문받아 제작해서 파는 고기술 제조 회사예요.",
+              grow: "나라들의 국방 예산이 늘어나거나 항공사들의 새 비행기 주문이 밀려들 때 장기 실적이 탄탄해집니다."
+            };
+          }
+          if (text.includes("retail") || text.includes("store") || text.includes("apparel") || text.includes("restaurant") || text.includes("food") || text.includes("beverage")) {
+            return {
+              what: `${nm}는 사람들이 일상에서 입는 옷, 먹는 음식, 생필품을 매장이나 온라인에서 직접 팔아 돈을 버는 소비재 회사입니다.`,
+              ex: "동네마다 인기 있는 마트·옷가게·음식점을 열어 손님들에게 물건과 음식을 팔아 수익을 내는 것과 같아요.",
+              grow: "매장 수가 늘어나고 단골 손님이 많아져 기존 매장 매출이 함께 오를 때 실적이 성장합니다."
+            };
+          }
+          if (text.includes("communication") || text.includes("telecom") || text.includes("media") || text.includes("entertainment") || text.includes("gaming") || sec === "Communication Services") {
+            return {
+              what: `${nm}는 휴대폰 통신망, 게임, 영화·방송 콘텐츠, 또는 온라인 광고 서비스를 제공해 요금과 광고비로 돈을 버는 회사입니다.`,
+              ex: "스마트폰 데이터 요금을 받거나, 재밌는 게임 아이템·방송 광고를 팔아 수익을 내는 회사라고 보면 돼요.",
+              grow: "인기 콘텐츠·게임이 흥행하거나 유료 가입자 수가 꾸준히 늘 때 실적이 좋아집니다."
+            };
+          }
+          if (text.includes("real estate") || text.includes("reit")) {
+            return {
+              what: `${nm}는 큰 건물, 물류창고, 데이터센터, 아파트를 사서 빌려주고 매달 월세(임대료)를 받아 배당하는 부동산 회사입니다.`,
+              ex: "택배 회사나 IT 회사에게 큰 창고·건물을 빌려주고 매달 꼬박꼬박 월세를 받아 투자자들에게 나눠주는 건물주 회사예요.",
+              grow: "빈방 없이 세입자가 꽉 차고 물가와 함께 월세가 오를 때 안정적인 수익이 늘어납니다."
+            };
+          }
+          if (text.includes("transport") || text.includes("rail") || text.includes("truck") || text.includes("airline") || text.includes("logistics")) {
+            return {
+              what: `${nm}는 사람이나 공장의 물건·택배를 비행기·기차·트럭·배로 실어 나르고 운송 요금을 받는 물류·운송 회사입니다.`,
+              ex: "거대한 택배 트럭이나 화물 기차를 굴려 물건을 안전하게 배달해주고 배송비를 받는 회사예요.",
+              grow: "물건 거래량이 많아지고 연료비(기름값) 부담이 줄어들 때 수익이 크게 늘어납니다."
+            };
+          }
+          if (text.includes("metal") || text.includes("mining") || text.includes("steel") || text.includes("gold") || text.includes("chemical") || sec === "Basic Materials") {
+            return {
+              what: `${nm}는 철강·구리·금·화학 원료처럼 건물·자동차·반도체 공장에 꼭 필요한 기초 재료를 캐거나 만들어 파는 회사입니다.`,
+              ex: "모든 물건을 만들 때 맨 처음 필요한 '밀가루·철판·광물' 같은 원재료를 공급하는 회사라고 생각하면 쉬워요.",
+              grow: "원자재 가격이 오르거나 전 세계 공장들이 생산량을 늘릴 때 매출과 이익이 함께 뜁니다."
+            };
+          }
+          if (sec === "Industrials") {
+            return {
+              what: `${nm}는 건설 현장이나 제조 공장에 꼭 필요한 기계, 부품, 설비를 만들어 기업들에게 파는 산업재 회사입니다.`,
+              ex: "집을 짓거나 물건을 만드는 공장에 튼튼한 기계와 공구를 만들어 납품하는 회사예요.",
+              grow: "기업들이 새 공장을 짓고 설비 투자를 늘릴수록 일감이 늘어나 실적이 좋아집니다."
+            };
+          }
+          return {
+            what: `${nm}는 ${fmtSector(sec)}(${indTxt}) 분야에서 고객이 필요로 하는 제품이나 전문 서비스를 만들어 팔아 돈을 버는 미국 상장 기업입니다.`,
+            ex: "특정 산업 분야의 기업이나 소비자가 꼭 필요로 하는 물건·기술을 공급하고 대가를 받는 전문 회사예요.",
+            grow: "이 업종의 수요가 늘고 경쟁사보다 제품·서비스 판매량이 빠르게 증가할 때 주가가 강해집니다."
+          };
         };
-        const bizSimpleKo = explainBizKo(s.sector, rawInd, s.name);
+        const easyBiz = buildEasyBiz(s.ticker, s.sector, rawInd, s.name);
+        const bizSimpleKo = easyBiz.what;
 
         // Financials & Profitability metrics
         const qFin = s.finData && s.finData.quarterly;
@@ -6474,6 +6605,7 @@ python -m unittest discover -s tests -v</pre>
             <button type="button" data-cmtab="overview" onclick="switchCompanyModalTab('overview')" class="cm-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">1. 기업 개요 (사업·시총순위)</button>
             <button type="button" data-cmtab="questions" onclick="switchCompanyModalTab('questions')" class="cm-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">2. 미너비니·오닐 6대 질문 (${passCnt}/6)</button>
             <button type="button" data-cmtab="catalyst" onclick="switchCompanyModalTab('catalyst')" class="cm-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">3. 주력제품·촉매 &amp; 최종결론</button>
+            <button type="button" data-cmtab="example" onclick="switchCompanyModalTab('example')" class="cm-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">4. 쉬운 사업 예시 (초등 눈높이)</button>
           </div>
 
           <!-- Tab 1: Overview -->
@@ -6494,9 +6626,12 @@ python -m unittest discover -s tests -v</pre>
                 <div><span class="text-slate-400">시가총액:</span> <strong class="text-indigo-700">${capTxt}</strong> <span class="text-slate-500">(${capRankStr})</span></div>
                 <div><span class="text-slate-400">연간 매출 / 순이익:</span> <strong class="text-slate-900">${lastARev != null ? `$${lastARev}B` : "-"} / ${lastANet != null ? `$${lastANet}B` : "-"}</strong>${netMarginPct ? ` <span class="text-emerald-700 font-semibold">(순이익률 ${netMarginPct}%)</span>` : ""}</div>
               </div>
-              <div class="p-3 rounded-lg bg-white border border-indigo-100 text-slate-800 leading-relaxed text-xs">
-                ${bizSimpleKo}
-                ${prof.summary ? `<div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500"><strong>공시 요약:</strong> ${prof.summary}</div>` : ""}
+              <div class="p-3 rounded-lg bg-white border border-indigo-100 text-slate-800 leading-relaxed text-xs space-y-2">
+                <div>${bizSimpleKo}</div>
+                <div class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-[11px] text-amber-950">
+                  <strong>🎈 초등학생도 이해하는 쉬운 예시:</strong> ${easyBiz.ex}
+                </div>
+                ${prof.summary ? `<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500"><strong>공시 요약:</strong> ${prof.summary}</div>` : ""}
               </div>
             </div>
             <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
@@ -6581,6 +6716,25 @@ python -m unittest discover -s tests -v</pre>
             </div>
           </div>
 
+
+          <!-- Tab 4: Elementary-Friendly Business Example -->
+          <div id="cm-panel-example" class="cm-panel hidden space-y-3 text-xs">
+            <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+              <div class="font-bold text-amber-950 text-sm">🎈 ${s.name} (${s.ticker}), 초등학생 눈높이로 10초 이해하기</div>
+              <div class="p-3 rounded-lg bg-white border border-amber-200 space-y-1">
+                <div class="text-[11px] font-bold text-indigo-700">1. 이 회사가 실제로 하는 일 (무엇을 파나요?)</div>
+                <p class="text-slate-800 leading-relaxed">${easyBiz.what}</p>
+              </div>
+              <div class="p-3 rounded-lg bg-white border border-amber-200 space-y-1">
+                <div class="text-[11px] font-bold text-amber-700">2. 우리 주변 쉬운 비유 (예시)</div>
+                <p class="text-slate-800 leading-relaxed">${easyBiz.ex}</p>
+              </div>
+              <div class="p-3 rounded-lg bg-white border border-amber-200 space-y-1">
+                <div class="text-[11px] font-bold text-emerald-700">3. 언제 돈을 더 많이 벌고 주가가 오르나요?</div>
+                <p class="text-slate-800 leading-relaxed">${easyBiz.grow}</p>
+              </div>
+            </div>
+          </div>
         `;
       } else {
         titleEl.textContent = "피벗 돌파 당일 & 다음날 이후 — 추가 확인할 내용";
