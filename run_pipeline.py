@@ -900,6 +900,19 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         "regime_history": regime_history,
     }
 
+    # Top-20 VCP candidates: render Candlestick+Volume PNGs and run visual quality inspection
+    try:
+        from vcp_chart_vision import evaluate_top_vcp_charts
+        vis_res = evaluate_top_vcp_charts(
+            analyzed_stocks=analyzed_stocks,
+            ohlcv_map=ohlcv_map,
+            out_dir=os.path.join("data", "vcp_charts"),
+            top_n=20,
+        )
+        print(f"[INFO] VCP 차트 이미지 시각 점검 완료: {len(vis_res)}개 종목")
+    except Exception as _vis_err:
+        print(f"[WARN] VCP 차트 이미지 시각 점검 건너뜀: {_vis_err}")
+
     tracker_path = os.path.join("data", "signal_tracker.json")
     signal_tracker_payload = execute_tracker_update_safe(
         tracker_path=tracker_path,

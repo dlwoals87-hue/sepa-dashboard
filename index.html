@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v75</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v76</span>
         </div>
       </div>
 
@@ -3225,7 +3225,62 @@ python -m unittest discover -s tests -v</pre>
                 <div class="font-bold text-indigo-950 mb-1">③ 판단이 바뀌는 기준 (무효화·전환)</div>
                 <p class="text-slate-700">${flipTxt}</p>
               </div>
-            </div>`;
+            </div>
+            ${(() => {
+              const vis = s.visual_vcp;
+              if (!vis || typeof vis.visual_score !== "number") {
+                return `
+                  <div class="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                    <div><strong class="text-slate-800">🔍 차트 이미지 시각 품질 점검 (상위 20종목 보조 지표):</strong> 1차 OHLCV VCP 상위 20개 후보를 대상으로 75일 캔들·거래량 이미지를 그려 <em>윗꼬리 난무 · 우측 매물 저항 · 매끄러운 수축</em>을 점검합니다. <span class="text-slate-500">(현재 종목은 상위 20위권 외이거나 다음 파이프라인 갱신 시 반영됩니다)</span></div>
+                  </div>
+                `;
+              }
+              const vs = vis.visual_score;
+              const sub = vis.visual_subscores || {};
+              const flags = Array.isArray(vis.visual_flags) ? vis.visual_flags : [];
+              const gradeCls = vs >= 80 ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                : vs >= 65 ? "bg-sky-100 text-sky-800 border-sky-200"
+                : vs >= 50 ? "bg-amber-100 text-amber-900 border-amber-200"
+                : "bg-rose-100 text-rose-800 border-rose-200";
+              const cardBorder = vs >= 65 ? "border-indigo-200 bg-indigo-50/40" : "border-amber-200 bg-amber-50/40";
+              const flagPills = flags.map(f => {
+                const isWarn = f.includes("난무") || f.includes("저항") || f.includes("거침");
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${isWarn ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}">${escapeHtml(f)}</span>`;
+              }).join("");
+              const subItem = (lbl, val) => {
+                const vNum = typeof val === "number" ? val : null;
+                const vCls = vNum === null ? "text-slate-400" : vNum >= 70 ? "text-emerald-700" : vNum >= 55 ? "text-amber-700" : "text-rose-700";
+                return `<div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2"><span class="text-slate-600">${lbl}</span><strong class="tabular-nums ${vCls}">${vNum !== null ? `${vNum}점` : "-"}</strong></div>`;
+              };
+              const chartImgHtml = vis.visual_chart_path ? `
+                <details class="mt-2">
+                  <summary class="cursor-pointer text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 select-none">🖼️ 시각 판별에 사용된 75일 캔들·거래량 이미지 보기</summary>
+                  <div class="mt-2 bg-white p-2 rounded-xl border border-slate-200 inline-block max-w-full">
+                    <img src="${escapeHtml(vis.visual_chart_path)}" alt="${escapeHtml(s.ticker)} VCP 차트 점검 이미지" class="max-w-full h-auto rounded-lg" style="max-height:320px;" onerror="this.parentElement.innerHTML='<span class=\'text-[11px] text-slate-500\'>차트 이미지 파일을 찾을 수 없습니다. (파이프라인 실행 후 생성됩니다)</span>'" />
+                  </div>
+                </details>
+              ` : "";
+              return `
+                <div class="mt-2.5 p-3 rounded-xl border ${cardBorder} text-[11px] leading-relaxed space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <strong class="text-slate-900">🔍 차트 이미지 시각 품질 점검 (보조 지표)</strong>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border tabular-nums ${gradeCls}">${vs}점 · ${escapeHtml(vis.visual_grade || "")}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">${flagPills}</div>
+                  </div>
+                  <div class="text-slate-700">${escapeHtml(vis.visual_summary || "")}</div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    ${subItem("윗꼬리 깔끔도", sub.wick_cleanliness)}
+                    ${subItem("우측 매물 저항 회피", sub.right_resistance_clear)}
+                    ${subItem("매끄러운 수축", sub.contraction_smoothness)}
+                    ${subItem("거래량 건조", sub.volume_quietness)}
+                  </div>
+                  ${chartImgHtml}
+                </div>
+              `;
+            })()}
+          `;
         })()}
       `;
 
@@ -5773,7 +5828,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v75 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v76 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

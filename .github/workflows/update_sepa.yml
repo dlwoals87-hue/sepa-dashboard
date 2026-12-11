@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install finvizfinance yfinance pandas numpy openpyxl
+          pip install finvizfinance yfinance pandas numpy openpyxl matplotlib pillow
 
       - name: Restore OHLCV cache if present
         uses: actions/cache@v4
