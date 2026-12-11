@@ -423,265 +423,250 @@ def update_signal_tracker(
     effective_td = trade_date if is_us_trading_day(td_date_obj) else prev_us_trading_day(trade_date)
     data_quality_warnings: List[Dict] = []
 
-    for sig in signals:
-        status = sig.get("status")
-        if status not in ("PENDING_ENTRY", "OPEN"):
-            continue
-        sym = sig.get("ticker")
-        sig_dt = sig.get("signal_date", "")
-        last_proc = sig.get("last_updated_date", sig_dt)
-        df = ohlcv_map.get(sym)
-        df_ok, df_err = _validate_ohlcv_df(df)
-        if not df_ok:
-            if last_proc and last_proc < effective_td:
-                sig["tracking_delayed"] = True
-                sig["tracking_delay_reason"] = f"{sym} 일봉 데이터 누락/이상({df_err})으로 {last_proc} 이후 추적 보류"
-                data_quality_warnings.append({"ticker": sym, "date": effective_td, "stage": "TRACK_OPEN", "reason": f"MISSING_OHLCV({df_err})"})
-            elif df is not None:
-                data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "TRACK_OPEN", "reason": df_err})
-            continue
-
-        df_upto = df[df.index.strftime("%Y-%m-%d") <= trade_date]
-        if now_utc is not None:
-            completed_dt = get_latest_completed_us_trading_day(now_utc)
-            df_upto = df_upto[df_upto.index.strftime("%Y-%m-%d") <= completed_dt]
-        if df_upto.empty:
-            if last_proc and last_proc < effective_td:
-                sig["tracking_delayed"] = True
-                sig["tracking_delay_reason"] = f"{sym} 기준일({effective_td})까지 유효 일봉 없음 — 추적 보류"
-                data_quality_warnings.append({"ticker": sym, "date": effective_td, "stage": "TRACK_OPEN", "reason": "NO_BAR_UPTO_TRADE_DATE"})
-            continue
-
-        all_dates = [d.strftime("%Y-%m-%d") for d in df_upto.index]
-        new_bars = df_upto[df_upto.index.strftime("%Y-%m-%d") > last_proc]
-        if new_bars.empty:
-            if last_proc and last_proc < effective_td:
-                expected_next_td = next_us_trading_day(last_proc)
-                if expected_next_td <= effective_td:
+    def _process_signal_list(sig_list: List[Dict], block_risk_off_entry: bool, stage_prefix: str) -> None:
+        for sig in sig_list:
+            status = sig.get("status")
+            if status not in ("PENDING_ENTRY", "OPEN"):
+                continue
+            sym = sig.get("ticker")
+            sig_dt = sig.get("signal_date", "")
+            last_proc = sig.get("last_updated_date", sig_dt)
+            df = ohlcv_map.get(sym)
+            df_ok, df_err = _validate_ohlcv_df(df)
+            if not df_ok:
+                if last_proc and last_proc < effective_td:
                     sig["tracking_delayed"] = True
-                    sig["tracking_delay_reason"] = f"{expected_next_td}~{effective_td} 일봉 누락으로 추적 보류"
-                    data_quality_warnings.append({
-                        "ticker": sym,
-                        "date": effective_td,
-                        "stage": "TRACK_OPEN",
-                        "reason": f"MISSING_LATEST_BAR(last_updated={last_proc}, expected={effective_td})",
+                    sig["tracking_delay_reason"] = f"{sym} 일봉 데이터 누락/이상({df_err})으로 {last_proc} 이후 추적 보류"
+                    data_quality_warnings.append({"ticker": sym, "date": effective_td, "stage": f"{stage_prefix}_OPEN", "reason": f"MISSING_OHLCV({df_err})"})
+                elif df is not None:
+                    data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": f"{stage_prefix}_OPEN", "reason": df_err})
+                continue
+
+            df_upto = df[df.index.strftime("%Y-%m-%d") <= trade_date]
+            if now_utc is not None:
+                completed_dt = get_latest_completed_us_trading_day(now_utc)
+                df_upto = df_upto[df_upto.index.strftime("%Y-%m-%d") <= completed_dt]
+            if df_upto.empty:
+                if last_proc and last_proc < effective_td:
+                    sig["tracking_delayed"] = True
+                    sig["tracking_delay_reason"] = f"{sym} 기준일({effective_td})까지 유효 일봉 없음 — 추적 보류"
+                    data_quality_warnings.append({"ticker": sym, "date": effective_td, "stage": f"{stage_prefix}_OPEN", "reason": "NO_BAR_UPTO_TRADE_DATE"})
+                continue
+
+            all_dates = [d.strftime("%Y-%m-%d") for d in df_upto.index]
+            new_bars = df_upto[df_upto.index.strftime("%Y-%m-%d") > last_proc]
+            if new_bars.empty:
+                if last_proc and last_proc < effective_td:
+                    expected_next_td = next_us_trading_day(last_proc)
+                    if expected_next_td <= effective_td:
+                        sig["tracking_delayed"] = True
+                        sig["tracking_delay_reason"] = f"{expected_next_td}~{effective_td} 일봉 누락으로 추적 보류"
+                        data_quality_warnings.append({
+                            "ticker": sym,
+                            "date": effective_td,
+                            "stage": f"{stage_prefix}_OPEN",
+                            "reason": f"MISSING_LATEST_BAR(last_updated={last_proc}, expected={effective_td})",
+                        })
+                continue
+
+            events = sig.setdefault("events", [])
+
+            for bar_idx, row in new_bars.iterrows():
+                bar_dt = bar_idx.strftime("%Y-%m-%d")
+                if now_utc is not None and not is_bar_complete_us(bar_dt, now_utc):
+                    data_quality_warnings.append({"ticker": sym, "date": bar_dt, "stage": f"{stage_prefix}_OPEN", "reason": "INCOMPLETE_BAR"})
+                    break
+
+                cur_last_proc = sig.get("last_updated_date", sig_dt)
+                if cur_last_proc:
+                    expected_next_td = next_us_trading_day(cur_last_proc)
+                    if bar_dt > expected_next_td:
+                        reason = f"MISSING_TRADING_DAY(expected={expected_next_td}, got={bar_dt})"
+                        data_quality_warnings.append({"ticker": sym, "date": expected_next_td, "stage": f"{stage_prefix}_CONTINUITY", "reason": reason})
+                        sig.setdefault("data_warnings", []).append({"date": expected_next_td, "reason": reason})
+                        sig["tracking_delayed"] = True
+                        sig["tracking_delay_reason"] = f"{expected_next_td} 거래일 일봉 누락으로 추적 보류 (데이터 복구 시 순차 재처리)"
+                        break
+
+                bar_ok, bar_err = _validate_bar_row(row)
+                if not bar_ok:
+                    data_quality_warnings.append({"ticker": sym, "date": bar_dt, "stage": f"{stage_prefix}_OPEN", "reason": bar_err})
+                    sig.setdefault("data_warnings", []).append({"date": bar_dt, "reason": bar_err})
+                    sig["tracking_delayed"] = True
+                    sig["tracking_delay_reason"] = f"{bar_dt} 일봉 오류({bar_err})로 추적 보류"
+                    break
+
+                sig.pop("tracking_delayed", None)
+                sig.pop("tracking_delay_reason", None)
+
+                o_px = float(row["Open"])
+                h_px = float(row["High"])
+                l_px = float(row["Low"])
+                c_px = float(row["Close"])
+
+                pos_i = all_dates.index(bar_dt)
+                prev_bar_dt = all_dates[pos_i - 1] if pos_i > 0 else None
+
+                if sig.get("status") == "PENDING_ENTRY":
+                    piv = float(sig.get("pivot") or 0)
+                    if piv <= 0:
+                        sig["status"] = "SKIPPED_INVALID_PIVOT"
+                        sig["last_updated_date"] = bar_dt
+                        break
+
+                    eff_reg, reg_note = _resolve_entry_regime(sig, bar_dt, prev_bar_dt, regime, trade_date)
+                    if block_risk_off_entry and eff_reg == "RISK_OFF":
+                        sig["status"] = "SKIPPED_RISK_OFF"
+                        sig["note"] = f"시장 상태 RISK_OFF(사용자 정의 보수적 전면 매수 차단)로 자동 패스 ({reg_note})"
+                        events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
+                        sig["last_updated_date"] = bar_dt
+                        break
+                    if eff_reg is None:
+                        sig["status"] = "SKIPPED_REGIME_UNAVAILABLE"
+                        sig["note"] = f"시장 상태 이력 미확보로 안전 차단 ({reg_note})"
+                        events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
+                        sig["last_updated_date"] = bar_dt
+                        break
+
+                    if o_px > piv * 1.05:
+                        sig["status"] = "SKIPPED_GAP_UP"
+                        sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 +5% 초과로 추격 미진입"
+                        events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
+                        sig["last_updated_date"] = bar_dt
+                        break
+                    if o_px < piv * 0.97:
+                        sig["status"] = "SKIPPED_WEAK_OPEN"
+                        sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 -3% 하회로 미진입"
+                        events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
+                        sig["last_updated_date"] = bar_dt
+                        break
+
+                    entry_px = round(o_px, 2)
+                    stop_px = round(entry_px * 0.93, 2)
+                    r_unit = max(0.01, round(entry_px - stop_px, 4))
+                    sig["status"] = "OPEN"
+                    sig["entry_date"] = bar_dt
+                    sig["entry_regime"] = eff_reg
+                    sig["entry_price"] = entry_px
+                    sig["initial_stop"] = stop_px
+                    sig["stop_price"] = stop_px
+                    sig["r_unit"] = r_unit
+                    sig["rem_weight"] = 1.0
+                    sig["realized_r_sum"] = 0.0
+                    sig["hit_1r"] = False
+                    sig["hit_2r"] = False
+                    sig["hit_3r"] = False
+                    sig["peak_price"] = round(h_px, 2)
+                    sig["current_price"] = round(c_px, 2)
+                    sig["max_r"] = round((h_px - entry_px) / r_unit, 2)
+                    sig["current_r"] = round((c_px - entry_px) / r_unit, 2)
+                    events.append({
+                        "date": bar_dt,
+                        "action": "BUY",
+                        "price": entry_px,
+                        "note": f"익일 시가 진입 ({eff_reg}, 손절선 ${stop_px:.2f}, 1R=${r_unit:.2f})",
                     })
-            continue
 
-        events = sig.setdefault("events", [])
+                    if l_px <= stop_px:
+                        sig["exit_date"] = bar_dt
+                        sig["exit_price"] = stop_px
+                        sig["final_r"] = -1.0
+                        sig["status"] = "CLOSED_LOSS"
+                        sig["note"] = "진입 당일 -7% 손절 (일봉 보수적 가정: 저가 손절 우선)"
+                        events.append({"date": bar_dt, "action": "STOP_LOSS", "price": stop_px, "note": "진입 당일 -7% 손절 (-1.00R)"})
+                        sig["last_updated_date"] = bar_dt
+                        break
 
-        for bar_idx, row in new_bars.iterrows():
-            bar_dt = bar_idx.strftime("%Y-%m-%d")
-            if now_utc is not None and not is_bar_complete_us(bar_dt, now_utc):
-                data_quality_warnings.append({"ticker": sym, "date": bar_dt, "stage": "TRACK_OPEN", "reason": "INCOMPLETE_BAR"})
-                break
+                    _apply_intraday_targets(sig, bar_dt, h_px, entry_px, r_unit, events)
+                    rem_w = float(sig.get("rem_weight", 1.0))
+                    real_r = float(sig.get("realized_r_sum", 0.0))
+                    sig["current_r"] = round(real_r + (((c_px - entry_px) / r_unit) * rem_w), 2)
+                    sig["last_updated_date"] = bar_dt
+                    continue
 
-            # US trading day continuity check: never skip over a missing US trading day
-            cur_last_proc = sig.get("last_updated_date", sig_dt)
-            if cur_last_proc:
-                expected_next_td = next_us_trading_day(cur_last_proc)
-                if bar_dt > expected_next_td:
-                    reason = f"MISSING_TRADING_DAY(expected={expected_next_td}, got={bar_dt})"
-                    data_quality_warnings.append({"ticker": sym, "date": expected_next_td, "stage": "TRACK_CONTINUITY", "reason": reason})
-                    sig.setdefault("data_warnings", []).append({"date": expected_next_td, "reason": reason})
-                    sig["tracking_delayed"] = True
-                    sig["tracking_delay_reason"] = f"{expected_next_td} 거래일 일봉 누락으로 추적 보류 (데이터 복구 시 순차 재처리)"
-                    break
+                entry_px = float(sig["entry_price"])
+                stop_px = float(sig["stop_price"])
+                r_unit = float(sig["r_unit"])
+                rem_w = float(sig.get("rem_weight", 1.0))
+                real_r = float(sig.get("realized_r_sum", 0.0))
 
-            bar_ok, bar_err = _validate_bar_row(row)
-            if not bar_ok:
-                data_quality_warnings.append({"ticker": sym, "date": bar_dt, "stage": "TRACK_OPEN", "reason": bar_err})
-                sig.setdefault("data_warnings", []).append({"date": bar_dt, "reason": bar_err})
-                sig["tracking_delayed"] = True
-                sig["tracking_delay_reason"] = f"{bar_dt} 일봉 오류({bar_err})로 추적 보류"
-                break
-
-            sig.pop("tracking_delayed", None)
-            sig.pop("tracking_delay_reason", None)
-
-            o_px = float(row["Open"])
-            h_px = float(row["High"])
-            l_px = float(row["Low"])
-            c_px = float(row["Close"])
-
-            pos_i = all_dates.index(bar_dt)
-            prev_bar_dt = all_dates[pos_i - 1] if pos_i > 0 else None
-
-            if sig.get("status") == "PENDING_ENTRY":
-                piv = float(sig.get("pivot") or 0)
-                if piv <= 0:
-                    sig["status"] = "SKIPPED_INVALID_PIVOT"
+                if o_px <= stop_px:
+                    exit_px = round(o_px, 2)
+                    leg_r = ((exit_px - entry_px) / r_unit) * rem_w
+                    final_r = round(real_r + leg_r, 2)
+                    sig["exit_date"] = bar_dt
+                    sig["exit_price"] = exit_px
+                    sig["final_r"] = final_r
+                    sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
+                    sig["note"] = f"시가 갭하락 손절/보호선 청산 (${exit_px:.2f})"
+                    events.append({"date": bar_dt, "action": "EXIT_STOP", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
                     sig["last_updated_date"] = bar_dt
                     break
-
-                eff_reg, reg_note = _resolve_entry_regime(sig, bar_dt, prev_bar_dt, regime, trade_date)
-                if eff_reg == "RISK_OFF":
-                    sig["status"] = "SKIPPED_RISK_OFF"
-                    sig["note"] = f"시장 상태 RISK_OFF(사용자 정의 보수적 전면 매수 차단)로 자동 패스 ({reg_note})"
-                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
-                    sig["last_updated_date"] = bar_dt
-                    break
-                if eff_reg is None:
-                    sig["status"] = "SKIPPED_REGIME_UNAVAILABLE"
-                    sig["note"] = f"시장 상태 이력 미확보로 안전 차단 ({reg_note})"
-                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
-                    sig["last_updated_date"] = bar_dt
-                    break
-
-                if o_px > piv * 1.05:
-                    sig["status"] = "SKIPPED_GAP_UP"
-                    sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 +5% 초과로 추격 미진입"
-                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
-                    sig["last_updated_date"] = bar_dt
-                    break
-                if o_px < piv * 0.97:
-                    sig["status"] = "SKIPPED_WEAK_OPEN"
-                    sig["note"] = f"익일 시가(${o_px:.2f}) 피벗 -3% 하회로 미진입"
-                    events.append({"date": bar_dt, "action": "SKIP", "price": round(o_px, 2), "note": sig["note"]})
-                    sig["last_updated_date"] = bar_dt
-                    break
-
-                entry_px = round(o_px, 2)
-                stop_px = round(entry_px * 0.93, 2)
-                r_unit = max(0.01, round(entry_px - stop_px, 4))
-                sig["status"] = "OPEN"
-                sig["entry_date"] = bar_dt
-                sig["entry_price"] = entry_px
-                sig["initial_stop"] = stop_px
-                sig["stop_price"] = stop_px
-                sig["r_unit"] = r_unit
-                sig["rem_weight"] = 1.0
-                sig["realized_r_sum"] = 0.0
-                sig["hit_1r"] = False
-                sig["hit_2r"] = False
-                sig["hit_3r"] = False
-                sig["peak_price"] = round(h_px, 2)
-                sig["current_price"] = round(c_px, 2)
-                sig["max_r"] = round((h_px - entry_px) / r_unit, 2)
-                sig["current_r"] = round((c_px - entry_px) / r_unit, 2)
-                events.append({
-                    "date": bar_dt,
-                    "action": "BUY",
-                    "price": entry_px,
-                    "note": f"익일 시가 진입 (손절선 ${stop_px:.2f}, 1R=${r_unit:.2f})",
-                })
 
                 if l_px <= stop_px:
+                    exit_px = round(stop_px, 2)
+                    leg_r = ((exit_px - entry_px) / r_unit) * rem_w
+                    final_r = round(real_r + leg_r, 2)
                     sig["exit_date"] = bar_dt
-                    sig["exit_price"] = stop_px
-                    sig["final_r"] = -1.0
-                    sig["status"] = "CLOSED_LOSS"
-                    sig["note"] = "진입 당일 -7% 손절 (일봉 보수적 가정: 저가 손절 우선)"
-                    events.append({"date": bar_dt, "action": "STOP_LOSS", "price": stop_px, "note": "진입 당일 -7% 손절 (-1.00R)"})
+                    sig["exit_price"] = exit_px
+                    sig["final_r"] = final_r
+                    sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
+                    sig["note"] = f"손절/보호선 도달 청산 (${exit_px:.2f}, 일봉 보수적 저가 우선)"
+                    events.append({"date": bar_dt, "action": "EXIT_STOP", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
                     sig["last_updated_date"] = bar_dt
                     break
+
+                peak_px = max(float(sig.get("peak_price") or entry_px), h_px)
+                sig["peak_price"] = round(peak_px, 2)
+                sig["current_price"] = round(c_px, 2)
+                sig["max_r"] = round((peak_px - entry_px) / r_unit, 2)
 
                 _apply_intraday_targets(sig, bar_dt, h_px, entry_px, r_unit, events)
                 rem_w = float(sig.get("rem_weight", 1.0))
                 real_r = float(sig.get("realized_r_sum", 0.0))
                 sig["current_r"] = round(real_r + (((c_px - entry_px) / r_unit) * rem_w), 2)
+
+                if sig.get("hit_2r"):
+                    sub_df = df_upto.loc[:bar_idx]
+                    if len(sub_df) >= 20:
+                        sma20 = float(sub_df["Close"].tail(20).mean())
+                        if c_px < sma20:
+                            exit_px = round(c_px, 2)
+                            leg_r = ((exit_px - entry_px) / r_unit) * rem_w
+                            final_r = round(real_r + leg_r, 2)
+                            sig["exit_date"] = bar_dt
+                            sig["exit_price"] = exit_px
+                            sig["final_r"] = final_r
+                            sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
+                            sig["note"] = f"+2R 달성 후 20일선(${sma20:.2f}) 이탈 최종 익절"
+                            events.append({"date": bar_dt, "action": "EXIT_20SMA", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
+                            sig["last_updated_date"] = bar_dt
+                            break
+
                 sig["last_updated_date"] = bar_dt
-                continue
 
-            # Already OPEN (tracked regardless of RISK_OFF or TT dropout)
-            entry_px = float(sig["entry_price"])
-            stop_px = float(sig["stop_price"])
-            r_unit = float(sig["r_unit"])
-            rem_w = float(sig.get("rem_weight", 1.0))
-            real_r = float(sig.get("realized_r_sum", 0.0))
+            if sig.get("status") in ("PENDING_ENTRY", "OPEN") and not sig.get("tracking_delayed"):
+                final_last = sig.get("last_updated_date", sig_dt)
+                if final_last and final_last < effective_td:
+                    expected_next_td = next_us_trading_day(final_last)
+                    if expected_next_td <= effective_td:
+                        sig["tracking_delayed"] = True
+                        sig["tracking_delay_reason"] = f"{expected_next_td}~{effective_td} 일봉 누락으로 추적 보류"
+                        data_quality_warnings.append({
+                            "ticker": sym,
+                            "date": effective_td,
+                            "stage": f"{stage_prefix}_OPEN",
+                            "reason": f"MISSING_LATEST_BAR(last_updated={final_last}, expected={effective_td})",
+                        })
 
-            if o_px <= stop_px:
-                exit_px = round(o_px, 2)
-                leg_r = ((exit_px - entry_px) / r_unit) * rem_w
-                final_r = round(real_r + leg_r, 2)
-                sig["exit_date"] = bar_dt
-                sig["exit_price"] = exit_px
-                sig["final_r"] = final_r
-                sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
-                sig["note"] = f"시가 갭하락 손절/보호선 청산 (${exit_px:.2f})"
-                events.append({"date": bar_dt, "action": "EXIT_STOP", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
-                sig["last_updated_date"] = bar_dt
-                break
-
-            if l_px <= stop_px:
-                exit_px = round(stop_px, 2)
-                leg_r = ((exit_px - entry_px) / r_unit) * rem_w
-                final_r = round(real_r + leg_r, 2)
-                sig["exit_date"] = bar_dt
-                sig["exit_price"] = exit_px
-                sig["final_r"] = final_r
-                sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
-                sig["note"] = f"손절/보호선 도달 청산 (${exit_px:.2f}, 일봉 보수적 저가 우선)"
-                events.append({"date": bar_dt, "action": "EXIT_STOP", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
-                sig["last_updated_date"] = bar_dt
-                break
-
-            peak_px = max(float(sig.get("peak_price") or entry_px), h_px)
-            sig["peak_price"] = round(peak_px, 2)
-            sig["current_price"] = round(c_px, 2)
-            sig["max_r"] = round((peak_px - entry_px) / r_unit, 2)
-
-            _apply_intraday_targets(sig, bar_dt, h_px, entry_px, r_unit, events)
-            rem_w = float(sig.get("rem_weight", 1.0))
-            real_r = float(sig.get("realized_r_sum", 0.0))
-            sig["current_r"] = round(real_r + (((c_px - entry_px) / r_unit) * rem_w), 2)
-
-            if sig.get("hit_2r"):
-                sub_df = df_upto.loc[:bar_idx]
-                if len(sub_df) >= 20:
-                    sma20 = float(sub_df["Close"].tail(20).mean())
-                    if c_px < sma20:
-                        exit_px = round(c_px, 2)
-                        leg_r = ((exit_px - entry_px) / r_unit) * rem_w
-                        final_r = round(real_r + leg_r, 2)
-                        sig["exit_date"] = bar_dt
-                        sig["exit_price"] = exit_px
-                        sig["final_r"] = final_r
-                        sig["status"] = "CLOSED_WIN" if final_r > 0 else "CLOSED_LOSS"
-                        sig["note"] = f"+2R 달성 후 20일선(${sma20:.2f}) 이탈 최종 익절"
-                        events.append({"date": bar_dt, "action": "EXIT_20SMA", "price": exit_px, "note": f"{sig['note']} → 최종 {final_r:+.2f}R"})
-                        sig["last_updated_date"] = bar_dt
-                        break
-
-            sig["last_updated_date"] = bar_dt
-
-        # Post-loop completeness check: even after partial recovery, verify OPEN/PENDING_ENTRY reached effective_td
-        if sig.get("status") in ("PENDING_ENTRY", "OPEN") and not sig.get("tracking_delayed"):
-            final_last = sig.get("last_updated_date", sig_dt)
-            if final_last and final_last < effective_td:
-                expected_next_td = next_us_trading_day(final_last)
-                if expected_next_td <= effective_td:
-                    sig["tracking_delayed"] = True
-                    sig["tracking_delay_reason"] = f"{expected_next_td}~{effective_td} 일봉 누락으로 추적 보류"
-                    data_quality_warnings.append({
-                        "ticker": sym,
-                        "date": effective_td,
-                        "stage": "TRACK_OPEN",
-                        "reason": f"MISSING_LATEST_BAR(last_updated={final_last}, expected={effective_td})",
-                    })
-
-    trade_date_complete = True if now_utc is None else is_bar_complete_us(trade_date, now_utc)
-    regime_unconfirmed = (reg_status is not None and reg_status != "OK")
-    new_signals_blocked = (not allow_new_signals) or (reg_name == "RISK_OFF") or (not trade_date_complete) or regime_unconfirmed
-    block_reason = ""
-    if reg_name == "RISK_OFF":
-        block_reason = "시장 상태 RISK_OFF (정책 A 전면 차단)"
-    elif regime_unconfirmed:
-        block_reason = f"시장 상태 미확정({reg_status}) — 200일선 데이터 충분성 미달로 신규 포착 중단"
-    elif not allow_new_signals:
-        block_reason = "시장 기준 데이터(SPY/QQQ) 부재 또는 최신성·충분성 미달"
-    elif not trade_date_complete:
-        block_reason = f"기준 거래일({trade_date}) 미국 정규장 미완성 일봉"
-
-    # Policy A: Block ALL new signals during RISK_OFF or when market/bar data is unreliable
-    if not new_signals_blocked:
-        existing_ids = {s.get("signal_id") for s in signals}
-        active_tickers = {s.get("ticker") for s in signals if s.get("status") in ("PENDING_ENTRY", "OPEN")}
+    def _collect_qualifying_signals(target_list: List[Dict], id_prefix: str, track_mode: str, note_text: str) -> None:
+        existing_ids = {s.get("signal_id") for s in target_list}
+        active_tickers = {s.get("ticker") for s in target_list if s.get("status") in ("PENDING_ENTRY", "OPEN")}
         for st in analyzed_stocks:
             sym = st.get("ticker")
             if not sym or sym in active_tickers:
                 continue
-            sig_id = f"SIG-{trade_date.replace('-', '')}-{sym}"
+            sig_id = f"{id_prefix}-{trade_date.replace('-', '')}-{sym}"
             if sig_id in existing_ids:
                 continue
 
@@ -755,8 +740,9 @@ def update_signal_tracker(
             pat_st = st.get("pattern_status")
             rs_val = st.get("system_rs_rank")
             sel_reason = f"{pat_st} + TT PASS + RS {rs_val} + {st.get('entry_status')} (거래량 {vol_r}x)"
-            signals.insert(0, {
+            target_list.insert(0, {
                 "signal_id": sig_id,
+                "track_mode": track_mode,
                 "signal_date": trade_date,
                 "ticker": sym,
                 "name": st.get("name", sym),
@@ -773,13 +759,58 @@ def update_signal_tracker(
                 "vol_ratio": vol_r,
                 "status": "PENDING_ENTRY",
                 "last_updated_date": trade_date,
-                "events": [{"date": trade_date, "action": "SIGNAL", "price": piv_v, "note": f"VCP + 피벗(${piv_v}) 돌파 확인 (거래량 {vol_r}x)"}],
-                "note": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
+                "events": [{"date": trade_date, "action": "SIGNAL", "price": piv_v, "note": f"VCP + 피벗(${piv_v}) 돌파 확인 (거래량 {vol_r}x, {reg_name})"}],
+                "note": note_text,
             })
             existing_ids.add(sig_id)
             active_tickers.add(sym)
 
+    shadow_signals: List[Dict] = tracker.get("shadow_signals", [])
+    _process_signal_list(signals, block_risk_off_entry=True, stage_prefix="TRACK")
+    _process_signal_list(shadow_signals, block_risk_off_entry=False, stage_prefix="SHADOW")
+
+    trade_date_complete = True if now_utc is None else is_bar_complete_us(trade_date, now_utc)
+    regime_unconfirmed = (reg_status is not None and reg_status != "OK")
+    new_signals_blocked = (not allow_new_signals) or (reg_name == "RISK_OFF") or (not trade_date_complete) or regime_unconfirmed
+    block_reason = ""
+    if reg_name == "RISK_OFF":
+        block_reason = "시장 상태 RISK_OFF (정책 A 전면 차단 — Shadow 관찰 추적만 기록)"
+    elif regime_unconfirmed:
+        block_reason = f"시장 상태 미확정({reg_status}) — 200일선 데이터 충분성 미달로 신규 포착 중단"
+    elif not allow_new_signals:
+        block_reason = "시장 기준 데이터(SPY/QQQ) 부재 또는 최신성·충분성 미달"
+    elif not trade_date_complete:
+        block_reason = f"기준 거래일({trade_date}) 미국 정규장 미완성 일봉"
+
+    # Policy A: Block ALL live Forward entries during RISK_OFF or unreliable data
+    if not new_signals_blocked:
+        _collect_qualifying_signals(
+            signals,
+            id_prefix="SIG",
+            track_mode="LIVE_FORWARD",
+            note_text="VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
+        )
+    elif allow_new_signals and trade_date_complete and not regime_unconfirmed and reg_name == "RISK_OFF":
+        # Shadow Tracking: record RISK_OFF qualifying leaders separately without touching live Forward account
+        _collect_qualifying_signals(
+            shadow_signals,
+            id_prefix="SHADOW",
+            track_mode="SHADOW_RISK_OFF",
+            note_text="하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+        )
+
     summary = _summarize_closed(signals)
+    shadow_summary = _summarize_closed(shadow_signals)
+    shadow_summary["total"] = len(shadow_signals)
+    shadow_summary["open_count"] = sum(1 for s in shadow_signals if s.get("status") in ("PENDING_ENTRY", "OPEN"))
+    shadow_summary["skipped_count"] = sum(1 for s in shadow_signals if str(s.get("status", "")).startswith("SKIPPED"))
+
+    all_combined = signals + shadow_signals
+    all_strategy_summary = _summarize_closed(all_combined)
+    all_strategy_summary["total"] = len(all_combined)
+    all_strategy_summary["open_count"] = sum(1 for s in all_combined if s.get("status") in ("PENDING_ENTRY", "OPEN"))
+    all_strategy_summary["skipped_count"] = sum(1 for s in all_combined if str(s.get("status", "")).startswith("SKIPPED"))
+
     by_regime = {}
     for rk in ("RISK_ON", "CAUTION", "DEFENSIVE", "RISK_OFF"):
         sub = [s for s in signals if s.get("regime") == rk]
@@ -803,10 +834,15 @@ def update_signal_tracker(
         "total_signals": len(signals),
         "open_count": sum(1 for s in signals if s.get("status") in ("PENDING_ENTRY", "OPEN")),
         "skipped_count": sum(1 for s in signals if str(s.get("status", "")).startswith("SKIPPED")),
+        "shadow_count": len(shadow_signals),
+        "shadow_open_count": shadow_summary["open_count"],
         "summary": summary,
+        "shadow_summary": shadow_summary,
+        "all_strategy_summary": all_strategy_summary,
         "by_regime": by_regime,
         "data_quality_warnings": data_quality_warnings[:50],
         "signals": signals,
+        "shadow_signals": shadow_signals,
     }
     _atomic_write_json(tracker_path, payload)
     return payload

@@ -1047,5 +1047,101 @@ class TestSignalTracker(unittest.TestCase):
         self.assertEqual(float(ohlcv_map["SAFE"].loc[pd.to_datetime("2026-12-03"), "Volume"]), 1500.0)
 
 
+    def test_step4_risk_off_captures_shadow_and_tracks_entry_and_exit_without_live_entry(self):
+        """RISK_OFF blocks live signals (Policy A) while capturing & tracking shadow_signals with entry_date & regime."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = os.path.join(tmp, "signal_tracker.json")
+            ohlcv = {
+                "SHDW": pd.DataFrame(
+                    {
+                        "Open": [100.0, 102.0, 103.0],
+                        "High": [103.0, 105.0, 118.0],
+                        "Low": [99.0, 101.0, 102.5],
+                        "Close": [102.0, 104.0, 117.0],
+                        "Volume": [120000.0, 200000.0, 250000.0],
+                    },
+                    index=pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-03"]),
+                )
+            }
+            analyzed = [{
+                "ticker": "SHDW",
+                "name": "Shadow Corp",
+                "universe_status": "ACTIONABLE",
+                "tt_status": "PASS",
+                "system_rs_rank": 94,
+                "pattern_status": "VCP_VALIDATED",
+                "entry_status": "EOD CONFIRMED",
+                "pivot": 100.0,
+                "vol_ratio": 1.8,
+                "analysis_trade_date": "2026-12-02",
+            }]
+            reg_off = {"regime": "RISK_OFF", "status": "OK", "trade_date": "2026-12-02", "history": {"2026-12-02": "RISK_OFF"}}
+            p1 = update_signal_tracker(tp, analyzed, ohlcv, reg_off, "2026-12-02", allow_new_signals=True)
+            self.assertTrue(p1["new_signals_blocked"])
+            self.assertEqual(len(p1["signals"]), 0)
+            self.assertEqual(len(p1["shadow_signals"]), 1)
+            self.assertEqual(p1["shadow_signals"][0]["status"], "PENDING_ENTRY")
+            self.assertEqual(p1["shadow_signals"][0]["signal_date"], "2026-12-02")
+            self.assertEqual(p1["shadow_signals"][0]["regime"], "RISK_OFF")
+
+            reg_off2 = {"regime": "RISK_OFF", "status": "OK", "trade_date": "2026-12-03", "history": {"2026-12-02": "RISK_OFF", "2026-12-03": "RISK_OFF"}}
+            p2 = update_signal_tracker(tp, [], ohlcv, reg_off2, "2026-12-03", allow_new_signals=True)
+            self.assertEqual(len(p2["signals"]), 0)
+            sh = p2["shadow_signals"][0]
+            self.assertEqual(sh["status"], "OPEN")
+            self.assertEqual(sh["entry_date"], "2026-12-03")
+            self.assertEqual(sh["entry_regime"], "RISK_OFF")
+            self.assertEqual(sh["entry_price"], 103.0)
+            self.assertTrue(sh["hit_2r"])
+
+    def test_step4_unlimited_all_strategy_summary_tracks_live_and_shadow(self):
+        """all_strategy_summary aggregates all live + shadow signals without any 4-slot cap."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = os.path.join(tmp, "signal_tracker.json")
+            seed = {
+                "updated_at": "2026-12-02",
+                "signals": [
+                    {"signal_id": f"SIG-20261201-T{i}", "ticker": f"T{i}", "signal_date": "2026-12-01", "regime": "RISK_ON", "status": "CLOSED_WIN", "final_r": 2.0, "last_updated_date": "2026-12-02"}
+                    for i in range(6)
+                ],
+                "shadow_signals": [
+                    {"signal_id": "SHADOW-20261201-S1", "ticker": "S1", "signal_date": "2026-12-01", "regime": "RISK_OFF", "track_mode": "SHADOW_RISK_OFF", "status": "CLOSED_LOSS", "final_r": -1.0, "last_updated_date": "2026-12-02"},
+                ],
+            }
+            with open(tp, "w", encoding="utf-8") as f:
+                json.dump(seed, f)
+
+            p = update_signal_tracker(tp, [], {}, {"regime": "RISK_ON", "status": "OK"}, "2026-12-02", allow_new_signals=True)
+            self.assertEqual(p["summary"]["closed_count"], 6)
+            self.assertEqual(p["shadow_summary"]["closed_count"], 1)
+            self.assertEqual(p["all_strategy_summary"]["closed_count"], 7)
+            self.assertEqual(p["all_strategy_summary"]["total"], 7)
+
+    def test_step4_recover_missing_held_ohlcv_includes_shadow_signals(self):
+        """recover_missing_held_ohlcv also recovers missing bars for OPEN shadow_signals."""
+        from run_pipeline import recover_missing_held_ohlcv
+        ohlcv_map = {
+            "SHD1": pd.DataFrame(
+                {"Open": [100.0], "High": [102.0], "Low": [99.0], "Close": [101.0], "Volume": [2000.0]},
+                index=pd.to_datetime(["2026-12-02"]),
+            )
+        }
+        tracker_data = {
+            "signals": [],
+            "shadow_signals": [{"ticker": "SHD1", "status": "OPEN", "last_updated_date": "2026-12-02"}],
+        }
+
+        def fetch_fn(syms, st):
+            return {
+                "SHD1": pd.DataFrame(
+                    {"Open": [101.5], "High": [104.0], "Low": [101.0], "Close": [103.5], "Volume": [2500.0]},
+                    index=pd.to_datetime(["2026-12-03"]),
+                )
+            }
+
+        rec = recover_missing_held_ohlcv(tracker_data, ohlcv_map, "2026-12-03", fetch_delta_fn=fetch_fn)
+        self.assertEqual(rec, ["SHD1"])
+        self.assertIn("2026-12-03", [d.strftime("%Y-%m-%d") for d in ohlcv_map["SHD1"].index])
+
 if __name__ == "__main__":
     unittest.main()

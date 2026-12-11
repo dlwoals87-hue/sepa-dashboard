@@ -322,7 +322,7 @@ def recover_missing_held_ohlcv(
     if not isinstance(tracker_data, dict):
         return []
     need_recovery: Dict[str, str] = {}
-    for sig in tracker_data.get("signals", []):
+    for sig in (list(tracker_data.get("signals", [])) + list(tracker_data.get("shadow_signals", []))):
         if sig.get("status") not in ("PENDING_ENTRY", "OPEN"):
             continue
         sym = sig.get("ticker")
