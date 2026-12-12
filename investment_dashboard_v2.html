@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v83</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 23:12</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v84</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 23:30</span>
         </div>
       </div>
 
@@ -3057,12 +3057,29 @@ python -m unittest discover -s tests -v</pre>
         };
       }) : (s.contractions || []);
 
-      // ATR-adaptive causal ZigZag + lower-low merge + base-high anchor for true Minervini VCP contractions
-      const extractSwingContractions = (candles) => {
+      const v50PreSlice = rawDailyCandles.slice(-50);
+      const avgV50Pre = rawDailyCandles.length >= 50 ? v50PreSlice.reduce((a, b) => a + (b.volume || 0), 0) / 50 : 0;
+
+      // Minervini VCP (7-slide spec): post-gap base reset + ATR ZigZag + lower-low merge + mid-rally noise filter + volume dry-up check
+      const extractSwingContractions = (candles, avgV50Ref) => {
         if (!Array.isArray(candles) || candles.length < 30) {
           return { waves: [], status: "INSUFFICIENT", label: "데이터 부족", reason: "30일 미만" };
         }
-        const win = candles.slice(-120);
+        let win = candles.slice(-120);
+        const meanV = avgV50Ref > 0 ? avgV50Ref : (win.reduce((a, b) => a + (b.volume || 0), 0) / win.length);
+        // Post-gap base reset: if a >=12% gap-up or >=18% surge on >=2x volume leaves >=25 bars after it, start base after the gap
+        for (let i = win.length - 25; i >= 1; i--) {
+          const prevC = win[i - 1].close || 0;
+          if (prevC <= 0) continue;
+          const gapPct = ((win[i].open - prevC) / prevC) * 100;
+          const dayPct = ((win[i].close - prevC) / prevC) * 100;
+          const volOk = meanV <= 0 || (win[i].volume || 0) >= meanV * 2.0;
+          if ((gapPct >= 12.0 || (dayPct >= 18.0 && volOk)) && (win.length - i) >= 25) {
+            win = win.slice(i);
+            break;
+          }
+        }
+
         let trSum = 0, trCnt = 0;
         const startTr = Math.max(1, win.length - 14);
         for (let i = startTr; i < win.length; i++) {
@@ -3132,7 +3149,6 @@ python -m unittest discover -s tests -v</pre>
           }
         }
 
-        // Lower-low merge: if a pullback makes a lower low without breaking >=3% above previous contraction's high, merge into one T
         const merged = [];
         for (const cur of rawPairs) {
           merged.push({ ...cur });
@@ -3140,10 +3156,7 @@ python -m unittest discover -s tests -v</pre>
             const b = merged[merged.length - 1];
             const a = merged[merged.length - 2];
             if (b.low <= a.low * 1.005 && b.high <= a.high * 1.03) {
-              a.low = b.low;
-              a.loDate = b.loDate;
-              a.loIdx = b.loIdx;
-              a.forming = b.forming;
+              a.low = b.low; a.loDate = b.loDate; a.loIdx = b.loIdx; a.forming = b.forming;
               a.depth_pct = a.high > 0 ? +(((a.high - a.low) / a.high) * 100).toFixed(1) : 0;
               merged.pop();
             } else {
@@ -3156,7 +3169,6 @@ python -m unittest discover -s tests -v</pre>
           return { waves: [], status: "VCP_FAIL", label: "스윙 수축 없음", reason: "뚜렷한 조정 파동 미탐지" };
         }
 
-        // Anchor at deepest contraction of the current base (reset if a later breakout >= +25% forms a new base)
         let baseStart = 0, maxDd = -1;
         for (let i = 0; i < merged.length; i++) {
           if (merged[i].depth_pct > maxDd) { maxDd = merged[i].depth_pct; baseStart = i; }
@@ -3173,9 +3185,6 @@ python -m unittest discover -s tests -v</pre>
         }
 
         let waves = merged.slice(baseStart);
-
-        // Absorb minor mid-rally pause wiggles (e.g. CCK/LYV/VAC): if wave[i] (i>=1) is a smaller pause
-        // during recovery to a higher peak wave[i+1].high > wave[i].high * 1.015 with deeper contraction, absorb it
         let rallyChanged = true;
         while (rallyChanged && waves.length >= 3) {
           rallyChanged = false;
@@ -3188,34 +3197,56 @@ python -m unittest discover -s tests -v</pre>
             }
           }
         }
+
         if (waves.length > 4) waves = [waves[0], ...waves.slice(-3)];
-        waves = waves.map((w, idx) => ({ ...w, stage: `스윙 T${idx + 1}` }));
+        waves = waves.map((w, idx) => {
+          const seg = win.slice(w.hiIdx, w.loIdx + 1);
+          const av = seg.length ? seg.reduce((a, b) => a + (b.volume || 0), 0) / seg.length : 0;
+          const minV = seg.length ? Math.min(...seg.map(b => b.volume || 0)) : 0;
+          const volRatio = meanV > 0 ? +(av / meanV).toFixed(2) : null;
+          const minVolRatio = meanV > 0 ? +(minV / meanV).toFixed(2) : null;
+          return { ...w, stage: `스윙 T${idx + 1}`, volRatio, minVolRatio };
+        });
 
         const t1 = waves[0].depth_pct;
-        const tLast = waves[waves.length - 1].depth_pct;
+        const lastW = waves[waves.length - 1];
+        const tLast = lastW.depth_pct;
         let monotonic = true;
         for (let i = 1; i < waves.length; i++) {
           if (waves[i].depth_pct > waves[i - 1].depth_pct * 1.08) { monotonic = false; break; }
         }
-        let status = "VCP_FAIL", label = "스윙 VCP 수축 미충족", reason = "";
+        const shrinkRatio = waves.length >= 2 && waves[waves.length - 2].depth_pct > 0
+          ? Math.round((tLast / waves[waves.length - 2].depth_pct) * 100)
+          : null;
+        const volDry = lastW.volRatio !== null ? lastW.volRatio < 1.0 : true;
+        const extremeDry = lastW.minVolRatio !== null && lastW.minVolRatio <= 0.60;
+
+        let status = "VCP_FAIL", label = "VCP 수축 미충족", reason = "";
         if (waves.length < 2) {
           reason = "수축 파동 2회 미만";
         } else if (t1 < 8.0 && tLast <= 6.0 && monotonic) {
           status = "FLAT_BASE"; label = "플랫 베이스 (저변동 횡보)";
-          reason = `최대 -${t1}% → 마지막 -${tLast}%`;
+          reason = `최대 -${t1}% → 마지막 -${tLast}%` + (lastW.volRatio !== null ? ` · 거래량 ${lastW.volRatio}배` : "");
         } else if (monotonic && tLast < t1 && tLast <= 12.0 && t1 >= 8.0) {
-          status = "VCP_TRUE"; label = "스윙 VCP 수축 충족";
-          reason = waves.map(w => `${w.stage}(-${w.depth_pct}%)`).join(" → ");
+          const tightTxt = tLast <= 5.0 ? "최종 5%↓ 최우선" : "최종 12%↓";
+          const ratioTxt = shrinkRatio !== null ? `축소비율 ${shrinkRatio}%` : "";
+          const volTxt = lastW.volRatio !== null ? `거래량 ${lastW.volRatio}배${extremeDry ? "(극건조)" : ""}` : "";
+          if (volDry) {
+            status = "VCP_TRUE"; label = "VCP 충족 (가격·거래량 수축)";
+          } else {
+            status = "VCP_PRICE_ONLY"; label = "가격만 수축 (거래량 감소 미확인)";
+          }
+          reason = [tightTxt, ratioTxt, volTxt].filter(Boolean).join(" · ");
         } else {
           const parts = [];
           if (!monotonic || tLast >= t1) parts.push("뒤로 갈수록 수축 폭 확대");
           if (tLast > 12.0) parts.push(`마지막 수축(-${tLast}%) 12% 초과`);
           reason = parts.join(" · ") || "수축 기준 미달";
         }
-        return { waves, status, label, reason };
+        return { waves, status, label, reason, shrinkRatio };
       };
       const swingBaseCandles = isTodayBo ? rawDailyCandles.slice(0, -1) : rawDailyCandles;
-      const swingResult = extractSwingContractions(swingBaseCandles);
+      const swingResult = extractSwingContractions(swingBaseCandles, avgV50Pre);
       const swingContractions = swingResult.waves;
       const showSwingMarks = document.getElementById("chk-swing-t-markers")?.checked !== false;
 
@@ -3291,11 +3322,13 @@ python -m unittest discover -s tests -v</pre>
             ${(() => {
               const swBadgeCls = swingResult.status === "VCP_TRUE"
                 ? "bg-emerald-100 text-emerald-800"
+                : swingResult.status === "VCP_PRICE_ONLY"
+                ? "bg-amber-100 text-amber-800"
                 : swingResult.status === "FLAT_BASE"
                 ? "bg-sky-100 text-sky-800"
                 : "bg-rose-100 text-rose-800";
-              const swIcon = swingResult.status === "VCP_TRUE" ? "✅" : swingResult.status === "FLAT_BASE" ? "📏" : "⚠️";
-              const swBadge = `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${swBadgeCls}">${swIcon} ${swingResult.label}${swingResult.status === "VCP_FAIL" && swingResult.reason ? ` (${swingResult.reason})` : ""}</span>`;
+              const swIcon = swingResult.status === "VCP_TRUE" ? "✅" : swingResult.status === "VCP_PRICE_ONLY" ? "⚠️" : swingResult.status === "FLAT_BASE" ? "📏" : "❌";
+              const swBadge = `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${swBadgeCls}">${swIcon} ${swingResult.label}${swingResult.reason ? ` · ${swingResult.reason}` : ""}</span>`;
               return swingContractions.length
                 ? `<div class="mt-1 p-1.5 rounded-lg bg-violet-50/80 border border-violet-200 text-[10px] text-violet-950 tabular-nums"><strong>[비교 · 실제 스윙 파동]</strong>${swBadge}<div class="mt-0.5">${swingContractions.map(c => `${c.stage}[${fmtMD(c.hiDate)}~${fmtMD(c.loDate)}]: $${c.low}~$${c.high}(-${c.depth_pct}%)${c.forming ? "·진행중" : ""}`).join(" → ")}</div></div>`
                 : `<div class="mt-1 text-[10px] text-slate-500">[비교 · 실제 스윙 파동]${swBadge}</div>`;
@@ -6108,7 +6141,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v83 (2026-12-12 23:12) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v84 (2026-12-12 23:30) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
