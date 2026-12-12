@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v76</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v77</span>
         </div>
       </div>
 
@@ -3506,6 +3506,28 @@ python -m unittest discover -s tests -v</pre>
           if (pivBar && visSet.has(pivBar.time)) {
             vcpMarks.push({ time: pivBar.time, position: "aboveBar", color: "#2563eb", shape: "arrowDown", text: `피벗고점 $${pivBar.high.toFixed(1)}` });
           }
+          if (Array.isArray(calcC) && calcC.length) {
+            calcC.forEach((c, idx) => {
+              const rawDate = c.loDate || c.endDate;
+              if (!rawDate) return;
+              let markDate = visSet.has(rawDate) ? rawDate : null;
+              if (!markDate && activeCandles.length) {
+                const cand = activeCandles.filter(x => x.time <= rawDate).pop();
+                if (cand) markDate = cand.time;
+              }
+              if (markDate) {
+                const stageLbl = c.stage || `T${idx + 1}`;
+                const depthTxt = (c.depth_pct !== undefined && c.depth_pct !== null) ? `(-${c.depth_pct}%)` : "";
+                vcpMarks.push({
+                  time: markDate,
+                  position: "belowBar",
+                  color: "#64748b",
+                  shape: "circle",
+                  text: `${stageLbl}${depthTxt}`
+                });
+              }
+            });
+          }
           const heldPosMark = openPositions.find(p => p.ticker === s.ticker);
           if (heldPosMark && activeCandles.length) {
             const buyTime = (heldPosMark.buy_date && visSet.has(heldPosMark.buy_date)) ? heldPosMark.buy_date : activeCandles[activeCandles.length - 1].time;
@@ -5828,7 +5850,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v76 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v77 · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
