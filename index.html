@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v81</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:34</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v82</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:50</span>
         </div>
       </div>
 
@@ -3057,58 +3057,151 @@ python -m unittest discover -s tests -v</pre>
         };
       }) : (s.contractions || []);
 
-      // Causal swing wave extraction (High -> Low -> Bounce) tuned to human-eye VCP contractions
+      // ATR-adaptive causal ZigZag + lower-low merge + base-high anchor for true Minervini VCP contractions
       const extractSwingContractions = (candles) => {
-        if (!Array.isArray(candles) || candles.length < 30) return [];
-        const win = candles.slice(-110);
-        const waves = [];
-        let hi = win[0].high, hiIdx = 0;
-        let lo = win[0].low, loIdx = 0;
-        let inPullback = false;
+        if (!Array.isArray(candles) || candles.length < 30) {
+          return { waves: [], status: "INSUFFICIENT", label: "데이터 부족", reason: "30일 미만" };
+        }
+        const win = candles.slice(-120);
+        let trSum = 0, trCnt = 0;
+        const startTr = Math.max(1, win.length - 14);
+        for (let i = startTr; i < win.length; i++) {
+          const h = win[i].high, l = win[i].low, pc = win[i - 1].close;
+          const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+          trSum += tr; trCnt++;
+        }
+        const lastC = win[win.length - 1].close || 1;
+        const atrPct = trCnt > 0 ? ((trSum / trCnt) / lastC) * 100 : 3.0;
+        const minRevPct = Math.max(4.0, Math.min(8.5, atrPct * 1.55));
+        const confirmBars = 3;
+
+        const swings = [];
+        let dir = 0;
+        let cHiIdx = 0, cHi = win[0].high;
+        let cLoIdx = 0, cLo = win[0].low;
         for (let i = 1; i < win.length; i++) {
-          const bar = win[i];
-          const minDd = waves.length === 0 ? 4.0 : 2.0;
-          if (!inPullback) {
-            if (bar.high >= hi) {
-              hi = bar.high; hiIdx = i;
-              lo = bar.low; loIdx = i;
-            } else {
-              if (bar.low < lo) { lo = bar.low; loIdx = i; }
-              const dd = hi > 0 ? ((hi - lo) / hi) * 100 : 0;
-              if (dd >= minDd && loIdx > hiIdx) inPullback = true;
+          const h = win[i].high, l = win[i].low;
+          if (dir === 0) {
+            if (h > cHi) { cHi = h; cHiIdx = i; }
+            if (l < cLo) { cLo = l; cLoIdx = i; }
+            if (cHi > 0 && ((cHi - l) / cHi) * 100 >= minRevPct && (i - cHiIdx) >= confirmBars) {
+              swings.push({ type: "HIGH", idx: cHiIdx, date: win[cHiIdx].time, price: cHi });
+              dir = -1; cLo = l; cLoIdx = i;
+            } else if (cLo > 0 && ((h - cLo) / cLo) * 100 >= minRevPct && (i - cLoIdx) >= confirmBars) {
+              swings.push({ type: "LOW", idx: cLoIdx, date: win[cLoIdx].time, price: cLo });
+              dir = 1; cHi = h; cHiIdx = i;
+            }
+          } else if (dir === 1) {
+            if (h >= cHi) { cHi = h; cHiIdx = i; }
+            if (cHi > 0 && ((cHi - l) / cHi) * 100 >= minRevPct && (i - cHiIdx) >= confirmBars) {
+              swings.push({ type: "HIGH", idx: cHiIdx, date: win[cHiIdx].time, price: cHi });
+              dir = -1; cLo = l; cLoIdx = i;
             }
           } else {
-            if (bar.low < lo) { lo = bar.low; loIdx = i; }
-            const drop = hi - lo;
-            const bounced = drop > 0 && (i - hiIdx >= 4) && (bar.close >= lo + drop * 0.60 || bar.high >= hi * 0.965);
-            if (bounced && i > loIdx) {
-              const ddPct = +((drop / hi) * 100).toFixed(1);
-              waves.push({
-                high: +hi.toFixed(2), low: +lo.toFixed(2),
-                hiDate: win[hiIdx].time, loDate: win[loIdx].time,
-                depth_pct: ddPct
-              });
-              hi = bar.high; hiIdx = i;
-              lo = bar.low; loIdx = i;
-              inPullback = false;
+            if (l <= cLo) { cLo = l; cLoIdx = i; }
+            if (cLo > 0 && ((h - cLo) / cLo) * 100 >= minRevPct && (i - cLoIdx) >= confirmBars) {
+              swings.push({ type: "LOW", idx: cLoIdx, date: win[cLoIdx].time, price: cLo });
+              dir = 1; cHi = h; cHiIdx = i;
             }
           }
         }
-        if (inPullback && loIdx > hiIdx) {
-          const ddPct = hi > 0 ? +(((hi - lo) / hi) * 100).toFixed(1) : 0;
-          if (ddPct >= (waves.length === 0 ? 4.0 : 1.8)) {
-            waves.push({
-              high: +hi.toFixed(2), low: +lo.toFixed(2),
-              hiDate: win[hiIdx].time, loDate: win[loIdx].time,
-              depth_pct: ddPct, forming: true
+        if (dir === -1 && cLoIdx > cHiIdx && cHi > 0 && ((cHi - cLo) / cHi) * 100 >= 2.0) {
+          swings.push({ type: "HIGH", idx: cHiIdx, date: win[cHiIdx].time, price: cHi });
+          swings.push({ type: "LOW", idx: cLoIdx, date: win[cLoIdx].time, price: cLo, forming: true });
+        } else if (dir === 1 && cHiIdx < win.length - 1) {
+          let postLo = win[cHiIdx + 1].low, postLoIdx = cHiIdx + 1;
+          for (let i = cHiIdx + 1; i < win.length; i++) {
+            if (win[i].low < postLo) { postLo = win[i].low; postLoIdx = i; }
+          }
+          if (cHi > 0 && ((cHi - postLo) / cHi) * 100 >= 2.0) {
+            swings.push({ type: "HIGH", idx: cHiIdx, date: win[cHiIdx].time, price: cHi });
+            swings.push({ type: "LOW", idx: postLoIdx, date: win[postLoIdx].time, price: postLo, forming: true });
+          }
+        }
+
+        const rawPairs = [];
+        for (let k = 0; k < swings.length - 1; k++) {
+          if (swings[k].type === "HIGH" && swings[k + 1].type === "LOW") {
+            const sh = swings[k], sl = swings[k + 1];
+            const dd = sh.price > 0 ? +(((sh.price - sl.price) / sh.price) * 100).toFixed(1) : 0;
+            rawPairs.push({
+              high: +sh.price.toFixed(2), low: +sl.price.toFixed(2),
+              hiDate: sh.date, loDate: sl.date, hiIdx: sh.idx, loIdx: sl.idx,
+              depth_pct: dd, forming: !!sl.forming
             });
           }
         }
-        const trimmed = waves.slice(-4);
-        return trimmed.map((w, idx) => ({ ...w, stage: `스윙 T${idx + 1}` }));
+
+        // Lower-low merge: if a pullback makes a lower low without breaking >=3% above previous contraction's high, merge into one T
+        const merged = [];
+        for (const cur of rawPairs) {
+          merged.push({ ...cur });
+          while (merged.length >= 2) {
+            const b = merged[merged.length - 1];
+            const a = merged[merged.length - 2];
+            if (b.low <= a.low * 1.005 && b.high <= a.high * 1.03) {
+              a.low = b.low;
+              a.loDate = b.loDate;
+              a.loIdx = b.loIdx;
+              a.forming = b.forming;
+              a.depth_pct = a.high > 0 ? +(((a.high - a.low) / a.high) * 100).toFixed(1) : 0;
+              merged.pop();
+            } else {
+              break;
+            }
+          }
+        }
+
+        if (!merged.length) {
+          return { waves: [], status: "VCP_FAIL", label: "스윙 수축 없음", reason: "뚜렷한 조정 파동 미탐지" };
+        }
+
+        // Anchor at deepest contraction of the current base (reset if a later breakout >= +25% forms a new base)
+        let baseStart = 0, maxDd = -1;
+        for (let i = 0; i < merged.length; i++) {
+          if (merged[i].depth_pct > maxDd) { maxDd = merged[i].depth_pct; baseStart = i; }
+        }
+        for (let i = baseStart + 1; i < merged.length; i++) {
+          if (merged[i].high >= merged[baseStart].high * 1.25 && (merged.length - i) >= 2) {
+            let subMax = -1, subStart = i;
+            for (let j = i; j < merged.length; j++) {
+              if (merged[j].depth_pct > subMax) { subMax = merged[j].depth_pct; subStart = j; }
+            }
+            baseStart = subStart;
+            break;
+          }
+        }
+
+        let waves = merged.slice(baseStart);
+        if (waves.length > 4) waves = [waves[0], ...waves.slice(-3)];
+        waves = waves.map((w, idx) => ({ ...w, stage: `스윙 T${idx + 1}` }));
+
+        const t1 = waves[0].depth_pct;
+        const tLast = waves[waves.length - 1].depth_pct;
+        let monotonic = true;
+        for (let i = 1; i < waves.length; i++) {
+          if (waves[i].depth_pct > waves[i - 1].depth_pct * 1.08) { monotonic = false; break; }
+        }
+        let status = "VCP_FAIL", label = "스윙 VCP 수축 미충족", reason = "";
+        if (waves.length < 2) {
+          reason = "수축 파동 2회 미만";
+        } else if (t1 < 8.0 && tLast <= 6.0 && monotonic) {
+          status = "FLAT_BASE"; label = "플랫 베이스 (저변동 횡보)";
+          reason = `최대 -${t1}% → 마지막 -${tLast}%`;
+        } else if (monotonic && tLast < t1 && tLast <= 12.0 && t1 >= 8.0) {
+          status = "VCP_TRUE"; label = "스윙 VCP 수축 충족";
+          reason = waves.map(w => `${w.stage}(-${w.depth_pct}%)`).join(" → ");
+        } else {
+          const parts = [];
+          if (!monotonic || tLast >= t1) parts.push("뒤로 갈수록 수축 폭 확대");
+          if (tLast > 12.0) parts.push(`마지막 수축(-${tLast}%) 12% 초과`);
+          reason = parts.join(" · ") || "수축 기준 미달";
+        }
+        return { waves, status, label, reason };
       };
       const swingBaseCandles = isTodayBo ? rawDailyCandles.slice(0, -1) : rawDailyCandles;
-      const swingContractions = extractSwingContractions(swingBaseCandles);
+      const swingResult = extractSwingContractions(swingBaseCandles);
+      const swingContractions = swingResult.waves;
       const showSwingMarks = document.getElementById("chk-swing-t-markers")?.checked !== false;
 
       const v50Slice = rawDailyCandles.slice(-50);
@@ -3180,7 +3273,18 @@ python -m unittest discover -s tests -v</pre>
               <button type="button" onclick="openVcpDetailModal('contraction')" class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-semibold text-[10px] border border-slate-200 hover:border-indigo-200 transition">상세 이유 확인</button>
             </div>
             <div class="text-[10px] text-slate-700 font-medium mt-0.5 tabular-nums">${tSeqHtml}</div>
-            ${swingContractions.length ? `<div class="mt-1 p-1.5 rounded-lg bg-violet-50/80 border border-violet-200 text-[10px] text-violet-950 tabular-nums"><strong>[비교 · 실제 스윙 파동]</strong> ${swingContractions.map(c => `${c.stage}[${fmtMD(c.hiDate)}~${fmtMD(c.loDate)}]: $${c.low}~$${c.high}(-${c.depth_pct}%)${c.forming ? "·진행중" : ""}`).join(" → ")}</div>` : `<div class="mt-1 text-[10px] text-slate-400">[비교 · 실제 스윙 파동] 최근 95일 내 뚜렷한 스윙 수축 파동 없음</div>`}
+            ${(() => {
+              const swBadgeCls = swingResult.status === "VCP_TRUE"
+                ? "bg-emerald-100 text-emerald-800"
+                : swingResult.status === "FLAT_BASE"
+                ? "bg-sky-100 text-sky-800"
+                : "bg-rose-100 text-rose-800";
+              const swIcon = swingResult.status === "VCP_TRUE" ? "✅" : swingResult.status === "FLAT_BASE" ? "📏" : "⚠️";
+              const swBadge = `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${swBadgeCls}">${swIcon} ${swingResult.label}${swingResult.status === "VCP_FAIL" && swingResult.reason ? ` (${swingResult.reason})` : ""}</span>`;
+              return swingContractions.length
+                ? `<div class="mt-1 p-1.5 rounded-lg bg-violet-50/80 border border-violet-200 text-[10px] text-violet-950 tabular-nums"><strong>[비교 · 실제 스윙 파동]</strong>${swBadge}<div class="mt-0.5">${swingContractions.map(c => `${c.stage}[${fmtMD(c.hiDate)}~${fmtMD(c.loDate)}]: $${c.low}~$${c.high}(-${c.depth_pct}%)${c.forming ? "·진행중" : ""}`).join(" → ")}</div></div>`
+                : `<div class="mt-1 text-[10px] text-slate-500">[비교 · 실제 스윙 파동]${swBadge}</div>`;
+            })()}
             <div class="text-[10px] text-slate-600 mt-1">* <strong>왜 폭이 갈수록 줄어야 하나?</strong> 조정이 반복될수록 급히 팔고 나가는 약한 손(단타 물량)이 털려나가면서 주가 흔들림이 자연스럽게 작아지기 때문입니다.</div>
             ${!c2Pass ? `<div class="mt-1.5 p-1.5 rounded-lg ${condTightOk ? "bg-amber-50/80 text-amber-950 border border-amber-200" : "bg-slate-50 text-slate-600 border border-slate-200"} text-[10px] leading-relaxed">${condTightOk ? `<strong>[미너비니 실전 판단]</strong> 20일씩 자른 구간에서는 완벽한 계단식이 아니지만, 전체적으로 10%대 얕은 횡보 박스권(플랫 베이스)을 유지했습니다. <strong>상승추세(10/10)·RS(80↑)·거래량(1.4배↑)이 맞물리면 조건부 통과로 보고 진입을 검토</strong>할 수 있습니다.` : `<strong>[실전 판단]</strong> 60일 구간 내 하락 폭이 뒤로 가면서 충분히 줄지 않아 아직 흔들림이 남아 있습니다. 1~2주 더 좁게 다져지는지 기다리세요.`}</div>` : ""}
           </div>
@@ -5989,7 +6093,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v81 (2026-12-12 22:34) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v82 (2026-12-12 22:50) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
