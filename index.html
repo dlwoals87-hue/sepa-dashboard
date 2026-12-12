@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v80</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:26</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v81</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:34</span>
         </div>
       </div>
 
@@ -3612,7 +3612,7 @@ python -m unittest discover -s tests -v</pre>
             const buyTime = (heldPosMark.buy_date && visSet.has(heldPosMark.buy_date)) ? heldPosMark.buy_date : activeCandles[activeCandles.length - 1].time;
             vcpMarks.push({ time: buyTime, position: "belowBar", color: "#047857", shape: "arrowUp", text: `★ 내 매수 $${heldPosMark.avg_entry.toFixed(2)} (${heldPosMark.shares}주)` });
           }
-          if (showSwingMarks && !chkSpy.checked && Array.isArray(swingContractions) && swingContractions.length) {
+          if (showSwingMarks && !state.setupSpyOverlay && Array.isArray(swingContractions) && swingContractions.length) {
             const snapDate = (rawDt) => {
               if (!rawDt) return null;
               if (visSet.has(rawDt)) return rawDt;
@@ -5989,7 +5989,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v80 (2026-12-12 22:26) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v81 (2026-12-12 22:34) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
