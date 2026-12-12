@@ -235,7 +235,7 @@ def main():
             import subprocess
             print("GitHub에서 최신 데이터와 대시보드 파일을 1초 만에 동기화하는 중...")
             r_pull = subprocess.run(
-                ["git", "pull", "--rebase", "--autostash", "origin", "main"],
+                ["git", "pull", "--no-rebase", "--autostash", "origin", "main"],
                 capture_output=True, text=True, timeout=15
             )
             if r_pull.returncode == 0:
