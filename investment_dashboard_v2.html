@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v82</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:50</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v83</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 23:12</span>
         </div>
       </div>
 
@@ -3173,6 +3173,21 @@ python -m unittest discover -s tests -v</pre>
         }
 
         let waves = merged.slice(baseStart);
+
+        // Absorb minor mid-rally pause wiggles (e.g. CCK/LYV/VAC): if wave[i] (i>=1) is a smaller pause
+        // during recovery to a higher peak wave[i+1].high > wave[i].high * 1.015 with deeper contraction, absorb it
+        let rallyChanged = true;
+        while (rallyChanged && waves.length >= 3) {
+          rallyChanged = false;
+          for (let i = 1; i < waves.length - 1; i++) {
+            const prevW = waves[i - 1], curW = waves[i], nxtW = waves[i + 1];
+            if (curW.low > prevW.low && nxtW.high > curW.high * 1.015 && nxtW.depth_pct > curW.depth_pct) {
+              waves.splice(i, 1);
+              rallyChanged = true;
+              break;
+            }
+          }
+        }
         if (waves.length > 4) waves = [waves[0], ...waves.slice(-3)];
         waves = waves.map((w, idx) => ({ ...w, stage: `스윙 T${idx + 1}` }));
 
@@ -6093,7 +6108,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v82 (2026-12-12 22:50) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v83 (2026-12-12 23:12) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
