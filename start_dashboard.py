@@ -229,24 +229,28 @@ def main():
             webbrowser.open(url)
         return
     print("=== SEPA V2.0 원클릭 대시보드 런처 ===")
-    json_path = "sepa_dashboard_data.json"
-    needs_sector_upgrade = False
-    if os.path.exists(json_path):
+    force_local_pipeline = ("--local-pipeline" in sys.argv) or ("--force-pipeline" in sys.argv)
+    if not force_local_pipeline and os.path.exists(".git"):
         try:
-            with open(json_path, encoding="utf-8") as jf:
-                jdata = json.load(jf)
-            stks = jdata.get("stocks", [])
-            tt_pass_stks = [x for x in stks if x.get("tt_status") == "PASS"]
-            top10_rs = sorted(tt_pass_stks, key=lambda z: z.get("system_rs_rank", 0), reverse=True)[:20]
-            no_fund = top10_rs and all((x.get("fundamentals") or {}).get("sepa_fund_badge") in (None, "미수집") for x in top10_rs)
-            if stks and (sum(1 for x in stks if x.get("sector") in (None, "", "Unknown")) > len(stks) * 0.5 or "universe_stats" not in jdata or "in_ndx100" not in stks[0] or no_fund):
-                needs_sector_upgrade = True
-        except Exception:
-            pass
-    if no_browser and os.path.exists(json_path):
-        print("백그라운드 모드: 기존 JSON 데이터로 서버를 즉시 시작합니다.")
-    elif os.path.exists(json_path) and (time.time() - os.path.getmtime(json_path)) < 43200 and not needs_sector_upgrade:
-        print("오늘자 최신 데이터가 이미 준비되어 있어 0.5초 만에 대시보드를 엽니다.")
+            import subprocess
+            print("GitHub에서 최신 데이터와 대시보드 파일을 1초 만에 동기화하는 중...")
+            r_pull = subprocess.run(
+                ["git", "pull", "--rebase", "--autostash", "origin", "main"],
+                capture_output=True, text=True, timeout=15
+            )
+            if r_pull.returncode == 0:
+                print("GitHub 최신 동기화 완료!")
+            else:
+                print(f"[안내] GitHub 동기화 건너뜀(기존 로컬 데이터 사용): {r_pull.stderr.strip()[:120]}")
+        except Exception as _pull_err:
+            print(f"[안내] GitHub 동기화 건너뜀(기존 로컬 데이터 사용): {_pull_err}")
+
+    json_path = "sepa_dashboard_data.json"
+    if force_local_pipeline:
+        print("수동 파이프라인 모드(--local-pipeline): 전체 종목 재수집을 실행합니다.")
+        run_sepa_pipeline()
+    elif os.path.exists(json_path):
+        print("최신 데이터 준비 완료 — 재수집 없이 즉시 대시보드를 엽니다.")
     elif no_browser:
         threading.Thread(target=run_sepa_pipeline, daemon=True).start()
     else:
