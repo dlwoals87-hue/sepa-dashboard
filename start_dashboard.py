@@ -234,8 +234,12 @@ def main():
         try:
             import subprocess
             print("GitHub에서 최신 데이터와 대시보드 파일을 1초 만에 동기화하는 중...")
+            subprocess.run(["git", "fetch", "origin", "main"], capture_output=True, text=True, timeout=15)
+            # Clear local generated data/ artifacts so origin/main sync never collides (never touches .env)
+            subprocess.run(["git", "clean", "-fd", "data/"], capture_output=True, text=True, timeout=10)
+            subprocess.run(["git", "checkout", "--", "data/", "sepa_dashboard_data.json", "sepa_candidates.csv", "sepa_report_v2.xlsx"], capture_output=True, text=True, timeout=10)
             r_pull = subprocess.run(
-                ["git", "pull", "--no-rebase", "--autostash", "origin", "main"],
+                ["git", "merge", "--no-edit", "origin/main"],
                 capture_output=True, text=True, timeout=15
             )
             if r_pull.returncode == 0:
