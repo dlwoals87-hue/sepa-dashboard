@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v78</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 21:58</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v79</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:15</span>
         </div>
       </div>
 
@@ -531,6 +531,9 @@
             </label>
             <label class="inline-flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer">
               <input id="chk-spy-overlay" type="checkbox" /> SPY 상대비교(%)
+            </label>
+            <label class="inline-flex items-center gap-1 bg-violet-50 px-2.5 py-1 rounded-lg border border-violet-200 text-violet-900 cursor-pointer" title="20일 3등분(회색)과 실제 스윙 파동(보라색) T1/T2/T3를 차트 위에서 함께 비교합니다">
+              <input id="chk-swing-t-markers" type="checkbox" checked /> 스윙 T1·T2 비교
             </label>
             <div class="relative w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 min-w-0">
               <div class="relative w-full sm:w-52">
@@ -3054,6 +3057,59 @@ python -m unittest discover -s tests -v</pre>
         };
       }) : (s.contractions || []);
 
+      // Causal swing wave extraction (High -> Low -> Bounce) for visual comparison vs 20D 3-slice
+      const extractSwingContractions = (candles) => {
+        if (!Array.isArray(candles) || candles.length < 30) return [];
+        const win = candles.slice(-95);
+        const waves = [];
+        let hi = win[0].high, hiIdx = 0;
+        let lo = win[0].low, loIdx = 0;
+        let inPullback = false;
+        for (let i = 1; i < win.length; i++) {
+          const bar = win[i];
+          if (!inPullback) {
+            if (bar.high >= hi) {
+              hi = bar.high; hiIdx = i;
+              lo = bar.low; loIdx = i;
+            } else {
+              if (bar.low < lo) { lo = bar.low; loIdx = i; }
+              const dd = hi > 0 ? ((hi - lo) / hi) * 100 : 0;
+              if (dd >= 2.5 && loIdx > hiIdx) inPullback = true;
+            }
+          } else {
+            if (bar.low < lo) { lo = bar.low; loIdx = i; }
+            const drop = hi - lo;
+            const bounced = drop > 0 && (bar.close >= lo + drop * 0.45 || bar.high >= hi * 0.985);
+            if (bounced && i > loIdx) {
+              const ddPct = +((drop / hi) * 100).toFixed(1);
+              waves.push({
+                high: +hi.toFixed(2), low: +lo.toFixed(2),
+                hiDate: win[hiIdx].time, loDate: win[loIdx].time,
+                depth_pct: ddPct
+              });
+              hi = bar.high; hiIdx = i;
+              lo = bar.low; loIdx = i;
+              inPullback = false;
+            }
+          }
+        }
+        if (inPullback && loIdx > hiIdx) {
+          const ddPct = hi > 0 ? +(((hi - lo) / hi) * 100).toFixed(1) : 0;
+          if (ddPct >= 1.5) {
+            waves.push({
+              high: +hi.toFixed(2), low: +lo.toFixed(2),
+              hiDate: win[hiIdx].time, loDate: win[loIdx].time,
+              depth_pct: ddPct, forming: true
+            });
+          }
+        }
+        const trimmed = waves.slice(-4);
+        return trimmed.map((w, idx) => ({ ...w, stage: `스윙 T${idx + 1}` }));
+      };
+      const swingBaseCandles = isTodayBo ? rawDailyCandles.slice(0, -1) : rawDailyCandles;
+      const swingContractions = extractSwingContractions(swingBaseCandles);
+      const showSwingMarks = document.getElementById("chk-swing-t-markers")?.checked !== false;
+
       const v50Slice = rawDailyCandles.slice(-50);
       const avgV50 = rawDailyCandles.length >= 50 ? v50Slice.reduce((a, b) => a + (b.volume || 0), 0) / 50 : 0;
       const t3VolRatio = (calcC.length === 3 && avgV50 > 0) ? +(calcC[2].avg_vol / avgV50).toFixed(2) : null;
@@ -3123,6 +3179,7 @@ python -m unittest discover -s tests -v</pre>
               <button type="button" onclick="openVcpDetailModal('contraction')" class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-50 text-indigo-700 font-semibold text-[10px] border border-slate-200 hover:border-indigo-200 transition">상세 이유 확인</button>
             </div>
             <div class="text-[10px] text-slate-700 font-medium mt-0.5 tabular-nums">${tSeqHtml}</div>
+            ${swingContractions.length ? `<div class="mt-1 p-1.5 rounded-lg bg-violet-50/80 border border-violet-200 text-[10px] text-violet-950 tabular-nums"><strong>[비교 · 실제 스윙 파동]</strong> ${swingContractions.map(c => `${c.stage}[${fmtMD(c.hiDate)}~${fmtMD(c.loDate)}]: $${c.low}~$${c.high}(-${c.depth_pct}%)${c.forming ? "·진행중" : ""}`).join(" → ")}</div>` : `<div class="mt-1 text-[10px] text-slate-400">[비교 · 실제 스윙 파동] 최근 95일 내 뚜렷한 스윙 수축 파동 없음</div>`}
             <div class="text-[10px] text-slate-600 mt-1">* <strong>왜 폭이 갈수록 줄어야 하나?</strong> 조정이 반복될수록 급히 팔고 나가는 약한 손(단타 물량)이 털려나가면서 주가 흔들림이 자연스럽게 작아지기 때문입니다.</div>
             ${!c2Pass ? `<div class="mt-1.5 p-1.5 rounded-lg ${condTightOk ? "bg-amber-50/80 text-amber-950 border border-amber-200" : "bg-slate-50 text-slate-600 border border-slate-200"} text-[10px] leading-relaxed">${condTightOk ? `<strong>[미너비니 실전 판단]</strong> 20일씩 자른 구간에서는 완벽한 계단식이 아니지만, 전체적으로 10%대 얕은 횡보 박스권(플랫 베이스)을 유지했습니다. <strong>상승추세(10/10)·RS(80↑)·거래량(1.4배↑)이 맞물리면 조건부 통과로 보고 진입을 검토</strong>할 수 있습니다.` : `<strong>[실전 판단]</strong> 60일 구간 내 하락 폭이 뒤로 가면서 충분히 줄지 않아 아직 흔들림이 남아 있습니다. 1~2주 더 좁게 다져지는지 기다리세요.`}</div>` : ""}
           </div>
@@ -3525,6 +3582,26 @@ python -m unittest discover -s tests -v</pre>
                   color: "#64748b",
                   shape: "circle",
                   text: `${stageLbl}${depthTxt}`
+                });
+              }
+            });
+          }
+          if (showSwingMarks && Array.isArray(swingContractions) && swingContractions.length) {
+            swingContractions.forEach((c) => {
+              const rawDate = c.loDate;
+              if (!rawDate) return;
+              let markDate = visSet.has(rawDate) ? rawDate : null;
+              if (!markDate && activeCandles.length) {
+                const cand = activeCandles.filter(x => x.time <= rawDate).pop();
+                if (cand) markDate = cand.time;
+              }
+              if (markDate) {
+                vcpMarks.push({
+                  time: markDate,
+                  position: "belowBar",
+                  color: "#7c3aed",
+                  shape: "arrowUp",
+                  text: `${c.stage}(-${c.depth_pct}%)`
                 });
               }
             });
@@ -5226,6 +5303,7 @@ python -m unittest discover -s tests -v</pre>
       state.setupSmaOverlay = e.target.checked;
       renderSetupsTab();
     });
+    document.getElementById("chk-swing-t-markers")?.addEventListener("change", () => renderSetupsTab());
     document.getElementById("chk-spy-overlay").addEventListener("change", e => {
       state.setupSpyOverlay = e.target.checked;
       renderSetupsTab();
@@ -5851,7 +5929,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v78 (2026-12-12 21:58) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v79 (2026-12-12 22:15) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
