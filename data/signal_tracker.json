@@ -1,9 +1,19 @@
 {
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
+  "last_run_date": "2026-12-11",
+  "last_success_date": "2026-12-11",
+  "update_status": "OK",
+  "stale_warning": false,
+  "new_signals_blocked": true,
+  "new_signals_block_reason": "시장 상태 RISK_OFF (정책 A 전면 차단 — Shadow 관찰 추적만 기록)",
+  "tracking_delayed_count": 0,
   "engine_version": "pattern_engine_v71",
+  "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
   "total_signals": 0,
   "open_count": 0,
   "skipped_count": 0,
+  "shadow_count": 0,
+  "shadow_open_count": 0,
   "summary": {
     "closed_count": 0,
     "win_rate_pct": null,
@@ -12,6 +22,30 @@
     "expectancy_r": null,
     "profit_factor": null
   },
+  "shadow_summary": {
+    "closed_count": 0,
+    "win_rate_pct": null,
+    "avg_win_r": null,
+    "avg_loss_r": null,
+    "expectancy_r": null,
+    "profit_factor": null,
+    "total": 0,
+    "open_count": 0,
+    "skipped_count": 0
+  },
+  "all_strategy_summary": {
+    "closed_count": 0,
+    "win_rate_pct": null,
+    "avg_win_r": null,
+    "avg_loss_r": null,
+    "expectancy_r": null,
+    "profit_factor": null,
+    "total": 0,
+    "open_count": 0,
+    "skipped_count": 0
+  },
   "by_regime": {},
-  "signals": []
+  "data_quality_warnings": [],
+  "signals": [],
+  "shadow_signals": []
 }
