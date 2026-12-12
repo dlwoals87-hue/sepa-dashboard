@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v79</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:15</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v80</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 22:26</span>
         </div>
       </div>
 
@@ -3057,16 +3057,17 @@ python -m unittest discover -s tests -v</pre>
         };
       }) : (s.contractions || []);
 
-      // Causal swing wave extraction (High -> Low -> Bounce) for visual comparison vs 20D 3-slice
+      // Causal swing wave extraction (High -> Low -> Bounce) tuned to human-eye VCP contractions
       const extractSwingContractions = (candles) => {
         if (!Array.isArray(candles) || candles.length < 30) return [];
-        const win = candles.slice(-95);
+        const win = candles.slice(-110);
         const waves = [];
         let hi = win[0].high, hiIdx = 0;
         let lo = win[0].low, loIdx = 0;
         let inPullback = false;
         for (let i = 1; i < win.length; i++) {
           const bar = win[i];
+          const minDd = waves.length === 0 ? 4.0 : 2.0;
           if (!inPullback) {
             if (bar.high >= hi) {
               hi = bar.high; hiIdx = i;
@@ -3074,12 +3075,12 @@ python -m unittest discover -s tests -v</pre>
             } else {
               if (bar.low < lo) { lo = bar.low; loIdx = i; }
               const dd = hi > 0 ? ((hi - lo) / hi) * 100 : 0;
-              if (dd >= 2.5 && loIdx > hiIdx) inPullback = true;
+              if (dd >= minDd && loIdx > hiIdx) inPullback = true;
             }
           } else {
             if (bar.low < lo) { lo = bar.low; loIdx = i; }
             const drop = hi - lo;
-            const bounced = drop > 0 && (bar.close >= lo + drop * 0.45 || bar.high >= hi * 0.985);
+            const bounced = drop > 0 && (i - hiIdx >= 4) && (bar.close >= lo + drop * 0.60 || bar.high >= hi * 0.965);
             if (bounced && i > loIdx) {
               const ddPct = +((drop / hi) * 100).toFixed(1);
               waves.push({
@@ -3095,7 +3096,7 @@ python -m unittest discover -s tests -v</pre>
         }
         if (inPullback && loIdx > hiIdx) {
           const ddPct = hi > 0 ? +(((hi - lo) / hi) * 100).toFixed(1) : 0;
-          if (ddPct >= 1.5) {
+          if (ddPct >= (waves.length === 0 ? 4.0 : 1.8)) {
             waves.push({
               high: +hi.toFixed(2), low: +lo.toFixed(2),
               hiDate: win[hiIdx].time, loDate: win[loIdx].time,
@@ -3610,6 +3611,65 @@ python -m unittest discover -s tests -v</pre>
           if (heldPosMark && activeCandles.length) {
             const buyTime = (heldPosMark.buy_date && visSet.has(heldPosMark.buy_date)) ? heldPosMark.buy_date : activeCandles[activeCandles.length - 1].time;
             vcpMarks.push({ time: buyTime, position: "belowBar", color: "#047857", shape: "arrowUp", text: `★ 내 매수 $${heldPosMark.avg_entry.toFixed(2)} (${heldPosMark.shares}주)` });
+          }
+          if (showSwingMarks && !chkSpy.checked && Array.isArray(swingContractions) && swingContractions.length) {
+            const snapDate = (rawDt) => {
+              if (!rawDt) return null;
+              if (visSet.has(rawDt)) return rawDt;
+              const cand = activeCandles.filter(x => x.time <= rawDt).pop();
+              return cand ? cand.time : null;
+            };
+            // 1) Zigzag wave line: High1 -> Low1 -> High2 -> Low2 ...
+            const zzPts = [];
+            swingContractions.forEach((c) => {
+              const hd = snapDate(c.hiDate);
+              const ld = snapDate(c.loDate);
+              if (hd) zzPts.push({ time: hd, value: c.high });
+              if (ld) zzPts.push({ time: ld, value: c.low });
+            });
+            // Deduplicate and enforce strictly increasing time for LightweightCharts
+            const zzClean = [];
+            zzPts.sort((a, b) => a.time.localeCompare(b.time));
+            for (const pt of zzPts) {
+              if (!zzClean.length || zzClean[zzClean.length - 1].time < pt.time) {
+                zzClean.push(pt);
+              }
+            }
+            if (zzClean.length >= 2) {
+              const zzSeries = tvChartInst.addLineSeries({
+                color: "#4338ca",
+                lineWidth: 2,
+                lineStyle: 2,
+                priceLineVisible: false,
+                lastValueVisible: false,
+                crosshairMarkerVisible: false
+              });
+              zzSeries.setData(zzClean);
+            }
+            // 2) Rising support dashed line connecting contraction lows (T1 -> T2 -> T3)
+            const supPts = [];
+            swingContractions.forEach((c) => {
+              const ld = snapDate(c.loDate);
+              if (ld) supPts.push({ time: ld, value: c.low });
+            });
+            const supClean = [];
+            supPts.sort((a, b) => a.time.localeCompare(b.time));
+            for (const pt of supPts) {
+              if (!supClean.length || supClean[supClean.length - 1].time < pt.time) {
+                supClean.push(pt);
+              }
+            }
+            if (supClean.length >= 2) {
+              const supSeries = tvChartInst.addLineSeries({
+                color: "#f59e0b",
+                lineWidth: 2,
+                lineStyle: 2,
+                priceLineVisible: false,
+                lastValueVisible: false,
+                crosshairMarkerVisible: false
+              });
+              supSeries.setData(supClean);
+            }
           }
           vcpMarks.sort((a, b) => a.time.localeCompare(b.time));
           if (vcpMarks.length) mainSeries.setMarkers(vcpMarks);
@@ -5929,7 +5989,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v79 (2026-12-12 22:15) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v80 (2026-12-12 22:26) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
