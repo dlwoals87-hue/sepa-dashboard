@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 TOSS_BASE_URL = os.environ.get("TOSS_BASE_URL", "https://openapi.tossinvest.com").rstrip("/")
 TOKEN_PATH = "/oauth2/token"
 PRICES_PATH = "/api/v1/prices"
+CANDLES_PATH = "/api/v1/candles"
 
 CACHE_TTL_SEC = 5.0
 MIN_REQ_INTERVAL_SEC = 0.15  # <= ~6.6 req/s (well under 10/s MARKET_DATA limit)
@@ -29,6 +30,8 @@ HTTP_TIMEOUT_SEC = 8.0
 _lock = threading.Lock()
 _token_cache: Dict[str, Any] = {"access_token": None, "expires_at": 0.0}
 _quote_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_candle_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+CANDLE_CACHE_TTL_SEC = 20.0
 _last_req_ts: float = 0.0
 
 
@@ -195,16 +198,16 @@ def _parse_quote_item(raw: Dict[str, Any], sess_info: Dict[str, Any]) -> Optiona
                     pass
         return None
 
-    price = _num("price", "currentPrice", "close", "last", "tradePrice")
+    price = _num("lastPrice", "price", "currentPrice", "closePrice", "close", "last", "tradePrice")
     if price is None or price <= 0:
         return None
 
-    prev_close = _num("basePrice", "prevClose", "previousClose", "base")
-    change_pct = _num("changeRate", "changePct", "fluctuationRate")
+    prev_close = _num("previousClosePrice", "basePrice", "prevClose", "previousClose", "base")
+    change_pct = _num("currentChangePercent", "closeChangePercent", "changeRate", "changePct", "fluctuationRate")
     if change_pct is None and prev_close and prev_close > 0:
         change_pct = round(((price - prev_close) / prev_close) * 100.0, 2)
 
-    vol = _num("volume", "accumulatedVolume", "accVolume", "tradeVolume")
+    vol = _num("volume", "accumulatedVolume", "accVolume", "tradeVolume", "tradingVolume", "accTradeVolume")
 
     return {
         "ticker": sym,
@@ -243,6 +246,44 @@ def _extract_items(payload: Any) -> List[Dict[str, Any]]:
                     return out
     return []
 
+
+
+def _fetch_candle_vol_and_prev(sym: str, token: str) -> Dict[str, Any]:
+    """Fetch 2 latest daily candles to get live today volume & previous close when /prices omits them."""
+    now = time.time()
+    cached = _candle_cache.get(sym)
+    if cached and (now - cached[0]) < CANDLE_CACHE_TTL_SEC:
+        return cached[1]
+    _throttle()
+    q = urllib.parse.urlencode({"symbol": sym, "interval": "1d", "count": "2", "adjusted": "true"})
+    req = urllib.request.Request(
+        f"{TOSS_BASE_URL}{CANDLES_PATH}?{q}",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+        method="GET",
+    )
+    out: Dict[str, Any] = {}
+    try:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
+            c_json = json.loads(resp.read().decode("utf-8"))
+        candles = (c_json.get("result") or {}).get("candles") if isinstance(c_json, dict) else None
+        if isinstance(candles, list) and candles:
+            # Candles may be newest-first or oldest-first; sort by timestamp ascending
+            candles_sorted = sorted(candles, key=lambda x: str(x.get("timestamp") or ""))
+            latest = candles_sorted[-1]
+            if latest.get("volume") is not None:
+                try:
+                    out["volume"] = int(float(latest["volume"]))
+                except (TypeError, ValueError):
+                    pass
+            if len(candles_sorted) >= 2 and candles_sorted[-2].get("closePrice") is not None:
+                try:
+                    out["prev_close"] = float(candles_sorted[-2]["closePrice"])
+                except (TypeError, ValueError):
+                    pass
+        _candle_cache[sym] = (time.time(), out)
+    except Exception:
+        pass
+    return out
 
 def get_realtime_status() -> Dict[str, Any]:
     cid, csec = _get_credentials()
@@ -322,9 +363,20 @@ def get_realtime_quotes(tickers: List[str]) -> Dict[str, Any]:
                 raw_json = json.loads(resp.read().decode("utf-8"))
             items = _extract_items(raw_json)
             fetched_now = time.time()
+            enrich_count = 0
             for item in items:
                 parsed = _parse_quote_item(item, sess)
                 if parsed:
+                    if (parsed["volume"] is None or parsed["prev_close"] is None) and enrich_count < 25:
+                        extra = _fetch_candle_vol_and_prev(parsed["ticker"], token)
+                        if parsed["volume"] is None and extra.get("volume") is not None:
+                            parsed["volume"] = extra["volume"]
+                        if parsed["prev_close"] is None and extra.get("prev_close"):
+                            pc = extra["prev_close"]
+                            parsed["prev_close"] = round(pc, 2)
+                            if parsed["change_pct"] is None and pc > 0:
+                                parsed["change_pct"] = round(((parsed["price"] - pc) / pc) * 100.0, 2)
+                        enrich_count += 1
                     _quote_cache[parsed["ticker"]] = (fetched_now, parsed)
                     quotes[parsed["ticker"]] = parsed
             return {"status": "ok", "configured": True, "cached": False, "quotes": quotes, **sess}

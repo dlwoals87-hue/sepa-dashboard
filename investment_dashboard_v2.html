@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v88</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v89</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -1972,7 +1972,8 @@ python -m unittest discover -s tests -v</pre>
       if (btn) { btn.disabled = true; btn.textContent = "스캔 중..."; }
       try {
         const data = await fetchRealtimeQuotes(cands.map(c => c.stock.ticker), silent);
-        rtLastScanAt = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+        const qCnt = data && data.quotes ? Object.keys(data.quotes).length : 0;
+        rtLastScanAt = new Date().toLocaleTimeString("ko-KR", { hour12: false }) + (qCnt === 0 ? ` (시세 0건${data?.message ? ": " + data.message : ""})` : ` (${qCnt}종목 수신)`);
         if (data && data.quotes) {
           const notifyOn = document.getElementById("chk-rt-notify")?.checked;
           const newlyBroken = [];
@@ -6461,7 +6462,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v88 (2026-12-15 23:40) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v89 (2026-12-15 23:55) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

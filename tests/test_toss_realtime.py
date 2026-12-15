@@ -53,5 +53,16 @@ class TestTossRealtime(unittest.TestCase):
         self.assertEqual(parsed["source"], "tossinvest_openapi")
 
 
+
+    def test_parse_toss_official_lastprice_string(self):
+        sess = {"session": "REGULAR", "session_label": "정규장", "is_extended_hours": False, "kst_time": "2026-12-15 23:50:00"}
+        items = toss_realtime._extract_items({"result": [{"symbol": "RYTM", "timestamp": "2026-12-15T09:50:00-05:00", "lastPrice": "126.50", "currency": "USD"}]})
+        self.assertEqual(len(items), 1)
+        parsed = toss_realtime._parse_quote_item(items[0], sess)
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["ticker"], "RYTM")
+        self.assertEqual(parsed["price"], 126.5)
+
+
 if __name__ == "__main__":
     unittest.main()
