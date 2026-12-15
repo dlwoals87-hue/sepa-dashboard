@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v85</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 12일 23:39</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v86</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 21:48</span>
         </div>
       </div>
 
@@ -3187,12 +3187,26 @@ python -m unittest discover -s tests -v</pre>
         }
 
         let waves = merged.slice(baseStart);
+        const skippedDrops = [];
         let rallyChanged = true;
         while (rallyChanged && waves.length >= 3) {
           rallyChanged = false;
           for (let i = 1; i < waves.length - 1; i++) {
             const prevW = waves[i - 1], curW = waves[i], nxtW = waves[i + 1];
             if (curW.low > prevW.low && nxtW.high > curW.high * 1.015 && nxtW.depth_pct > curW.depth_pct) {
+              if (curW.depth_pct >= 6.0) {
+                const seg = win.slice(curW.hiIdx, curW.loIdx + 1);
+                const segAvg = seg.length ? seg.reduce((a, b) => a + (b.volume || 0), 0) / seg.length : 0;
+                const downVols = seg.filter(b => b.close < b.open).map(b => b.volume || 0);
+                const maxDownV = downVols.length ? Math.max(...downVols) : (seg.length ? Math.max(...seg.map(b => b.volume || 0)) : 0);
+                skippedDrops.push({
+                  hiDate: curW.hiDate,
+                  loDate: curW.loDate,
+                  depth_pct: curW.depth_pct,
+                  avgVolRatio: meanV > 0 ? +(segAvg / meanV).toFixed(2) : null,
+                  maxDownVolRatio: meanV > 0 ? +(maxDownV / meanV).toFixed(2) : null
+                });
+              }
               waves.splice(i, 1);
               rallyChanged = true;
               break;
@@ -3245,7 +3259,7 @@ python -m unittest discover -s tests -v</pre>
           if (tLast > 12.0) parts.push(`마지막 수축(-${tLast}%) 12% 초과`);
           reason = parts.join(" · ") || "수축 기준 미달";
         }
-        return { waves, status, label, reason, shrinkRatio };
+        return { waves, status, label, reason, shrinkRatio, skippedDrops };
       };
       const swingBaseCandles = isTodayBo ? rawDailyCandles.slice(0, -1) : rawDailyCandles;
       const swingResult = extractSwingContractions(swingBaseCandles, avgV50Pre);
@@ -3331,9 +3345,11 @@ python -m unittest discover -s tests -v</pre>
                 : "bg-rose-100 text-rose-800";
               const swIcon = swingResult.status === "VCP_TRUE" ? "✅" : swingResult.status === "VCP_PRICE_ONLY" ? "⚠️" : swingResult.status === "FLAT_BASE" ? "📏" : "❌";
               const swBadge = `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${swBadgeCls}">${swIcon} ${swingResult.label}${swingResult.reason ? ` · ${swingResult.reason}` : ""}</span>`;
+              const sk = swingResult.skippedDrops || [];
+              const skHtml = sk.length ? `<div class="mt-1 px-1.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-950 text-[10px]">⚠️ <strong>중간 생략 하락 참고:</strong> ${sk.map(d => `${fmtMD(d.hiDate)}~${fmtMD(d.loDate)}(-${d.depth_pct}%${d.avgVolRatio !== null ? `, 평균거래량 ${d.avgVolRatio}배` : ""}${d.maxDownVolRatio !== null ? `·음봉최대 ${d.maxDownVolRatio}배` : ""})`).join(", ")} — 대량 투매(1.4배↑) 여부 확인</div>` : "";
               return swingContractions.length
-                ? `<div class="mt-1 p-1.5 rounded-lg bg-violet-50/80 border border-violet-200 text-[10px] text-violet-950 tabular-nums"><strong>[비교 · 실제 스윙 파동]</strong>${swBadge}<div class="mt-0.5">${swingContractions.map(c => `${c.stage}[${fmtMD(c.hiDate)}~${fmtMD(c.loDate)}]: $${c.low}~$${c.high}(-${c.depth_pct}%)${c.forming ? "·진행중" : ""}`).join(" → ")}</div></div>`
-                : `<div class="mt-1 text-[10px] text-slate-500">[비교 · 실제 스윙 파동]${swBadge}</div>`;
+                ? `<div class="mt-1 p-1.5 rounded-lg bg-rose-50/60 border border-rose-200 text-[10px] text-slate-900 tabular-nums"><strong>[비교 · 실제 스윙 파동 (H→L 하락 강조)]</strong>${swBadge}<div class="mt-0.5 font-medium text-rose-900">${swingContractions.map(c => `${c.stage}[${fmtMD(c.hiDate)}~${fmtMD(c.loDate)}]: $${c.low}~$${c.high}(-${c.depth_pct}%)${c.forming ? "·진행중" : ""}`).join(" → ")}</div>${skHtml}</div>`
+                : `<div class="mt-1 text-[10px] text-slate-500">[비교 · 실제 스윙 파동]${swBadge}${skHtml}</div>`;
             })()}
             <div class="text-[10px] text-slate-600 mt-1">* <strong>왜 폭이 갈수록 줄어야 하나?</strong> 조정이 반복될수록 급히 팔고 나가는 약한 손(단타 물량)이 털려나가면서 주가 흔들림이 자연스럽게 작아지기 때문입니다.</div>
             ${!c2Pass ? `<div class="mt-1.5 p-1.5 rounded-lg ${condTightOk ? "bg-amber-50/80 text-amber-950 border border-amber-200" : "bg-slate-50 text-slate-600 border border-slate-200"} text-[10px] leading-relaxed">${condTightOk ? `<strong>[미너비니 실전 판단]</strong> 20일씩 자른 구간에서는 완벽한 계단식이 아니지만, 전체적으로 10%대 얕은 횡보 박스권(플랫 베이스)을 유지했습니다. <strong>상승추세(10/10)·RS(80↑)·거래량(1.4배↑)이 맞물리면 조건부 통과로 보고 진입을 검토</strong>할 수 있습니다.` : `<strong>[실전 판단]</strong> 60일 구간 내 하락 폭이 뒤로 가면서 충분히 줄지 않아 아직 흔들림이 남아 있습니다. 1~2주 더 좁게 다져지는지 기다리세요.`}</div>` : ""}
@@ -3754,7 +3770,7 @@ python -m unittest discover -s tests -v</pre>
                 vcpMarks.push({
                   time: markDate,
                   position: "belowBar",
-                  color: "#7c3aed",
+                  color: "#e11d48",
                   shape: "arrowUp",
                   text: `${c.stage}(-${c.depth_pct}%)`
                 });
@@ -3773,33 +3789,38 @@ python -m unittest discover -s tests -v</pre>
               const cand = activeCandles.filter(x => x.time <= rawDt).pop();
               return cand ? cand.time : null;
             };
-            // 1) Zigzag wave line: High1 -> Low1 -> High2 -> Low2 ...
-            const zzPts = [];
+            // 1a) Muted thin dotted recovery connector lines (Low_k -> High_{k+1}, excluded from contraction math)
+            for (let k = 0; k < swingContractions.length - 1; k++) {
+              const ld = snapDate(swingContractions[k].loDate);
+              const hdNext = snapDate(swingContractions[k + 1].hiDate);
+              if (ld && hdNext && ld < hdNext) {
+                const recSeries = tvChartInst.addLineSeries({
+                  color: "rgba(148, 163, 184, 0.75)",
+                  lineWidth: 1,
+                  lineStyle: 3,
+                  priceLineVisible: false,
+                  lastValueVisible: false,
+                  crosshairMarkerVisible: false
+                });
+                recSeries.setData([{ time: ld, value: swingContractions[k].low }, { time: hdNext, value: swingContractions[k + 1].high }]);
+              }
+            }
+            // 1b) Bold rose solid downward contraction lines (High_k -> Low_k, actual VCP contraction width)
             swingContractions.forEach((c) => {
               const hd = snapDate(c.hiDate);
               const ld = snapDate(c.loDate);
-              if (hd) zzPts.push({ time: hd, value: c.high });
-              if (ld) zzPts.push({ time: ld, value: c.low });
-            });
-            // Deduplicate and enforce strictly increasing time for LightweightCharts
-            const zzClean = [];
-            zzPts.sort((a, b) => a.time.localeCompare(b.time));
-            for (const pt of zzPts) {
-              if (!zzClean.length || zzClean[zzClean.length - 1].time < pt.time) {
-                zzClean.push(pt);
+              if (hd && ld && hd < ld) {
+                const downSeries = tvChartInst.addLineSeries({
+                  color: "#e11d48",
+                  lineWidth: 3,
+                  lineStyle: 0,
+                  priceLineVisible: false,
+                  lastValueVisible: false,
+                  crosshairMarkerVisible: false
+                });
+                downSeries.setData([{ time: hd, value: c.high }, { time: ld, value: c.low }]);
               }
-            }
-            if (zzClean.length >= 2) {
-              const zzSeries = tvChartInst.addLineSeries({
-                color: "#4338ca",
-                lineWidth: 2,
-                lineStyle: 2,
-                priceLineVisible: false,
-                lastValueVisible: false,
-                crosshairMarkerVisible: false
-              });
-              zzSeries.setData(zzClean);
-            }
+            });
             // 2) Rising support dashed line connecting contraction lows (T1 -> T2 -> T3)
             const supPts = [];
             swingContractions.forEach((c) => {
@@ -6143,7 +6164,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v85 (2026-12-12 23:39) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v86 (2026-12-15 21:48) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
