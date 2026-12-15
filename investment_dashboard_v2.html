@@ -35,8 +35,8 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v86</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 21:48</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v87</span>
+          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
 
@@ -532,8 +532,11 @@
             <label class="inline-flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer">
               <input id="chk-spy-overlay" type="checkbox" /> SPY 상대비교(%)
             </label>
-            <label class="inline-flex items-center gap-1 bg-violet-50 px-2.5 py-1 rounded-lg border border-violet-200 text-violet-900 cursor-pointer" title="20일 3등분(회색)과 실제 스윙 파동(보라색) T1/T2/T3를 차트 위에서 함께 비교합니다">
-              <input id="chk-swing-t-markers" type="checkbox" checked /> 스윙 T1·T2 비교
+            <label class="inline-flex items-center gap-1 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 text-rose-900 cursor-pointer" title="실제 스윙 파동(하락 H→L 강조선) T1/T2/T3를 차트 위에 표시합니다">
+              <input id="chk-swing-t-markers" type="checkbox" checked /> 스윙 VCP 파동
+            </label>
+            <label class="inline-flex items-center gap-1 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 cursor-pointer" title="기계적 20일 3등분 회색 T1/T2/T3 마커를 차트에 표시합니다 (기본 숨김)">
+              <input id="chk-gray-t-markers" type="checkbox" /> 회색 T
             </label>
             <div class="relative w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 min-w-0">
               <div class="relative w-full sm:w-52">
@@ -3059,15 +3062,18 @@ python -m unittest discover -s tests -v</pre>
 
       const v50PreSlice = rawDailyCandles.slice(-50);
       const avgV50Pre = rawDailyCandles.length >= 50 ? v50PreSlice.reduce((a, b) => a + (b.volume || 0), 0) / 50 : 0;
+      const pivPricePre = Number(s.pivot || s.price || 0);
 
-      // Minervini VCP (7-slide spec): post-gap base reset + ATR ZigZag + lower-low merge + mid-rally noise filter + volume dry-up check
-      const extractSwingContractions = (candles, avgV50Ref) => {
+      // Minervini VCP (v87): post-gap reset + ATR ZigZag + lower-low merge + mid-rally noise + 3 anti-cherry-picking checks
+      const extractSwingContractions = (candles, avgV50Ref, pivRef) => {
         if (!Array.isArray(candles) || candles.length < 30) {
-          return { waves: [], status: "INSUFFICIENT", label: "데이터 부족", reason: "30일 미만" };
+          return { waves: [], status: "INSUFFICIENT", label: "데이터 부족", reason: "30일 미만", skippedDrops: [] };
         }
-        let win = candles.slice(-120);
+        const rawWinStart = Math.max(0, candles.length - 120);
+        let winOffset = rawWinStart;
+        let win = candles.slice(rawWinStart);
         const meanV = avgV50Ref > 0 ? avgV50Ref : (win.reduce((a, b) => a + (b.volume || 0), 0) / win.length);
-        // Post-gap base reset: only reset if a true standalone gap (>=20% or >=15% clearing prior 40D high by +5%) starts a new >=30-bar shelf
+
         for (let i = win.length - 30; i >= 1; i--) {
           const prevC = win[i - 1].close || 0;
           if (prevC <= 0) continue;
@@ -3077,6 +3083,7 @@ python -m unittest discover -s tests -v</pre>
           for (let j = p40Start; j < i; j++) { if (win[j].high > prior40Hi) prior40Hi = win[j].high; }
           const clearsPriorBase = prior40Hi > 0 && win[i].open > prior40Hi * 1.05;
           if ((gapPct >= 20.0 || (gapPct >= 15.0 && clearsPriorBase)) && (win.length - i) >= 30) {
+            winOffset += i;
             win = win.slice(i);
             break;
           }
@@ -3168,7 +3175,7 @@ python -m unittest discover -s tests -v</pre>
         }
 
         if (!merged.length) {
-          return { waves: [], status: "VCP_FAIL", label: "스윙 수축 없음", reason: "뚜렷한 조정 파동 미탐지" };
+          return { waves: [], status: "VCP_FAIL", label: "스윙 수축 없음", reason: "뚜렷한 조정 파동 미탐지", skippedDrops: [] };
         }
 
         let baseStart = 0, maxDd = -1;
@@ -3183,6 +3190,14 @@ python -m unittest discover -s tests -v</pre>
             }
             baseStart = subStart;
             break;
+          }
+        }
+
+        // Anti-cherry-picking Check 1: Earlier contraction in same zone followed by a DEEPER breakdown
+        let deeperBreakdown = null;
+        for (let j = 0; j < baseStart; j++) {
+          if (merged[j].depth_pct >= 8.0 && merged[baseStart].high <= merged[j].high * 1.08 && merged[baseStart].low < merged[j].low * 0.99) {
+            deeperBreakdown = { prevDepth: merged[j].depth_pct, curDepth: merged[baseStart].depth_pct };
           }
         }
 
@@ -3237,34 +3252,75 @@ python -m unittest discover -s tests -v</pre>
         const volDry = lastW.volRatio !== null ? lastW.volRatio < 1.0 : true;
         const extremeDry = lastW.minVolRatio !== null && lastW.minVolRatio <= 0.60;
 
+        // Anti-cherry-picking Check 2: Pivot proximity
+        const pivotGapPct = (pivRef > 0 && lastW.high > 0) ? +(((lastW.high - pivRef) / pivRef) * 100).toFixed(1) : null;
+        const farFromPivot = pivotGapPct !== null && pivotGapPct < -5.0;
+
+        // Anti-cherry-picking Check 3: 50D SMA trend check (when >=100 daily bars)
+        let belowSma50Msg = null;
+        if (candles.length >= 100) {
+          const calcSmaAt = (endIdx) => {
+            if (endIdx < 49) return null;
+            let sum = 0;
+            for (let k = endIdx - 49; k <= endIdx; k++) sum += candles[k].close;
+            return sum / 50;
+          };
+          const absLoIdx = winOffset + lastW.loIdx;
+          const absEndIdx = candles.length - 1;
+          const smaLo = calcSmaAt(absLoIdx);
+          const smaEnd = calcSmaAt(absEndIdx);
+          const loPct = smaLo ? +(((lastW.low - smaLo) / smaLo) * 100).toFixed(1) : null;
+          const endPct = smaEnd ? +(((candles[absEndIdx].close - smaEnd) / smaEnd) * 100).toFixed(1) : null;
+          if ((endPct !== null && endPct < 0) || (loPct !== null && loPct < -3.0)) {
+            belowSma50Msg = `50일선 하회(${endPct !== null && endPct < 0 ? `종가 ${endPct}%` : `저점 ${loPct}%`})`;
+          }
+        }
+
+        const formFlags = [];
+        if (deeperBreakdown) formFlags.push(`이전 하락(-${deeperBreakdown.prevDepth}%)보다 깊은 이탈(-${deeperBreakdown.curDepth}%)`);
+        if (farFromPivot) formFlags.push(`피벗 대비 ${pivotGapPct}% 하단`);
+        if (belowSma50Msg) formFlags.push(belowSma50Msg);
+
         let status = "VCP_FAIL", label = "VCP 수축 미충족", reason = "";
         if (waves.length < 2) {
           reason = "수축 파동 2회 미만";
         } else if (t1 < 8.0 && tLast <= 6.0 && monotonic) {
-          status = "FLAT_BASE"; label = "플랫 베이스 (저변동 횡보)";
-          reason = `최대 -${t1}% → 마지막 -${tLast}%` + (lastW.volRatio !== null ? ` · 거래량 ${lastW.volRatio}배` : "");
-        } else if (monotonic && tLast < t1 && tLast <= 12.0 && t1 >= 8.0) {
-          const tightTxt = tLast <= 5.0 ? "최종 5%↓ 최우선" : "최종 12%↓";
-          const ratioTxt = shrinkRatio !== null ? `축소비율 ${shrinkRatio}%` : "";
-          const volTxt = lastW.volRatio !== null ? `거래량 ${lastW.volRatio}배${extremeDry ? "(극건조)" : ""}` : "";
-          if (volDry) {
-            status = "VCP_TRUE"; label = "VCP 충족 (가격·거래량 수축)";
+          if (formFlags.length) {
+            status = "VCP_FORMING"; label = "베이스 재형성 중 (VCP 미완)";
+            reason = formFlags.join(" · ");
           } else {
-            status = "VCP_PRICE_ONLY"; label = "가격만 수축 (거래량 감소 미확인)";
+            status = "FLAT_BASE"; label = "플랫 베이스 (저변동 횡보)";
+            reason = `최대 -${t1}% → 마지막 -${tLast}%` + (lastW.volRatio !== null ? ` · 거래량 ${lastW.volRatio}배` : "");
           }
-          reason = [tightTxt, ratioTxt, volTxt].filter(Boolean).join(" · ");
+        } else if (monotonic && tLast < t1 && tLast <= 12.0 && t1 >= 8.0) {
+          if (formFlags.length) {
+            status = "VCP_FORMING"; label = "베이스 재형성 중 (VCP 미완)";
+            reason = formFlags.join(" · ");
+          } else {
+            const tightTxt = tLast <= 5.0 ? "최종 5%↓ 최우선" : "최종 12%↓";
+            const ratioTxt = shrinkRatio !== null ? `축소비율 ${shrinkRatio}%` : "";
+            const volTxt = lastW.volRatio !== null ? `거래량 ${lastW.volRatio}배${extremeDry ? "(극건조)" : ""}` : "";
+            if (volDry) {
+              status = "VCP_TRUE"; label = "VCP 충족 (가격·거래량 수축)";
+            } else {
+              status = "VCP_PRICE_ONLY"; label = "가격만 수축 (거래량 감소 미확인)";
+            }
+            reason = [tightTxt, ratioTxt, volTxt].filter(Boolean).join(" · ");
+          }
         } else {
           const parts = [];
           if (!monotonic || tLast >= t1) parts.push("뒤로 갈수록 수축 폭 확대");
           if (tLast > 12.0) parts.push(`마지막 수축(-${tLast}%) 12% 초과`);
+          if (formFlags.length) parts.push(...formFlags);
           reason = parts.join(" · ") || "수축 기준 미달";
         }
         return { waves, status, label, reason, shrinkRatio, skippedDrops };
       };
       const swingBaseCandles = isTodayBo ? rawDailyCandles.slice(0, -1) : rawDailyCandles;
-      const swingResult = extractSwingContractions(swingBaseCandles, avgV50Pre);
+      const swingResult = extractSwingContractions(swingBaseCandles, avgV50Pre, pivPricePre);
       const swingContractions = swingResult.waves;
       const showSwingMarks = document.getElementById("chk-swing-t-markers")?.checked !== false;
+      const showGrayMarks = document.getElementById("chk-gray-t-markers")?.checked === true;
 
       const v50Slice = rawDailyCandles.slice(-50);
       const avgV50 = rawDailyCandles.length >= 50 ? v50Slice.reduce((a, b) => a + (b.volume || 0), 0) / 50 : 0;
@@ -3340,10 +3396,12 @@ python -m unittest discover -s tests -v</pre>
                 ? "bg-emerald-100 text-emerald-800"
                 : swingResult.status === "VCP_PRICE_ONLY"
                 ? "bg-amber-100 text-amber-800"
+                : swingResult.status === "VCP_FORMING"
+                ? "bg-indigo-100 text-indigo-800"
                 : swingResult.status === "FLAT_BASE"
                 ? "bg-sky-100 text-sky-800"
                 : "bg-rose-100 text-rose-800";
-              const swIcon = swingResult.status === "VCP_TRUE" ? "✅" : swingResult.status === "VCP_PRICE_ONLY" ? "⚠️" : swingResult.status === "FLAT_BASE" ? "📏" : "❌";
+              const swIcon = swingResult.status === "VCP_TRUE" ? "✅" : swingResult.status === "VCP_PRICE_ONLY" ? "⚠️" : swingResult.status === "VCP_FORMING" ? "⏳" : swingResult.status === "FLAT_BASE" ? "📏" : "❌";
               const swBadge = `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${swBadgeCls}">${swIcon} ${swingResult.label}${swingResult.reason ? ` · ${swingResult.reason}` : ""}</span>`;
               const sk = swingResult.skippedDrops || [];
               const skHtml = sk.length ? `<div class="mt-1 px-1.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-950 text-[10px]">⚠️ <strong>중간 생략 하락 참고:</strong> ${sk.map(d => `${fmtMD(d.hiDate)}~${fmtMD(d.loDate)}(-${d.depth_pct}%${d.avgVolRatio !== null ? `, 평균거래량 ${d.avgVolRatio}배` : ""}${d.maxDownVolRatio !== null ? `·음봉최대 ${d.maxDownVolRatio}배` : ""})`).join(", ")} — 대량 투매(1.4배↑) 여부 확인</div>` : "";
@@ -3735,7 +3793,7 @@ python -m unittest discover -s tests -v</pre>
           if (pivBar && visSet.has(pivBar.time)) {
             vcpMarks.push({ time: pivBar.time, position: "aboveBar", color: "#2563eb", shape: "arrowDown", text: `피벗고점 $${pivBar.high.toFixed(1)}` });
           }
-          if (Array.isArray(calcC) && calcC.length) {
+          if (showGrayMarks && Array.isArray(calcC) && calcC.length) {
             calcC.forEach((c, idx) => {
               const rawDate = c.loDate || c.endDate;
               if (!rawDate) return;
@@ -5539,6 +5597,7 @@ python -m unittest discover -s tests -v</pre>
       renderSetupsTab();
     });
     document.getElementById("chk-swing-t-markers")?.addEventListener("change", () => renderSetupsTab());
+      document.getElementById("chk-gray-t-markers")?.addEventListener("change", () => renderSetupsTab());
     document.getElementById("chk-spy-overlay").addEventListener("change", e => {
       state.setupSpyOverlay = e.target.checked;
       renderSetupsTab();
@@ -6164,7 +6223,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v86 (2026-12-15 21:48) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v87 (2026-12-15 22:12) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

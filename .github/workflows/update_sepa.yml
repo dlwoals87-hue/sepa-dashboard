@@ -50,6 +50,6 @@ jobs:
           git add sepa_dashboard_data.json sepa_candidates.csv sepa_report_v2.xlsx data/
           if ! git diff --staged --quiet; then
             git commit -m "chore: update SEPA market data ($(date -u +%Y-%m-%d))"
-            git pull --rebase --autostash origin main
+            git fetch origin main && git merge --no-edit -X ours origin/main
             git push
           fi
