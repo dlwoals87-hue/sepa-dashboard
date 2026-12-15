@@ -32,6 +32,37 @@ except Exception:
     get_realtime_status = None
 
 PORT = 8765
+_AVG_VOL_50_CACHE = {"mtime": None, "map": {}}
+
+
+def _get_avg_vol_50_map():
+    cache_path = "ohlcv_cache.pkl"
+    if not os.path.exists(cache_path):
+        return {}
+    try:
+        mtime = os.path.getmtime(cache_path)
+        if _AVG_VOL_50_CACHE["mtime"] == mtime and _AVG_VOL_50_CACHE["map"]:
+            return _AVG_VOL_50_CACHE["map"]
+        with open(cache_path, "rb") as cf:
+            cmap = pickle.load(cf).get("ohlcv_map", {})
+        vol_map = {}
+        for sym, df in cmap.items():
+            try:
+                if df is not None and len(df) >= 51:
+                    av = float(df["Volume"].iloc[-51:-1].mean())
+                    if av > 0:
+                        vol_map[str(sym).upper()] = int(round(av))
+                elif df is not None and len(df) >= 20:
+                    av = float(df["Volume"].mean())
+                    if av > 0:
+                        vol_map[str(sym).upper()] = int(round(av))
+            except Exception:
+                pass
+        _AVG_VOL_50_CACHE["mtime"] = mtime
+        _AVG_VOL_50_CACHE["map"] = vol_map
+        return vol_map
+    except Exception:
+        return {}
 ALLOWED_PERIODS = {"1y", "2y", "5y", "10y", "max"}
 
 
@@ -202,6 +233,11 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
             else:
                 try:
                     res = get_realtime_quotes(syms)
+                    if isinstance(res, dict) and isinstance(res.get("quotes"), dict) and res["quotes"]:
+                        av_map = _get_avg_vol_50_map()
+                        for sym_k, q_item in res["quotes"].items():
+                            if isinstance(q_item, dict) and q_item.get("avg_vol_50") is None and sym_k in av_map:
+                                q_item["avg_vol_50"] = av_map[sym_k]
                 except Exception as exc:
                     res = {"status": "unavailable", "configured": True, "quotes": {}, "message": str(exc)}
             payload = json.dumps(res, ensure_ascii=False).encode("utf-8")

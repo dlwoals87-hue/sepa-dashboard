@@ -110,10 +110,22 @@ def get_us_market_session(now_utc: Optional[datetime] = None) -> Dict[str, Any]:
         label = "데이마켓 (장외 잠정)"
         is_ext = True
 
+    if session == "REGULAR":
+        et_elapsed_min = max(0, hhmm - (9 * 60 + 30))
+        market_progress = round(min(1.0, max(15, et_elapsed_min) / 390.0), 4)
+    elif session == "AFTER" or (session == "CLOSED" and (wd >= 5 or hhmm >= 20 * 60)):
+        et_elapsed_min = 390
+        market_progress = 1.0
+    else:
+        et_elapsed_min = 0
+        market_progress = 0.0
+
     return {
         "session": session,
         "session_label": label,
         "is_extended_hours": is_ext,
+        "et_elapsed_min": et_elapsed_min,
+        "market_progress": market_progress,
         "kst_time": kst.strftime("%Y-%m-%d %H:%M:%S"),
         "et_time": et.strftime("%Y-%m-%d %H:%M"),
     }
@@ -242,6 +254,8 @@ def get_realtime_status() -> Dict[str, Any]:
         "session": sess["session"],
         "session_label": sess["session_label"],
         "is_extended_hours": sess["is_extended_hours"],
+        "et_elapsed_min": sess["et_elapsed_min"],
+        "market_progress": sess["market_progress"],
         "kst_time": sess["kst_time"],
     }
 

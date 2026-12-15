@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v87</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v88</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -192,6 +192,60 @@
           </div>
           <div class="text-[10px] text-slate-400 truncate">손절선 이탈 보유 종목</div>
         </button>
+      </div>
+
+      <!-- Intraday Real-time Pivot Breakout Monitor (Toss OpenAPI) -->
+      <div id="rt-breakout-monitor-card" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div id="rt-monitor-unconfigured" class="px-4 py-2.5 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>⚡ <strong>장중 실시간 피벗 돌파 감시:</strong> 집 PC에서 로컬 서버(<code class="px-1 py-0.5 rounded bg-slate-200 text-slate-800">127.0.0.1:8765</code>) 실행 및 토스 API 키(.env) 연결 시 돌파 임박·관심종목의 장중 실시간 돌파를 자동 감시합니다.</span>
+          <button type="button" onclick="switchTab('methodology')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition whitespace-nowrap">연결 설정 안내 →</button>
+        </div>
+        <div id="rt-monitor-active" class="hidden">
+          <div class="px-4 py-3 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-indigo-50/50 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-extrabold text-slate-900">⚡ 장중 실시간 피벗 돌파 감시</span>
+              <span id="rt-mon-session-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">-</span>
+              <span id="rt-mon-updated" class="text-[11px] text-slate-500 tabular-nums">대기 중</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer select-none text-[11px] font-semibold text-slate-700" title="15초마다 돌파 임박·관심종목 실시간 시세를 자동 스캔합니다">
+                <input id="chk-rt-auto-poll" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>🔄 15초 자동감시</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer select-none text-[11px] font-semibold text-slate-700" title="정규장 중 피벗 돌파 + 거래량 페이스 1.40배 이상 종목 발생 시 브라우저 알림">
+                <input id="chk-rt-notify" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>🔔 돌파 알림</span>
+              </label>
+              <button id="btn-rt-mon-scan" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition whitespace-nowrap">🔍 지금 스캔</button>
+            </div>
+          </div>
+          <div class="px-4 py-2 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div id="rt-mon-summary-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" data-rt-filter="all" class="rt-mon-filter-btn px-2 py-1 rounded-md font-semibold bg-slate-900 text-white">전체 감시</button>
+              <button type="button" data-rt-filter="breakout" class="rt-mon-filter-btn px-2 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700">🚀 돌파 진행</button>
+              <button type="button" data-rt-filter="attempt" class="rt-mon-filter-btn px-2 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700">⚠️ 거래량 대기</button>
+              <button type="button" data-rt-filter="near" class="rt-mon-filter-btn px-2 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700">🎯 임박 (-2%~0%)</button>
+              <button type="button" data-rt-filter="watch" class="rt-mon-filter-btn px-2 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700">★ 관심종목</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[300px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold text-slate-600 sticky top-0 z-10 whitespace-nowrap">
+                <tr>
+                  <th class="py-2 px-3">종목</th>
+                  <th class="py-2 px-2">감시 사유</th>
+                  <th class="py-2 px-2 text-right">실시간가 (등락)</th>
+                  <th class="py-2 px-2 text-right">피벗 (이격)</th>
+                  <th class="py-2 px-2 text-right" title="정규장 경과 시간으로 보정한 오늘 예상 거래량 / 50일 평균 거래량">장중 거래량 페이스</th>
+                  <th class="py-2 px-2">실시간 돌파 판정</th>
+                  <th class="py-2 px-2 text-center">차트</th>
+                </tr>
+              </thead>
+              <tbody id="rt-mon-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
@@ -1785,6 +1839,11 @@ python -m unittest discover -s tests -v</pre>
     let realtimeProxyUrl = (localStorage.getItem(LS_RT_PROXY_KEY) || "").trim().replace(/\/$/, "");
     let realtimeQuotes = {};
     let realtimeStatus = { configured: false, available: false };
+    let rtMonitorFilter = "all";
+    let rtAutoPollTimer = null;
+    let rtScanInFlight = false;
+    let rtLastScanAt = "";
+    const rtNotifiedBreakouts = new Set();
 
     function getRealtimeApiBase() {
       if (realtimeProxyUrl) return realtimeProxyUrl;
@@ -1803,6 +1862,7 @@ python -m unittest discover -s tests -v</pre>
         realtimeStatus = { configured: false, available: false };
         if (stEl) { stEl.textContent = "정적 웹 모드 (집 PC start_dashboard.py 실행 시 연동)"; stEl.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200"; }
         if (hdEl) hdEl.classList.add("hidden");
+        renderRealtimeBreakoutMonitor();
         return;
       }
       try {
@@ -1822,29 +1882,207 @@ python -m unittest discover -s tests -v</pre>
         if (stEl) { stEl.textContent = "⚪ 실시간 서버 미연결 (기존 전일 종가 모드 정상 동작)"; stEl.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200"; }
         if (hdEl) hdEl.classList.add("hidden");
       }
+      renderRealtimeBreakoutMonitor();
     }
 
     async function fetchRealtimeQuotes(tickers, silent = true) {
       const base = getRealtimeApiBase();
-      if (base === null || !realtimeStatus.configured) return;
+      if (base === null || !realtimeStatus.configured) return null;
       const clean = [...new Set((tickers || []).map(x => String(x || "").trim().toUpperCase()).filter(Boolean))];
-      if (!clean.length) return;
+      if (!clean.length) return null;
       try {
         const res = await fetch(`${base}/api/realtime-quote?symbols=${encodeURIComponent(clean.join(","))}`, { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) return null;
         const data = await res.json();
+        if (data && data.session) {
+          realtimeStatus = { ...realtimeStatus, session: data.session, session_label: data.session_label, is_extended_hours: data.is_extended_hours, et_elapsed_min: data.et_elapsed_min, market_progress: data.market_progress };
+        }
         if (data && data.quotes) {
           Object.assign(realtimeQuotes, data.quotes);
           renderSetupRealtimeBar();
+          renderRealtimeBreakoutMonitor();
           if (state.activeTab === "positions") renderPositionsTab();
         }
         if (!silent && data.message && data.status !== "ok") showToast(`실시간 시세 안내: ${data.message}`);
+        return data;
       } catch (e) {
         if (!silent) showToast("실시간 시세 서버 연결에 실패했습니다 (전일 종가 유지)");
+        return null;
       }
     }
 
-    function renderSetupRealtimeBar() {
+    function getRealtimeMonitorCandidates() {
+      const eligible = (stocks || []).filter(s => s && s.universe_status !== "EXCLUDED" && Number(s.pivot || 0) > 0);
+      const picked = new Map();
+      const addCandidate = (s, tag) => {
+        if (!picked.has(s.ticker)) picked.set(s.ticker, { stock: s, tag });
+      };
+      // 1. User Watchlist first
+      eligible.filter(s => watchlist.has(s.ticker)).forEach(s => addCandidate(s, "★ 관심종목"));
+      // 2. TT PASS + NEAR PIVOT / FAILED BREAKOUT / VCP near pivot (-5% ~ +5%)
+      const scored = eligible.filter(s =>
+        s.tt_status === "PASS" &&
+        (s.entry_status === "NEAR PIVOT" || s.entry_status === "FAILED BREAKOUT" || s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED") &&
+        Number(s.pivot_distance_pct ?? -99) >= -5.0 &&
+        Number(s.pivot_distance_pct ?? 99) <= 5.0
+      ).sort((a, b) => calcSepaPriority(b) - calcSepaPriority(a));
+      for (const s of scored) {
+        if (picked.size >= 60) break;
+        const tag = s.entry_status === "NEAR PIVOT" ? "돌파 임박" : (s.entry_status === "FAILED BREAKOUT" ? "돌파 후 눌림" : "VCP 완성");
+        addCandidate(s, tag);
+      }
+      return [...picked.values()];
+    }
+
+    function classifyIntradayBreakout(s, q) {
+      const piv = Number(s?.pivot || 0);
+      if (!q || !(piv > 0)) {
+        return { code: "WAITING", rank: 9, label: "시세 대기", badgeCls: "bg-slate-100 text-slate-500 border-slate-200", pivDistPct: null, rawVolRatio: null, volPaceRatio: null, avgVol50: 0 };
+      }
+      const rtPrice = Number(q.price || 0);
+      const pivDistPct = ((rtPrice - piv) / piv) * 100;
+      const avgVol50 = Number(q.avg_vol_50 || s.avg_vol_50 || 0);
+      const rawVolRatio = (avgVol50 > 0 && q.volume != null) ? (Number(q.volume) / avgVol50) : null;
+      const mProg = Number(realtimeStatus.market_progress ?? (q.session === "REGULAR" ? 0.5 : ((q.session === "PRE" || q.session === "DAY") ? 0 : 1)));
+      const volPaceRatio = (rawVolRatio !== null && mProg > 0) ? (rawVolRatio / mProg) : rawVolRatio;
+      const isReg = (q.session === "REGULAR");
+
+      if (pivDistPct > 5.0) {
+        return { code: "EXTENDED", rank: 4, label: "🔥 이격 과다 (+5%↑)", badgeCls: "bg-rose-100 text-rose-800 border-rose-300", pivDistPct, rawVolRatio, volPaceRatio, avgVol50 };
+      }
+      if (pivDistPct >= 0) {
+        if (isReg && volPaceRatio !== null && volPaceRatio >= 1.40) {
+          return { code: "BREAKOUT", rank: 1, label: "🚀 돌파 진행 (거래량 충족)", badgeCls: "bg-emerald-600 text-white border-emerald-700", pivDistPct, rawVolRatio, volPaceRatio, avgVol50 };
+        }
+        const lbl = !isReg ? `⏳ 장외 피벗↑ (${q.session_label || "장외"})` : (volPaceRatio === null ? "⚠️ 피벗↑ (거래량 확인필요)" : "⚠️ 돌파 시도 (거래량 부족)");
+        return { code: "ATTEMPT", rank: 2, label: lbl, badgeCls: "bg-amber-100 text-amber-900 border-amber-300", pivDistPct, rawVolRatio, volPaceRatio, avgVol50 };
+      }
+      if (pivDistPct >= -2.0) {
+        return { code: "NEAR", rank: 3, label: "🎯 돌파 직전 (-2%~0%)", badgeCls: "bg-blue-100 text-blue-800 border-blue-300", pivDistPct, rawVolRatio, volPaceRatio, avgVol50 };
+      }
+      return { code: "WATCH", rank: 5, label: "👀 대기 (-2% 미만)", badgeCls: "bg-slate-100 text-slate-600 border-slate-200", pivDistPct, rawVolRatio, volPaceRatio, avgVol50 };
+    }
+
+    async function scanRealtimeBreakouts(silent = false) {
+      if (!realtimeStatus.configured || rtScanInFlight) return;
+      const cands = getRealtimeMonitorCandidates();
+      if (!cands.length) { renderRealtimeBreakoutMonitor(); return; }
+      rtScanInFlight = true;
+      const btn = document.getElementById("btn-rt-mon-scan");
+      if (btn) { btn.disabled = true; btn.textContent = "스캔 중..."; }
+      try {
+        const data = await fetchRealtimeQuotes(cands.map(c => c.stock.ticker), silent);
+        rtLastScanAt = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+        if (data && data.quotes) {
+          const notifyOn = document.getElementById("chk-rt-notify")?.checked;
+          const newlyBroken = [];
+          cands.forEach(({ stock }) => {
+            const cls = classifyIntradayBreakout(stock, realtimeQuotes[stock.ticker]);
+            if (cls.code === "BREAKOUT" && !rtNotifiedBreakouts.has(stock.ticker)) {
+              rtNotifiedBreakouts.add(stock.ticker);
+              newlyBroken.push(`${stock.ticker} ($${Number(realtimeQuotes[stock.ticker].price).toFixed(2)}, +${cls.pivDistPct.toFixed(1)}%)`);
+            }
+          });
+          if (newlyBroken.length) {
+            showToast(`🚀 실시간 피벗 돌파 감지: ${newlyBroken.join(", ")}`);
+            if (notifyOn && typeof Notification !== "undefined" && Notification.permission === "granted") {
+              new Notification("SEPA 실시간 피벗 돌파", { body: newlyBroken.join(", ") });
+            }
+          }
+        }
+      } finally {
+        rtScanInFlight = false;
+        if (btn) { btn.disabled = false; btn.textContent = "🔍 지금 스캔"; }
+        renderRealtimeBreakoutMonitor();
+      }
+    }
+
+    function renderRealtimeBreakoutMonitor() {
+      const unconf = document.getElementById("rt-monitor-unconfigured");
+      const active = document.getElementById("rt-monitor-active");
+      if (!unconf || !active) return;
+      if (!realtimeStatus.configured) {
+        unconf.classList.remove("hidden");
+        active.classList.add("hidden");
+        return;
+      }
+      unconf.classList.add("hidden");
+      active.classList.remove("hidden");
+
+      const sessBadge = document.getElementById("rt-mon-session-badge");
+      if (sessBadge) {
+        const isReg = realtimeStatus.session === "REGULAR";
+        sessBadge.textContent = `${realtimeStatus.session_label || "실시간 연결"}${isReg && realtimeStatus.et_elapsed_min != null ? ` (${realtimeStatus.et_elapsed_min}분 경과)` : ""}`;
+        sessBadge.className = `px-2 py-0.5 rounded-md text-[11px] font-bold border ${isReg ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-amber-100 text-amber-800 border-amber-300"}`;
+      }
+      const updEl = document.getElementById("rt-mon-updated");
+      if (updEl) updEl.textContent = rtLastScanAt ? `최근 스캔: ${rtLastScanAt}` : "스캔 대기 중";
+
+      const cands = getRealtimeMonitorCandidates();
+      const rows = cands.map(({ stock, tag }) => {
+        const q = realtimeQuotes[stock.ticker] || null;
+        const cls = classifyIntradayBreakout(stock, q);
+        return { stock, tag, q, cls };
+      });
+
+      const cntAll = rows.length;
+      const cntBo = rows.filter(r => r.cls.code === "BREAKOUT").length;
+      const cntAtt = rows.filter(r => r.cls.code === "ATTEMPT").length;
+      const cntNear = rows.filter(r => r.cls.code === "NEAR").length;
+
+      const pillsEl = document.getElementById("rt-mon-summary-pills");
+      if (pillsEl) {
+        pillsEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded bg-white border border-slate-200 font-semibold text-slate-700">감시 대상 <strong>${cntAll}</strong>개</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-bold text-emerald-800">🚀 돌파 진행 <strong>${cntBo}</strong></span>
+          <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 font-bold text-amber-800">⚠️ 거래량 대기 <strong>${cntAtt}</strong></span>
+          <span class="px-2 py-0.5 rounded bg-blue-50 border border-blue-200 font-bold text-blue-800">🎯 돌파 직전 <strong>${cntNear}</strong></span>
+        `;
+      }
+
+      let filtered = rows;
+      if (rtMonitorFilter === "breakout") filtered = rows.filter(r => r.cls.code === "BREAKOUT");
+      else if (rtMonitorFilter === "attempt") filtered = rows.filter(r => r.cls.code === "ATTEMPT");
+      else if (rtMonitorFilter === "near") filtered = rows.filter(r => r.cls.code === "NEAR");
+      else if (rtMonitorFilter === "watch") filtered = rows.filter(r => watchlist.has(r.stock.ticker));
+
+      filtered.sort((a, b) => (a.cls.rank - b.cls.rank) || ((b.cls.pivDistPct ?? -999) - (a.cls.pivDistPct ?? -999)));
+
+      const tbody = document.getElementById("rt-mon-tbody");
+      if (!tbody) return;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-5 text-center text-slate-400">해당 조건에 맞는 감시 종목이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(({ stock, tag, q, cls }) => {
+        const star = watchlist.has(stock.ticker) ? "★" : "☆";
+        const priceHtml = q
+          ? `<div class="font-bold text-slate-900">$${Number(q.price).toFixed(2)}</div><div class="text-[10px] font-semibold ${(q.change_pct || 0) >= 0 ? "text-rose-600" : "text-blue-600"}">${q.change_pct != null ? `${q.change_pct >= 0 ? "+" : ""}${Number(q.change_pct).toFixed(2)}%` : "-"}</div>`
+          : `<span class="text-slate-400">미조회</span>`;
+        const distHtml = cls.pivDistPct !== null
+          ? `<div class="font-bold text-slate-800">$${Number(stock.pivot).toFixed(2)}</div><div class="text-[10px] font-bold ${cls.pivDistPct >= 0 ? "text-emerald-700" : "text-slate-500"}">${cls.pivDistPct >= 0 ? "+" : ""}${cls.pivDistPct.toFixed(2)}%</div>`
+          : `$${Number(stock.pivot).toFixed(2)}`;
+        let volHtml = `<span class="text-slate-400">-</span>`;
+        if (q && q.volume != null) {
+          const paceStr = cls.volPaceRatio !== null ? `<span class="font-extrabold ${cls.volPaceRatio >= 1.40 ? "text-emerald-700" : "text-slate-700"}">${cls.volPaceRatio.toFixed(2)}배</span>` : "-";
+          const rawStr = cls.rawVolRatio !== null ? `누적 ${cls.rawVolRatio.toFixed(2)}배` : `${Number(q.volume).toLocaleString()}주`;
+          volHtml = `<div>${paceStr}</div><div class="text-[10px] text-slate-500">${rawStr}</div>`;
+        }
+        return `
+          <tr class="hover:bg-slate-50 cursor-pointer ${cls.code === "BREAKOUT" ? "bg-emerald-50/40" : ""}" onclick="state.selectedTicker='${stock.ticker}';renderQuickPanel(stocks.find(x=>x.ticker==='${stock.ticker}'));">
+            <td class="py-2 px-3 whitespace-nowrap"><span class="text-amber-500 mr-1">${star}</span><strong class="text-slate-900">${stock.ticker}</strong> <span class="text-[10px] text-slate-400">RS ${stock.system_rs_rank}</span></td>
+            <td class="py-2 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${tag}</span></td>
+            <td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">${priceHtml}</td>
+            <td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">${distHtml}</td>
+            <td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">${volHtml}</td>
+            <td class="py-2 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${cls.badgeCls}">${cls.label}</span></td>
+            <td class="py-2 px-2 text-center whitespace-nowrap"><button type="button" onclick="event.stopPropagation();state.selectedTicker='${stock.ticker}';switchTab('setups');" class="px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10px] border border-indigo-200">차트</button></td>
+          </tr>`;
+      }).join("");
+    }
+
+        function renderSetupRealtimeBar() {
       const bar = document.getElementById("setup-rt-bar");
       const info = document.getElementById("setup-rt-info");
       if (!bar || !info) return;
@@ -6223,7 +6461,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v87 (2026-12-15 22:12) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v88 (2026-12-15 23:40) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -6530,7 +6768,34 @@ python -m unittest discover -s tests -v</pre>
     });
     document.getElementById("btn-rt-refresh")?.addEventListener("click", () => {
       const targets = [state.selectedTicker, ...watchlist, ...openPositions.map(p => p.ticker)];
-      fetchRealtimeQuotes(targets, false).then(() => renderSetupsTab());
+      fetchRealtimeQuotes(targets, false).then(() => { renderSetupsTab(); renderRealtimeBreakoutMonitor(); });
+    });
+    document.getElementById("btn-rt-mon-scan")?.addEventListener("click", () => scanRealtimeBreakouts(false));
+    document.querySelectorAll(".rt-mon-filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        rtMonitorFilter = btn.dataset.rtFilter || "all";
+        document.querySelectorAll(".rt-mon-filter-btn").forEach(b => {
+          const act = b.dataset.rtFilter === rtMonitorFilter;
+          b.className = act ? "rt-mon-filter-btn px-2 py-1 rounded-md font-semibold bg-slate-900 text-white" : "rt-mon-filter-btn px-2 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700";
+        });
+        renderRealtimeBreakoutMonitor();
+      });
+    });
+    document.getElementById("chk-rt-auto-poll")?.addEventListener("change", (e) => {
+      if (rtAutoPollTimer) { clearInterval(rtAutoPollTimer); rtAutoPollTimer = null; }
+      if (e.target.checked) {
+        if (!realtimeStatus.configured) { e.target.checked = false; showToast("토스 실시간 API 연결 후 사용 가능합니다"); return; }
+        scanRealtimeBreakouts(true);
+        rtAutoPollTimer = setInterval(() => scanRealtimeBreakouts(true), 15000);
+        showToast("15초 간격 장중 피벗 돌파 자동 감시를 시작했습니다");
+      } else {
+        showToast("자동 감시를 중지했습니다");
+      }
+    });
+    document.getElementById("chk-rt-notify")?.addEventListener("change", (e) => {
+      if (e.target.checked && typeof Notification !== "undefined" && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
     });
     document.getElementById("btn-export-user-state")?.addEventListener("click", () => {
       const payload = {
@@ -6599,7 +6864,7 @@ python -m unittest discover -s tests -v</pre>
       const base = window.location.origin + window.location.pathname;
       window.location.replace(base + "?_t=" + Date.now() + (window.location.hash || ""));
     });
-    checkRealtimeStatus();
+    checkRealtimeStatus().then(() => { if (realtimeStatus.configured) scanRealtimeBreakouts(true); });
     lucide.createIcons();
     renderDashboard();
     calculateRiskPlanUI();

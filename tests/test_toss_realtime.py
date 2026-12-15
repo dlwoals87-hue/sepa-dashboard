@@ -37,6 +37,10 @@ class TestTossRealtime(unittest.TestCase):
         wk = toss_realtime.get_us_market_session(datetime(2026, 12, 5, 15, 0, tzinfo=timezone.utc))
         self.assertEqual(wk["session"], "CLOSED")
         self.assertTrue(wk["is_extended_hours"])
+        self.assertEqual(wk["market_progress"], 1.0)
+        self.assertEqual(reg["et_elapsed_min"], 30)
+        self.assertAlmostEqual(reg["market_progress"], 30 / 390.0, places=3)
+        self.assertEqual(pre["market_progress"], 0.0)
 
     def test_parse_quote_item(self):
         sess = {"session": "REGULAR", "session_label": "정규장", "is_extended_hours": False, "kst_time": "2026-12-02 23:45:00"}

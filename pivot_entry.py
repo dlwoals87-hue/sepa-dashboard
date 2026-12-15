@@ -24,6 +24,8 @@ def evaluate_entry_status(
             "d1_open_status": "UNAVAILABLE",
             "pivot_distance_pct": None,
             "vol_ratio": None,
+            "avg_vol_50": None,
+            "last_volume": None,
             "reason": "필수 주가·거래량 또는 피벗 데이터 부족",
         }
 
@@ -42,6 +44,8 @@ def evaluate_entry_status(
             "d1_open_status": "MARKET_PAUSE",
             "pivot_distance_pct": pivot_dist_pct,
             "vol_ratio": vol_ratio,
+            "avg_vol_50": int(round(avg_vol_50)),
+            "last_volume": int(round(vol_now)),
             "reason": "시장 상태 RISK_OFF(신규 매수 중단)로 진입 차단",
         }
 
@@ -74,6 +78,8 @@ def evaluate_entry_status(
             "d1_open_status": d1_status,
             "pivot_distance_pct": pivot_dist_pct,
             "vol_ratio": vol_ratio,
+            "avg_vol_50": int(round(avg_vol_50)),
+            "last_volume": int(round(vol_now)),
             "reason": f"EOD 돌파 확인(거래량 {vol_ratio}x >= {cfg.breakout_volume_mult}x)",
         }
 
@@ -100,5 +106,7 @@ def evaluate_entry_status(
         "d1_open_status": "NOT_TRIGGERED",
         "pivot_distance_pct": pivot_dist_pct,
         "vol_ratio": vol_ratio,
+            "avg_vol_50": int(round(avg_vol_50)),
+            "last_volume": int(round(vol_now)),
         "reason": reason,
     }
