@@ -7,13 +7,13 @@
   "new_signals_blocked": true,
   "new_signals_block_reason": "시장 상태 RISK_OFF (정책 A 전면 차단 — Shadow 관찰 추적만 기록)",
   "tracking_delayed_count": 0,
-  "engine_version": "pattern_engine_v71",
+  "engine_version": "pattern_engine_v72",
   "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
   "total_signals": 0,
   "open_count": 0,
   "skipped_count": 0,
-  "shadow_count": 0,
-  "shadow_open_count": 0,
+  "shadow_count": 2,
+  "shadow_open_count": 2,
   "summary": {
     "closed_count": 0,
     "win_rate_pct": null,
@@ -29,8 +29,8 @@
     "avg_loss_r": null,
     "expectancy_r": null,
     "profit_factor": null,
-    "total": 0,
-    "open_count": 0,
+    "total": 2,
+    "open_count": 2,
     "skipped_count": 0
   },
   "all_strategy_summary": {
@@ -40,12 +40,114 @@
     "avg_loss_r": null,
     "expectancy_r": null,
     "profit_factor": null,
-    "total": 0,
-    "open_count": 0,
+    "total": 2,
+    "open_count": 2,
     "skipped_count": 0
   },
   "by_regime": {},
-  "data_quality_warnings": [],
+  "data_quality_warnings": [
+    {
+      "ticker": "VRSN",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=324.2900085449219, high=329.260009765625, pivot=343.88)"
+    },
+    {
+      "ticker": "PAG",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=212.3699951171875, high=213.24000549316406, pivot=214.03)"
+    },
+    {
+      "ticker": "MICC",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=20.549999237060547, high=20.81999969482422, pivot=20.92)"
+    },
+    {
+      "ticker": "SKY",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=93.86000061035156, high=98.6500015258789, pivot=100.9)"
+    },
+    {
+      "ticker": "RXO",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=28.829999923706055, high=29.40999984741211, pivot=29.84)"
+    },
+    {
+      "ticker": "ZIM",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=32.189998626708984, high=32.5, pivot=32.83)"
+    },
+    {
+      "ticker": "MLAB",
+      "date": "2026-12-15",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=145.9499969482422, high=152.85000610351562, pivot=155.11)"
+    }
+  ],
   "signals": [],
-  "shadow_signals": []
+  "shadow_signals": [
+    {
+      "signal_id": "SHADOW-20261215-XERS",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-15",
+      "ticker": "XERS",
+      "name": "Xeris Biopharma Holdings, Inc.",
+      "sector": "Health Care",
+      "engine_version": "pattern_engine_v72",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 99 + BLOCKED BY MARKET (거래량 1.44x)",
+      "regime": "RISK_OFF",
+      "rs": 99,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 19.32,
+      "vol_ratio": 1.44,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-15",
+      "events": [
+        {
+          "date": "2026-12-15",
+          "action": "SIGNAL",
+          "price": 19.32,
+          "note": "VCP + 피벗($19.32) 돌파 확인 (거래량 1.44x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)"
+    },
+    {
+      "signal_id": "SHADOW-20261215-KOD",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-15",
+      "ticker": "KOD",
+      "name": "Kodiak Sciences Inc.",
+      "sector": "Health Care",
+      "engine_version": "pattern_engine_v72",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 99 + BLOCKED BY MARKET (거래량 3.61x)",
+      "regime": "RISK_OFF",
+      "rs": 99,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 123.0,
+      "vol_ratio": 3.61,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-15",
+      "events": [
+        {
+          "date": "2026-12-15",
+          "action": "SIGNAL",
+          "price": 123.0,
+          "note": "VCP + 피벗($123.0) 돌파 확인 (거래량 3.61x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)"
+    }
+  ]
 }
