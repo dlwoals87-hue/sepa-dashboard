@@ -670,7 +670,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                     return a_map
             return {}
 
-        q_eps_map = _extract_q_map(["EarningsPerShareDiluted", "EarningsPerShareBasic"])
+        q_eps_map = _extract_q_map(["EarningsPerShareDiluted", "EarningsPerShareBasic", "IncomeLossFromContinuingOperationsPerDilutedShare", "IncomeLossFromContinuingOperationsPerBasicShare"])
         q_rev_map = _extract_q_map([
             "RevenueFromContractWithCustomerExcludingAssessedTax",
             "RevenueFromContractWithCustomerIncludingAssessedTax",
@@ -701,7 +701,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             else:
                 q_eps_yoy.append(None)
 
-        a_eps_map = _extract_a_map(["EarningsPerShareDiluted", "EarningsPerShareBasic"])
+        a_eps_map = _extract_a_map(["EarningsPerShareDiluted", "EarningsPerShareBasic", "IncomeLossFromContinuingOperationsPerDilutedShare", "IncomeLossFromContinuingOperationsPerBasicShare"])
         a_rev_map = _extract_a_map([
             "RevenueFromContractWithCustomerExcludingAssessedTax",
             "RevenueFromContractWithCustomerIncludingAssessedTax",
@@ -899,19 +899,6 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         "prior_regime_date": prior_reg_dt,
         "regime_history": regime_history,
     }
-
-    # Top-20 VCP candidates: render Candlestick+Volume PNGs and run visual quality inspection
-    try:
-        from vcp_chart_vision import evaluate_top_vcp_charts
-        vis_res = evaluate_top_vcp_charts(
-            analyzed_stocks=analyzed_stocks,
-            ohlcv_map=ohlcv_map,
-            out_dir=os.path.join("data", "vcp_charts"),
-            top_n=20,
-        )
-        print(f"[INFO] VCP 차트 이미지 시각 점검 완료: {len(vis_res)}개 종목")
-    except Exception as _vis_err:
-        print(f"[WARN] VCP 차트 이미지 시각 점검 건너뜀: {_vis_err}")
 
     tracker_path = os.path.join("data", "signal_tracker.json")
     signal_tracker_payload = execute_tracker_update_safe(
