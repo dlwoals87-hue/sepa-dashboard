@@ -22,7 +22,10 @@ import urllib.parse
 import sys
 import webbrowser
 
-import yfinance as yf
+try:
+    import yfinance as yf
+except ImportError:
+    yf = None
 
 from run_pipeline import run_sepa_pipeline
 try:
@@ -99,6 +102,66 @@ def _extract_fin_table(stmt) -> dict:
 
     return {"labels": labels, "revenueB": rev_b, "netIncomeB": ni_b, "eps": eps_list}
 
+
+
+def _fin_label_sort_key(lbl: str, is_quarterly: bool):
+    s = str(lbl or "").strip()
+    if s == "TTM":
+        return (9999, 99)
+    if is_quarterly and s.startswith("Q") and "'" in s:
+        try:
+            q_part, y_part = s.split("'", 1)
+            q_num = int(q_part[1:].strip())
+            yr = int(y_part.strip())
+            yr_full = 2000 + yr if yr < 100 else yr
+            return (yr_full, q_num)
+        except Exception:
+            pass
+    try:
+        return (int(s[:4]), 0)
+    except Exception:
+        return (0, 0)
+
+
+def _merge_fin_tables(sec_tbl: dict, yf_tbl: dict, is_quarterly: bool) -> dict:
+    sec_tbl = sec_tbl or {}
+    yf_tbl = yf_tbl or {}
+    merged = {}
+
+    def _ingest(tbl, prefer_existing=True):
+        labels = tbl.get("labels") or []
+        revs = tbl.get("revenueB") or []
+        nis = tbl.get("netIncomeB") or []
+        epss = tbl.get("eps") or []
+        for i, lbl in enumerate(labels):
+            if not lbl:
+                continue
+            cur = merged.setdefault(lbl, {"revenueB": None, "netIncomeB": None, "eps": None})
+            rv = revs[i] if i < len(revs) else None
+            nv = nis[i] if i < len(nis) else None
+            ev = epss[i] if i < len(epss) else None
+            if rv is not None and (not prefer_existing or cur["revenueB"] is None):
+                cur["revenueB"] = rv
+            if nv is not None and (not prefer_existing or cur["netIncomeB"] is None):
+                cur["netIncomeB"] = nv
+            if ev is not None and (not prefer_existing or cur["eps"] is None):
+                cur["eps"] = ev
+
+    # Prefer SEC EDGAR official values for missing fields/earlier quarters, while keeping YF latest if SEC hasn't filed yet
+    _ingest(yf_tbl, prefer_existing=False)
+    _ingest(sec_tbl, prefer_existing=False)
+    # Wait: if YF has a value and SEC also has a value, SEC XBRL is official 10-Q/10-K GAAP;
+    # however YF may have a fresher quarter not yet in static JSON. Above keeps SEC where both exist and YF where SEC is missing!
+    ordered_labels = sorted(merged.keys(), key=lambda x: _fin_label_sort_key(x, is_quarterly))
+    if is_quarterly and len(ordered_labels) > 8:
+        ordered_labels = ordered_labels[-8:]
+    return {
+        "labels": ordered_labels,
+        "revenueB": [merged[l]["revenueB"] for l in ordered_labels],
+        "netIncomeB": [merged[l]["netIncomeB"] for l in ordered_labels],
+        "eps": [merged[l]["eps"] for l in ordered_labels],
+        "epsYoY": [],
+    }
 
 def _compute_yoy(vals, lag):
     out = []
@@ -182,23 +245,60 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 return
             try:
-                tk = yf.Ticker(ticker)
-                ann = _extract_fin_table(tk.income_stmt)
-                ann["labels"] = [l.split(" ")[1].replace("'", "20") if "'" in l else l[:4] for l in ann["labels"]]
-                qtr = _extract_fin_table(tk.quarterly_income_stmt)
-                # Append TTM (sum of last 4 quarters) to Annual just like Finviz
+                sec_data = None
+                for fp in (f"data/financials/t_{ticker}.json", f"data/financials/{ticker}.json"):
+                    if os.path.exists(fp):
+                        try:
+                            with open(fp, "r", encoding="utf-8") as sf:
+                                sec_data = json.load(sf)
+                            break
+                        except Exception:
+                            sec_data = None
+
+                yf_ann = {"labels": [], "revenueB": [], "netIncomeB": [], "eps": [], "epsYoY": []}
+                yf_qtr = {"labels": [], "revenueB": [], "netIncomeB": [], "eps": [], "epsYoY": []}
+                info_sec = None
+                try:
+                    tk = yf.Ticker(ticker)
+                    yf_ann = _extract_fin_table(tk.income_stmt)
+                    yf_ann["labels"] = [l.split(" ")[1].replace("'", "20") if "'" in l else l[:4] for l in yf_ann["labels"]]
+                    yf_qtr = _extract_fin_table(tk.quarterly_income_stmt)
+                    info_sec = (tk.info or {}).get("sector")
+                except Exception:
+                    if not sec_data:
+                        raise
+
+                sec_ann = (sec_data or {}).get("annual") or {}
+                sec_qtr = (sec_data or {}).get("quarterly") or {}
+                if not info_sec and isinstance(sec_data, dict):
+                    info_sec = (sec_data.get("profile") or {}).get("sector") or sec_data.get("sector")
+
+                ann = _merge_fin_tables(sec_ann, yf_ann, is_quarterly=False)
+                qtr = _merge_fin_tables(sec_qtr, yf_qtr, is_quarterly=True)
+
+                # Recompute TTM (sum of last 4 quarters) cleanly after SEC+YF merge
                 if len(qtr["labels"]) >= 4:
-                    ttm_rev = sum(x for x in qtr["revenueB"][-4:] if x is not None)
-                    ttm_ni = sum(x for x in qtr["netIncomeB"][-4:] if x is not None)
-                    ttm_eps = sum(x for x in qtr["eps"][-4:] if x is not None)
-                    ann["labels"].append("TTM")
-                    ann["revenueB"].append(round(ttm_rev, 2))
-                    ann["netIncomeB"].append(round(ttm_ni, 2))
-                    ann["eps"].append(round(ttm_eps, 2))
+                    q_rev4 = qtr["revenueB"][-4:]
+                    q_ni4 = qtr["netIncomeB"][-4:]
+                    q_eps4 = qtr["eps"][-4:]
+                    ttm_rev = round(sum(x for x in q_rev4 if x is not None), 2) if any(x is not None for x in q_rev4) else None
+                    ttm_ni = round(sum(x for x in q_ni4 if x is not None), 2) if any(x is not None for x in q_ni4) else None
+                    ttm_eps = round(sum(x for x in q_eps4 if x is not None), 2) if sum(1 for x in q_eps4 if x is not None) == 4 else None
+                    if "TTM" in ann["labels"]:
+                        ti = ann["labels"].index("TTM")
+                        if ann["revenueB"][ti] is None: ann["revenueB"][ti] = ttm_rev
+                        if ann["netIncomeB"][ti] is None: ann["netIncomeB"][ti] = ttm_ni
+                        if ann["eps"][ti] is None: ann["eps"][ti] = ttm_eps
+                    else:
+                        ann["labels"].append("TTM")
+                        ann["revenueB"].append(ttm_rev)
+                        ann["netIncomeB"].append(ttm_ni)
+                        ann["eps"].append(ttm_eps)
+
                 ann["epsYoY"] = _compute_yoy(ann["eps"], 1)
                 qtr["epsYoY"] = _compute_yoy(qtr["eps"], 4)
-                info_sec = (tk.info or {}).get("sector")
-                payload = json.dumps({"ticker": ticker, "sector": info_sec, "annual": ann, "quarterly": qtr}).encode("utf-8")
+                src_lbl = "SEC EDGAR + Yahoo Finance" if sec_data else "Yahoo Finance"
+                payload = json.dumps({"ticker": ticker, "sector": info_sec, "source": src_lbl, "annual": ann, "quarterly": qtr}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.end_headers()

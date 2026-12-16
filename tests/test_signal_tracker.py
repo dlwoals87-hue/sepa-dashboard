@@ -1143,5 +1143,53 @@ class TestSignalTracker(unittest.TestCase):
         self.assertEqual(rec, ["SHD1"])
         self.assertIn("2026-12-03", [d.strftime("%Y-%m-%d") for d in ohlcv_map["SHD1"].index])
 
+
+    def test_36_shadow_risk_off_captures_blocked_by_market_breakout(self):
+        td = "2026-12-15"
+        df = pd.DataFrame({"Open": [98.0, 99.0], "High": [99.0, 103.0], "Low": [97.0, 98.5], "Close": [98.5, 102.0], "Volume": [100000, 200000]}, index=pd.to_datetime(["2026-12-14", td]))
+        spy_df = pd.DataFrame({"Open": [500.0, 500.0], "High": [501.0, 501.0], "Low": [499.0, 498.0], "Close": [500.0, 499.0], "Volume": [1000000, 1000000]}, index=pd.to_datetime(["2026-12-14", td]))
+        qqq_df = pd.DataFrame({"Open": [400.0, 400.0], "High": [401.0, 401.0], "Low": [399.0, 398.0], "Close": [400.0, 399.0], "Volume": [1000000, 1000000]}, index=pd.to_datetime(["2026-12-14", td]))
+        analyzed = [
+            {
+                "ticker": "BTSG",
+                "name": "BrightSpring",
+                "sector": "Healthcare",
+                "universe_status": "ACTIONABLE",
+                "tt_status": "PASS",
+                "system_rs_rank": 93,
+                "pattern_status": "VCP_VALIDATED",
+                "entry_status": "BLOCKED BY MARKET",
+                "pivot": 100.0,
+                "vol_ratio": 1.85,
+                "analysis_trade_date": td,
+            },
+            {
+                "ticker": "LOWV",
+                "name": "LowVol",
+                "sector": "Tech",
+                "universe_status": "ACTIONABLE",
+                "tt_status": "PASS",
+                "system_rs_rank": 90,
+                "pattern_status": "VCP_VALIDATED",
+                "entry_status": "BLOCKED BY MARKET",
+                "pivot": 100.0,
+                "vol_ratio": 1.10,
+                "analysis_trade_date": td,
+            },
+        ]
+        with tempfile.TemporaryDirectory() as tmpd, patch("signal_tracker.get_latest_completed_us_trading_day", return_value=td), patch("signal_tracker.validate_spy_freshness", return_value=(True, "OK")), patch("signal_tracker.validate_index_freshness", return_value=(True, "OK")), patch("signal_tracker.validate_index_sufficiency", return_value=(True, "OK")):
+            res = update_signal_tracker(
+                analyzed_stocks=analyzed,
+                ohlcv_map={"BTSG": df, "LOWV": df, "SPY": spy_df, "QQQ": qqq_df},
+                regime={"regime": "RISK_OFF"},
+                tracker_path=os.path.join(tmpd, "tracker.json"),
+                allow_new_signals=True,
+                trade_date=td,
+            )
+        self.assertEqual(len(res["signals"]), 0)
+        self.assertEqual(len(res["shadow_signals"]), 1)
+        self.assertEqual(res["shadow_signals"][0]["ticker"], "BTSG")
+
+
 if __name__ == "__main__":
     unittest.main()

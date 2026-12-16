@@ -64,5 +64,29 @@ class TestTossRealtime(unittest.TestCase):
         self.assertEqual(parsed["price"], 126.5)
 
 
+
+    def test_merge_sec_and_yf_financials_fills_missing_eps(self):
+        import start_dashboard as sd
+        sec_q = {
+            "labels": ["Q1 '25", "Q2 '25", "Q3 '25", "Q4 '25", "Q1 '26", "Q2 '26"],
+            "revenueB": [3.0, 3.1, 3.33, 3.55, 3.61, 3.87],
+            "netIncomeB": [0.02, 0.04, 0.06, 0.08, 0.15, 0.08],
+            "eps": [0.10, 0.18, 0.25, 0.35, 0.68, 0.36],
+        }
+        yf_q = {
+            "labels": ["Q1 '25", "Q2 '25", "Q3 '25", "Q4 '25", "Q1 '26", "Q2 '26", "Q3 '26"],
+            "revenueB": [None, None, 3.33, 3.55, 3.61, 3.87, 4.21],
+            "netIncomeB": [None, None, 0.06, 0.08, 0.15, 0.08, 0.10],
+            "eps": [None, None, None, None, None, None, None],
+        }
+        merged = sd._merge_fin_tables(sec_q, yf_q, is_quarterly=True)
+        self.assertEqual(merged["labels"], ["Q1 '25", "Q2 '25", "Q3 '25", "Q4 '25", "Q1 '26", "Q2 '26", "Q3 '26"])
+        self.assertEqual(merged["revenueB"][0], 3.0)
+        self.assertEqual(merged["revenueB"][-1], 4.21)
+        self.assertEqual(merged["eps"][0], 0.10)
+        self.assertEqual(merged["eps"][4], 0.68)
+        self.assertIsNone(merged["eps"][-1])
+
+
 if __name__ == "__main__":
     unittest.main()

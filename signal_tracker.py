@@ -28,7 +28,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from zoneinfo import ZoneInfo
 
 
-ENGINE_VERSION = "pattern_engine_v71"
+ENGINE_VERSION = "pattern_engine_v72"
 US_EASTERN = ZoneInfo("America/New_York")
 US_MARKET_CLOSE_CUTOFF = dt_time(16, 15)
 
@@ -675,7 +675,10 @@ def update_signal_tracker(
                 and st.get("tt_status") == "PASS"
                 and (st.get("system_rs_rank") or 0) >= 70
                 and st.get("pattern_status") in ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED")
-                and st.get("entry_status") in ("EOD CONFIRMED", "ACTIONABLE")
+                and (
+                    st.get("entry_status") in ("EOD CONFIRMED", "ACTIONABLE")
+                    or (track_mode == "SHADOW_RISK_OFF" and st.get("entry_status") == "BLOCKED BY MARKET")
+                )
             ):
                 continue
 
@@ -735,6 +738,8 @@ def update_signal_tracker(
             vol_r = st.get("vol_ratio")
             if vol_r is None or not math.isfinite(float(vol_r)) or float(vol_r) <= 0:
                 data_quality_warnings.append({"ticker": sym, "date": trade_date, "stage": "NEW_SIGNAL", "reason": "INVALID_VOL_RATIO"})
+                continue
+            if track_mode == "SHADOW_RISK_OFF" and st.get("entry_status") == "BLOCKED BY MARKET" and float(vol_r) < 1.40:
                 continue
 
             pat_st = st.get("pattern_status")
