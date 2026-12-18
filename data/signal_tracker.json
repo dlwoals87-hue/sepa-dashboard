@@ -45,38 +45,7 @@
     "skipped_count": 0
   },
   "by_regime": {},
-  "data_quality_warnings": [
-    {
-      "ticker": "MICC",
-      "date": "2026-12-16",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=20.6299991607666, high=20.764999389648438, pivot=20.92)"
-    },
-    {
-      "ticker": "BRZE",
-      "date": "2026-12-16",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=46.560001373291016, high=46.75, pivot=46.81)"
-    },
-    {
-      "ticker": "SKY",
-      "date": "2026-12-16",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=93.0, high=94.62000274658203, pivot=100.9)"
-    },
-    {
-      "ticker": "RXO",
-      "date": "2026-12-16",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=28.979999542236328, high=29.100000381469727, pivot=29.84)"
-    },
-    {
-      "ticker": "MLAB",
-      "date": "2026-12-16",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=151.52000427246094, high=152.77000427246094, pivot=155.11)"
-    }
-  ],
+  "data_quality_warnings": [],
   "signals": [],
   "shadow_signals": [
     {
