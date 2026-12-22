@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-17",
-  "last_run_date": "2026-12-17",
-  "last_success_date": "2026-12-17",
+  "updated_at": "2026-12-21",
+  "last_run_date": "2026-12-21",
+  "last_success_date": "2026-12-21",
   "update_status": "OK",
   "stale_warning": false,
   "new_signals_blocked": true,
@@ -12,8 +12,8 @@
   "total_signals": 0,
   "open_count": 0,
   "skipped_count": 0,
-  "shadow_count": 3,
-  "shadow_open_count": 2,
+  "shadow_count": 5,
+  "shadow_open_count": 3,
   "summary": {
     "closed_count": 0,
     "win_rate_pct": null,
@@ -23,31 +23,150 @@
     "profit_factor": null
   },
   "shadow_summary": {
-    "closed_count": 0,
-    "win_rate_pct": null,
-    "avg_win_r": null,
-    "avg_loss_r": null,
-    "expectancy_r": null,
-    "profit_factor": null,
-    "total": 3,
-    "open_count": 2,
+    "closed_count": 1,
+    "win_rate_pct": 100.0,
+    "avg_win_r": 2.13,
+    "avg_loss_r": 0.0,
+    "expectancy_r": 2.13,
+    "profit_factor": "INF",
+    "total": 5,
+    "open_count": 3,
     "skipped_count": 1
   },
   "all_strategy_summary": {
-    "closed_count": 0,
-    "win_rate_pct": null,
-    "avg_win_r": null,
-    "avg_loss_r": null,
-    "expectancy_r": null,
-    "profit_factor": null,
-    "total": 3,
-    "open_count": 2,
+    "closed_count": 1,
+    "win_rate_pct": 100.0,
+    "avg_win_r": 2.13,
+    "avg_loss_r": 0.0,
+    "expectancy_r": 2.13,
+    "profit_factor": "INF",
+    "total": 5,
+    "open_count": 3,
     "skipped_count": 1
   },
   "by_regime": {},
-  "data_quality_warnings": [],
+  "data_quality_warnings": [
+    {
+      "ticker": "ITT",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=229.6699981689453, high=230.2100067138672, pivot=233.32)"
+    },
+    {
+      "ticker": "CR",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=227.1199951171875, high=227.74000549316406, pivot=230.22)"
+    },
+    {
+      "ticker": "MICC",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=19.93000030517578, high=20.010000228881836, pivot=20.92)"
+    },
+    {
+      "ticker": "BRZE",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=46.650001525878906, high=46.7400016784668, pivot=46.81)"
+    },
+    {
+      "ticker": "SKY",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=92.27999877929688, high=93.91000366210938, pivot=100.9)"
+    },
+    {
+      "ticker": "RXO",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=29.479999542236328, high=29.719999313354492, pivot=30.0)"
+    },
+    {
+      "ticker": "GEO",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=33.93000030517578, high=34.84000015258789, pivot=35.18)"
+    },
+    {
+      "ticker": "CXW",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=32.11000061035156, high=32.95000076293945, pivot=35.02)"
+    },
+    {
+      "ticker": "RGR",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=51.529998779296875, high=54.16999816894531, pivot=56.0)"
+    },
+    {
+      "ticker": "MLAB",
+      "date": "2026-12-21",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=154.4499969482422, high=156.8699951171875, pivot=156.87)"
+    }
+  ],
   "signals": [],
   "shadow_signals": [
+    {
+      "signal_id": "SHADOW-20261221-JOYY",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-21",
+      "ticker": "JOYY",
+      "name": "JOYY Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v72",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 92 + BLOCKED BY MARKET (거래량 2.75x)",
+      "regime": "RISK_OFF",
+      "rs": 92,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 85.15,
+      "vol_ratio": 2.75,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-21",
+      "events": [
+        {
+          "date": "2026-12-21",
+          "action": "SIGNAL",
+          "price": 85.15,
+          "note": "VCP + 피벗($85.15) 돌파 확인 (거래량 2.75x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)"
+    },
+    {
+      "signal_id": "SHADOW-20261221-RAL",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-21",
+      "ticker": "RAL",
+      "name": "Ralliant Corp",
+      "sector": "Industrials",
+      "engine_version": "pattern_engine_v72",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 92 + BLOCKED BY MARKET (거래량 2.45x)",
+      "regime": "RISK_OFF",
+      "rs": 92,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 79.22,
+      "vol_ratio": 2.45,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-21",
+      "events": [
+        {
+          "date": "2026-12-21",
+          "action": "SIGNAL",
+          "price": 79.22,
+          "note": "VCP + 피벗($79.22) 돌파 확인 (거래량 2.45x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)"
+    },
     {
       "signal_id": "SHADOW-20261216-ALKS",
       "track_mode": "SHADOW_RISK_OFF",
@@ -101,7 +220,7 @@
       "pivot": 19.32,
       "vol_ratio": 1.44,
       "status": "OPEN",
-      "last_updated_date": "2026-12-17",
+      "last_updated_date": "2026-12-21",
       "events": [
         {
           "date": "2026-12-15",
@@ -128,10 +247,10 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 20.65,
-      "current_price": 20.64,
-      "max_r": 0.3,
-      "current_r": 0.29
+      "peak_price": 20.84,
+      "current_price": 20.74,
+      "max_r": 0.43,
+      "current_r": 0.36
     },
     {
       "signal_id": "SHADOW-20261215-KOD",
@@ -150,8 +269,8 @@
       "pattern_status": "VCP_REVIEW_REQUIRED",
       "pivot": 123.0,
       "vol_ratio": 3.61,
-      "status": "OPEN",
-      "last_updated_date": "2026-12-17",
+      "status": "CLOSED_WIN",
+      "last_updated_date": "2026-12-18",
       "events": [
         {
           "date": "2026-12-15",
@@ -184,9 +303,15 @@
           "price": 145.7,
           "sell_weight": 0.3333,
           "note": "+3R 도달 → 추가 분할익절 + 보호선 +2R($137.27) 상향"
+        },
+        {
+          "date": "2026-12-18",
+          "action": "EXIT_STOP",
+          "price": 132.14,
+          "note": "시가 갭하락 손절/보호선 청산 ($132.14) → 최종 +2.13R"
         }
       ],
-      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "note": "시가 갭하락 손절/보호선 청산 ($132.14)",
       "entry_date": "2026-12-16",
       "entry_regime": "RISK_OFF",
       "entry_price": 120.41,
@@ -201,7 +326,10 @@
       "peak_price": 146.38,
       "current_price": 134.4,
       "max_r": 3.08,
-      "current_r": 2.22
+      "current_r": 2.22,
+      "exit_date": "2026-12-18",
+      "exit_price": 132.14,
+      "final_r": 2.13
     }
   ]
 }
