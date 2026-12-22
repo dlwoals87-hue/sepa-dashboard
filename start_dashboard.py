@@ -4,6 +4,7 @@ import functools
 import http.server
 import json
 import os
+import re
 import sys
 
 if "--bg" in sys.argv or sys.stdout is None or sys.stderr is None:
@@ -67,6 +68,19 @@ def _get_avg_vol_50_map():
     except Exception:
         return {}
 ALLOWED_PERIODS = {"1y", "2y", "5y", "10y", "max"}
+TICKER_RE = re.compile(r"[A-Z0-9][A-Z0-9.^=-]{0,14}")
+
+# Only what the dashboard page needs. Everything else (.env, toss_keys.json, .git, logs, source) returns 404.
+PUBLIC_FILES = {
+    "/index.html", "/investment_dashboard_v2.html", "/manifest.webmanifest", "/sepa-icon.svg",
+    "/sepa_dashboard_data.json", "/sepa_candidates.csv", "/sepa_report_v2.xlsx",
+}
+PUBLIC_DATA_RE = re.compile(r"/data/(?:(?:history|financials)/[A-Za-z0-9_.^=-]+\.json|vcp_charts/[A-Za-z0-9_.^=-]+\.png)")
+
+
+def is_public_path(url_path: str) -> bool:
+    path = urllib.parse.unquote(url_path)
+    return path in PUBLIC_FILES or PUBLIC_DATA_RE.fullmatch(path) is not None
 
 
 def _extract_fin_table(stmt) -> dict:
@@ -163,6 +177,23 @@ def _merge_fin_tables(sec_tbl: dict, yf_tbl: dict, is_quarterly: bool) -> dict:
         "epsYoY": [],
     }
 
+def _compute_quarterly_yoy(labels, vals):
+    """Compares each quarter with the SAME quarter one year earlier, matched by label (never by position)."""
+    by_key = {_fin_label_sort_key(l, True): v for l, v in zip(labels, vals)}
+    out = []
+    for lbl, cur in zip(labels, vals):
+        yr, q = _fin_label_sort_key(lbl, True)
+        prev = by_key.get((yr - 1, q))
+        out.append(None if cur is None or not prev else round(((cur - prev) / abs(prev)) * 100.0, 1))
+    return out
+
+
+def _last4_consecutive(labels) -> bool:
+    keys = [_fin_label_sort_key(l, True) for l in labels[-4:]]
+    idx = [yr * 4 + q for yr, q in keys]
+    return len(idx) == 4 and all(b - a == 1 for a, b in zip(idx, idx[1:]))
+
+
 def _compute_yoy(vals, lag):
     out = []
     for i in range(len(vals)):
@@ -179,6 +210,16 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
         ".webmanifest": "application/manifest+json",
         ".svg": "image/svg+xml",
     }
+    def send_head(self):
+        """Every static GET/HEAD goes through here, so nothing outside the allowlist is ever opened."""
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/":
+            path = self.path = "/investment_dashboard_v2.html"
+        if not is_public_path(path):
+            self.send_error(404, "Not Found")
+            return None
+        return super().send_head()
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         qs = urllib.parse.parse_qs(parsed.query)
@@ -186,7 +227,7 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
         if parsed.path == "/api/history":
             ticker = (qs.get("ticker", [""])[0] or "").strip().upper()
             period = (qs.get("period", ["5y"])[0] or "5y").lower()
-            if not ticker or period not in ALLOWED_PERIODS:
+            if not TICKER_RE.fullmatch(ticker) or period not in ALLOWED_PERIODS:
                 self.send_response(400)
                 self.end_headers()
                 self.wfile.write(b'{"error": "invalid parameters"}')
@@ -240,7 +281,7 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/financials":
             ticker = (qs.get("ticker", [""])[0] or "").strip().upper()
-            if not ticker:
+            if not TICKER_RE.fullmatch(ticker):
                 self.send_response(400)
                 self.end_headers()
                 return
@@ -277,7 +318,7 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
                 qtr = _merge_fin_tables(sec_qtr, yf_qtr, is_quarterly=True)
 
                 # Recompute TTM (sum of last 4 quarters) cleanly after SEC+YF merge
-                if len(qtr["labels"]) >= 4:
+                if _last4_consecutive(qtr["labels"]):
                     q_rev4 = qtr["revenueB"][-4:]
                     q_ni4 = qtr["netIncomeB"][-4:]
                     q_eps4 = qtr["eps"][-4:]
@@ -296,7 +337,7 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
                         ann["eps"].append(ttm_eps)
 
                 ann["epsYoY"] = _compute_yoy(ann["eps"], 1)
-                qtr["epsYoY"] = _compute_yoy(qtr["eps"], 4)
+                qtr["epsYoY"] = _compute_quarterly_yoy(qtr["labels"], qtr["eps"])
                 src_lbl = "SEC EDGAR + Yahoo Finance" if sec_data else "Yahoo Finance"
                 payload = json.dumps({"ticker": ticker, "sector": info_sec, "source": src_lbl, "annual": ann, "quarterly": qtr}).encode("utf-8")
                 self.send_response(200)

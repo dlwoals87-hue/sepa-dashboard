@@ -28,7 +28,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from zoneinfo import ZoneInfo
 
 
-ENGINE_VERSION = "pattern_engine_v72"
+ENGINE_VERSION = "pattern_engine_v73"
 US_EASTERN = ZoneInfo("America/New_York")
 US_MARKET_CLOSE_CUTOFF = dt_time(16, 15)
 

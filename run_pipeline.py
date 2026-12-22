@@ -17,7 +17,7 @@ except ImportError:
 from config import DEFAULT_CONFIG
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
-from fundamentals import analyze_fundamentals
+from fundamentals import align_quarters, analyze_fundamentals, quarter_key, quarters_are_consecutive
 from market_regime import build_regime_history, compute_prior_regime, evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
@@ -623,6 +623,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                 units = facts.get(tag, {}).get("units", {})
                 arr = units.get("USD/shares") or units.get("USD") or []
                 q_map = {}
+                framed = set()
                 for row in arr:
                     if row.get("form") not in ("10-Q", "10-K"):
                         continue
@@ -632,15 +633,15 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                         yr = frame[2:6]
                         qt = frame[6:]
                         q_map[f"{yr}-{qt}"] = (f"{qt} '{yr[2:]}", float(row["val"]))
+                        framed.add(f"{yr}-{qt}")
                     elif row.get("fp") in ("Q1", "Q2", "Q3", "Q4") and row.get("start") and row.get("end"):
                         try:
                             d0 = datetime.strptime(row["start"], "%Y-%m-%d")
                             d1 = datetime.strptime(row["end"], "%Y-%m-%d")
                             if 70 <= (d1 - d0).days <= 110:
-                                yr = row["end"][:4]
-                                m = int(row["end"][5:7])
-                                q_num = (m - 1) // 3 + 1
-                                q_map[f"{yr}-Q{q_num}"] = (f"Q{q_num} '{yr[2:]}", float(row["val"]))
+                                key = quarter_key(d0.date(), d1.date())
+                                if key not in framed:  # SEC's own frame value wins
+                                    q_map[key] = (f"{key[5:]} '{key[2:4]}", float(row["val"]))
                         except Exception:
                             pass
                 if len(q_map) >= 4:
@@ -680,8 +681,13 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         q_net_map = _extract_q_map(["NetIncomeLoss", "ProfitLoss"])
 
         q_keys = sorted(set(q_eps_map.keys()) | set(q_rev_map.keys()))[-8:]
-        q_eps = [q_eps_map[k][1] for k in q_keys if k in q_eps_map]
-        q_rev = [q_rev_map[k][1] for k in q_keys if k in q_rev_map]
+        # Drop a series whose tag was abandoned (newest value older than the window shown on screen)
+        def _aligned(q_map):
+            if not q_map or max(q_map) < q_keys[0]:
+                return []
+            return align_quarters({k: v[1] for k, v in q_map.items()})
+        q_eps = _aligned(q_eps_map)
+        q_rev = _aligned(q_rev_map)
 
         q_labels = [
             (q_eps_map.get(k) or q_rev_map.get(k) or (k, 0))[0]
@@ -715,7 +721,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         a_net_b = [round(a_net_map[k] / 1e9, 2) if k in a_net_map else None for k in a_keys]
         a_eps_vals = [round(a_eps_map[k], 2) if k in a_eps_map else None for k in a_keys]
         # Append TTM if we have at least 4 quarters
-        if len(q_keys) >= 4:
+        if len(q_keys) >= 4 and quarters_are_consecutive(q_keys[-4:]):
             last4 = q_keys[-4:]
             ttm_rev = sum(q_rev_map[k][1] for k in last4 if k in q_rev_map) if all(k in q_rev_map for k in last4) else None
             ttm_net = sum(q_net_map[k][1] for k in last4 if k in q_net_map) if all(k in q_net_map for k in last4) else None
@@ -767,7 +773,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         cik_str = tt_pass_map[ticker_sym].get("cik")
         try:
             q_eps, q_rev, fin_payload = _fetch_sec_financials(cik_str)
-            if len(q_eps) >= 4 or len(q_rev) >= 4:
+            if sum(v is not None for v in q_eps) >= 4 or sum(v is not None for v in q_rev) >= 4:
                 if fin_payload:
                     fin_payload["ticker"] = ticker_sym
                 return ticker_sym, {}, q_eps, q_rev, None, fin_payload
@@ -777,15 +783,18 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         try:
             tk = yf.Ticker(ticker_sym)
             q_stmt = tk.quarterly_income_stmt
-            q_eps, q_sales = [], []
+            q_eps, q_sales = {}, {}
             if q_stmt is not None and not q_stmt.empty:
-                cols = list(reversed(q_stmt.columns))
+                cols = list(q_stmt.columns)
                 eps_row = q_stmt.loc["Diluted EPS"] if "Diluted EPS" in q_stmt.index else (q_stmt.loc["Basic EPS"] if "Basic EPS" in q_stmt.index else None)
                 rev_row = q_stmt.loc["Total Revenue"] if "Total Revenue" in q_stmt.index else None
                 for c in cols:
-                    q_eps.append(float(eps_row[c]) if (eps_row is not None and c in eps_row and eps_row[c] == eps_row[c]) else None)
-                    q_sales.append(float(rev_row[c]) if (rev_row is not None and c in rev_row and rev_row[c] == rev_row[c]) else None)
-            return ticker_sym, {}, q_eps, q_sales, None, None
+                    key = quarter_key((c - pd.Timedelta(days=90)).date(), c.date())
+                    if eps_row is not None and pd.notna(eps_row[c]):
+                        q_eps[key] = float(eps_row[c])
+                    if rev_row is not None and pd.notna(rev_row[c]):
+                        q_sales[key] = float(rev_row[c])
+            return ticker_sym, {}, align_quarters(q_eps), align_quarters(q_sales), None, None
         except Exception:
             return ticker_sym, {}, [], [], None, None
 

@@ -50,8 +50,10 @@ def evaluate_entry_status(
         }
 
     pivot_valid = pattern_status in ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED")
+    within_chase_limit = close_now <= pivot * (1 + cfg.max_chase_pct / 100.0)
     eod_confirmed = (
         pivot_valid
+        and within_chase_limit
         and tt_status == "PASS"
         and high_now > pivot
         and close_now > pivot
@@ -84,12 +86,15 @@ def evaluate_entry_status(
         }
 
     # Not EOD confirmed
-    if close_now > pivot * (1 + cfg.max_chase_pct / 100.0):
+    if not within_chase_limit:
         entry_status = "EXTENDED / NO CHASE"
         reason = f"피벗 대비 +{pivot_dist_pct}% 이격 과다 (추격 매수 금지)"
-    elif high_now > pivot and close_now < pivot:
+    elif high_now > pivot and close_now <= pivot:
         entry_status = "FAILED BREAKOUT"
         reason = "장중 피벗 돌파 후 종가 이탈 (실패 돌파)"
+    elif close_now > pivot and vol_ratio < cfg.breakout_volume_mult:
+        entry_status = "WATCH"
+        reason = f"피벗 위 마감이나 거래량 {vol_ratio}x로 기준({cfg.breakout_volume_mult}x) 미달 (돌파 미확인)"
     elif pivot_dist_pct >= -3.0 and tt_status == "PASS" and pivot_valid:
         entry_status = "NEAR PIVOT"
         reason = f"피벗({pivot})까지 {abs(pivot_dist_pct)}% 이내 접근, 거래량 {cfg.breakout_volume_mult}x 돌파 대기"

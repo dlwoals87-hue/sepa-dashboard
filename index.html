@@ -2386,7 +2386,7 @@ python -m unittest discover -s tests -v</pre>
       const ttPass = eligible.filter(s => s.tt_status === "PASS");
       const isTechEod = (s) => (
         s.entry_status === "EOD CONFIRMED" || s.entry_status === "ACTIONABLE" ||
-        (s.tt_status === "PASS" && s.pivot_distance_pct > 0 && s.vol_ratio >= 1.40)
+        (s.tt_status === "PASS" && s.pivot_distance_pct > 0 && s.pivot_distance_pct <= 5 && s.vol_ratio >= 1.40)
       );
       const isTechNear = (s) => (
         !isTechEod(s) && (

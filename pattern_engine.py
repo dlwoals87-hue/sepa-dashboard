@@ -27,7 +27,7 @@ def detect_vcp_pattern(df: Optional[pd.DataFrame], cfg: VCPConfig) -> Dict:
     """
     Detects Volatility Contraction Pattern (VCP) & Tight-Base Breakouts:
       1. Prior uptrend (>=25%)
-      2. Exclude today's breakout bar from base measurement if today breaks above prior 60D high
+      2. Base and pivot use only bars BEFORE today, so today's high can never move its own pivot
       3. Contracting pullback depth sequence (T1 > T2 >= T3) using peak-to-subsequent-low drawdown
       4. Tight final contraction (<=12%) or tight pre-breakout 10D shelf (<=12%)
       5. Volume dry-up in final contraction or volume surge (>=1.40x) on breakout
@@ -35,16 +35,15 @@ def detect_vcp_pattern(df: Optional[pd.DataFrame], cfg: VCPConfig) -> Dict:
     if df is None or len(df) < 120:
         return {"pattern_status": "INSUFFICIENT_DATA", "pattern_type": "NONE", "pivot": None, "contractions": []}
 
-    # Check if today's bar is breaking out above the prior 59-day high
-    prior_59_hi = float(df.iloc[-60:-1]["High"].max()) if len(df) >= 60 else float(df["High"].max())
+    # Base = the 60 completed sessions before today; its high is the pivot today is judged against
+    base_df = df.iloc[-61:-1]
+    prior_60_hi = float(base_df["High"].max())
     today_close = float(df.iloc[-1]["Close"])
     today_vol = float(df.iloc[-1]["Volume"])
     vol_50 = float(df["Volume"].iloc[-51:-1].mean()) if len(df) >= 51 else float(df["Volume"].tail(50).mean())
-    is_today_breakout = today_close > prior_59_hi and (vol_50 > 0 and (today_vol / vol_50) >= 1.40)
+    is_today_breakout = today_close > prior_60_hi and (vol_50 > 0 and (today_vol / vol_50) >= 1.40)
 
-    # Measure 60D base excluding today's breakout bar if a breakout just occurred
-    base_df = df.iloc[-61:-1] if (is_today_breakout and len(df) >= 61) else df.tail(60)
-    end_pos = (len(df) - 1) if is_today_breakout else len(df)
+    end_pos = len(df) - 1
     recent_90 = df.iloc[max(0, end_pos - 90) : end_pos]
     prior_120 = df.iloc[max(0, end_pos - 210) : max(0, end_pos - 90)]
     if prior_120.empty or recent_90.empty:
