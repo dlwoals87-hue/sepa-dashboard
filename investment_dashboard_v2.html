@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v93</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v94</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -2545,7 +2545,7 @@ python -m unittest discover -s tests -v</pre>
         "EXTENDED / NO CHASE": "급등이격 (추격금지)",
         "FAILED BREAKOUT": "돌파실패",
         "WATCH": "지켜보기",
-        "DATA UNAVAILABLE": "데이터없음"
+        "DATA UNAVAILABLE": "데이터없음", "DEAL PENDING": "인수 진행 (후보 제외)"
       };
       const tierKr = { "Elite": "최상위", "Leader": "주도주", "Watch": "관심", "Non-Leader": "일반" };
       const fmtPct = v => (v === null || v === undefined || v === "N/A") ? "미수집" : `${v}%`;
@@ -2639,13 +2639,15 @@ python -m unittest discover -s tests -v</pre>
         "BLOCKED BY MARKET": "시장약세로 매수금지", "EOD CONFIRMED": "돌파확인 (내일 시가검토)",
         "ACTIONABLE": "매수가능 구간", "NEAR PIVOT": "돌파임박 (관찰)",
         "SETUP FORMING": "차트 다지는 중", "EXTENDED / NO CHASE": "급등이격 (추격금지)",
-        "FAILED BREAKOUT": "돌파실패", "WATCH": "지켜보기", "DATA UNAVAILABLE": "데이터없음"
+        "FAILED BREAKOUT": "돌파실패", "WATCH": "지켜보기", "DATA UNAVAILABLE": "데이터없음", "DEAL PENDING": "인수 진행 (후보 제외)"
       };
       const patLabel = patKrQ[s.pattern_status] || s.pattern_status;
       const entLabel = entKrQ[s.entry_status] || s.entry_status;
       document.getElementById("q-entry-badge").textContent = entLabel;
 
-      let diag = s.tt_status === "PASS"
+      let diag = s.deal_status
+        ? `<strong>${s.deal_status === "CONFIRMED" ? "인수·합병 진행 (SEC 서류 확인)" : "인수 진행 추정"}</strong>: 주가가 인수 가격 근처에 묶여 거의 움직이지 않습니다. 변동성이 줄어 VCP처럼 보여도 돌파를 기대할 수 없어 매수 후보에서 제외했습니다.`
+        : s.tt_status === "PASS"
         ? `상승추세 10조건을 모두 통과했습니다. EPS 추세는 '${s.eps_trend}' 상태이며, 현재 차트 모양(${patLabel})과 거래량(${typeof s.vol_ratio === "number" ? s.vol_ratio + "배" : "미수집"}) 기준으로 '${entLabel}' 단계입니다.${s.entry_status === "BLOCKED BY MARKET" ? `<div class="mt-1.5 pt-1.5 border-t border-blue-200/80 text-[11px] text-slate-700"><strong>※ 미너비니·오닐의 약세장 예외 접근법:</strong> 지수가 약세라 원칙상 현금 보유 구간이지만, <strong>① 시장보다 먼저 신고가를 뚫는 RS 90+ 주도주 + ② 완벽한 VCP 수축 + ③ 거래량 1.40배↑ 돌파 + ④ 실적 가속</strong>이 모두 겹치면 전체 자산의 <strong>1/4 이하 소액(시범 매수)</strong>으로 시장 반응을 테스트하기도 합니다. (단, 7% 손절 엄수 · 연속 손절 시 즉시 현금 100% 복귀)</div>` : ""}`
         : `상승추세 10조건 미충족(${s.fail_reasons.join(", ")}). 추세 조건 복구 전까지 신규 진입을 보류하세요. (50/80 룰: 고점 이탈 종목은 -50%~-80% 하락 위험이 크므로 바닥 매수 금지)`;
       if (s.eps_trend.includes("둔화")) diag += " (주의: 최근 EPS 성장률 둔화 징후가 있어 실적 지속성 점검이 필요합니다.)";
@@ -3278,7 +3280,7 @@ python -m unittest discover -s tests -v</pre>
         "BLOCKED BY MARKET": "시장약세로 매수금지", "EOD CONFIRMED": "돌파확인 (내일 시가검토)",
         "ACTIONABLE": "매수가능 구간", "NEAR PIVOT": "돌파임박 (관찰)",
         "SETUP FORMING": "차트 다지는 중", "EXTENDED / NO CHASE": "급등이격 (추격금지)",
-        "FAILED BREAKOUT": "돌파실패", "WATCH": "지켜보기", "DATA UNAVAILABLE": "데이터없음"
+        "FAILED BREAKOUT": "돌파실패", "WATCH": "지켜보기", "DATA UNAVAILABLE": "데이터없음", "DEAL PENDING": "인수 진행 (후보 제외)"
       };
       const fmtMD = (t) => t ? t.slice(5).replace("-", "/") : "-";
       const calcPullback = (w) => {
@@ -6410,6 +6412,7 @@ python -m unittest discover -s tests -v</pre>
           vol_ratio: (typeof x.vol_ratio === "number" && Number.isFinite(x.vol_ratio)) ? Number(x.vol_ratio) : null,
           entry_status: x.entry_status || "DATA UNAVAILABLE",
           universe_status: x.universe_status || (dataValid ? "ACTIONABLE" : "EXCLUDED"),
+          deal_status: x.deal_status || null,
           universe_reason: x.universe_reason || (dataValid ? "ELIGIBLE" : "MISSING_CORE_DATA"),
           dates: Array.isArray(x.dates) ? x.dates : null,
           prices: (Array.isArray(x.prices) && x.prices.length >= 2) ? x.prices : null,
@@ -6477,7 +6480,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v93 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v94 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

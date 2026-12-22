@@ -15,6 +15,7 @@ except ImportError:
     yf = None
 
 from config import DEFAULT_CONFIG
+from deal_filter import deal_status, find_price_pin
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
 from fundamentals import align_quarters, analyze_fundamentals, quarters_are_consecutive
@@ -416,6 +417,42 @@ def recover_missing_held_ohlcv(
         print(f"[WARN] Selective held-stock OHLCV recovery failed (continuing safely): {exc}")
     return recovered_syms
 
+def fetch_sec_submissions(cik_str: str) -> Dict:
+    req = urllib.request.Request(
+        f"https://data.sec.gov/submissions/CIK{cik_str}.json",
+        headers={"User-Agent": "QuantResearchApp/2.0 (contact@quant-local.org)"},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def find_deal_stocks(eligible: List[Dict], ohlcv_map: Dict, fetch_submissions=fetch_sec_submissions) -> Dict[str, Dict]:
+    """Stocks pinned to a takeover price. They stay visible in search but leave every candidate list."""
+    out: Dict[str, Dict] = {}
+    for rec in eligible:
+        df = ohlcv_map.get(rec["ticker"])
+        if df is None or df.empty:
+            continue
+        tail = df["Close"].dropna().tail(252)
+        pin = find_price_pin(tail.tolist(), [d.strftime("%Y-%m-%d") for d in tail.index])
+        if not pin:
+            continue
+        subs = None
+        try:
+            time.sleep(0.15)
+            subs = fetch_submissions(rec["cik"]) if rec.get("cik") else None
+        except Exception:
+            pass  # no document check possible: stays SUSPECTED
+        status = deal_status(pin, subs, datetime.now(timezone.utc).date())
+        out[rec["ticker"]] = {
+            "deal_status": status,
+            "deal_since": pin["since"],
+            "universe_status": "EXCLUDED",
+            "universe_reason": "인수·합병 진행 (SEC 서류 확인)" if status == "CONFIRMED" else "인수 진행 추정 (주가가 한 가격에 고정됨)",
+        }
+    return out
+
+
 def execute_tracker_update_safe(
     tracker_path: str,
     out_json: str,
@@ -564,6 +601,9 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     for r in raw_records:
         r["in_sp500"] = r["ticker"] in sp500_set
     uni = filter_universe(raw_records, cfg_u)
+    deals = find_deal_stocks(uni["eligible"], ohlcv_map)
+    if deals:
+        print("      인수 진행 종목 후보 제외: " + ", ".join(f"{t}({d['deal_status']})" for t, d in sorted(deals.items())))
     rs_map = compute_universe_rs(ohlcv_map, spy_df, cfg_rs)
 
     above_50_cnt, above_200_cnt, total_valid = 0, 0, 0
@@ -584,11 +624,11 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                 above_50_cnt += 1
             if float(c.iloc[-1]) > float(c.rolling(200).mean().iloc[-1]):
                 above_200_cnt += 1
-        if rs_rank is not None and rs_rank >= cfg_r.leader_rs_threshold:
+        if rs_rank is not None and rs_rank >= cfg_r.leader_rs_threshold and t not in deals:
             leader_total += 1
             if tt["tt_status"] == "PASS":
                 leader_tt_pass += 1
-        analyzed_stocks.append({**rec, **rs_info, **tt, **pat, "analysis_trade_date": market_trade_date})
+        analyzed_stocks.append({**rec, **rs_info, **tt, **pat, "analysis_trade_date": market_trade_date, **deals.get(t, {})})
 
     pct_50 = (above_50_cnt / total_valid * 100.0) if total_valid > 0 else None
     pct_200 = (above_200_cnt / total_valid * 100.0) if total_valid > 0 else None
@@ -787,6 +827,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         df = ohlcv_map.get(t)
         entry = evaluate_entry_status(df, item["tt_status"], item["pattern_status"], item.get("pivot"), regime["regime"], cfg_entry)
         item.update(entry)
+        if item.get("deal_status"):
+            item.update({"entry_status": "DEAL PENDING", "eod_confirmed": False, "d1_open_status": "NOT_TRIGGERED", "reason": item["universe_reason"]})
         # 50/80 Rule Risk Metric
         if df is not None and len(df) >= 60:
             peak_idx = df["High"].idxmax()
