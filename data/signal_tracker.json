@@ -7,7 +7,7 @@
   "new_signals_blocked": true,
   "new_signals_block_reason": "시장 상태 RISK_OFF (정책 A 전면 차단 — Shadow 관찰 추적만 기록)",
   "tracking_delayed_count": 0,
-  "engine_version": "pattern_engine_v72",
+  "engine_version": "pattern_engine_v73",
   "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
   "total_signals": 0,
   "open_count": 0,
@@ -104,7 +104,7 @@
       "ticker": "MLAB",
       "date": "2026-12-21",
       "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=154.4499969482422, high=156.8699951171875, pivot=156.87)"
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=154.4499969482422, high=156.8699951171875, pivot=155.7)"
     }
   ],
   "signals": [],
