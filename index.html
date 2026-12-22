@@ -26,6 +26,17 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- Covers the page until real data is applied, so built-in sample stocks are never visible. Inline styles: must work before Tailwind loads. -->
+  <div id="data-gate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9999;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;text-align:center">
+    <div style="max-width:340px">
+      <div id="data-gate-title" style="font-size:18px;font-weight:700">실제 데이터를 불러오는 중입니다</div>
+      <div id="data-gate-msg" style="font-size:14px;line-height:1.6;color:#475569;margin-top:8px">2,000개가 넘는 종목이라 10초 정도 걸릴 수 있어요.</div>
+      <div id="data-gate-actions" style="display:none;margin-top:20px">
+        <button id="data-gate-retry" type="button" style="width:100%;min-height:44px;border:0;border-radius:10px;background:#0f172a;color:#fff;font-size:15px;font-weight:600">다시 시도</button>
+        <label style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:15px;cursor:pointer">데이터 파일(JSON) 직접 열기<input id="data-gate-file" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0" /></label>
+      </div>
+    </div>
+  </div>
   <!-- Header -->
   <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-[1480px] mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
@@ -35,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v92</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v93</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -52,7 +63,7 @@
     <div class="bg-slate-50/90 border-t border-slate-100">
       <div class="max-w-[1480px] mx-auto px-3 sm:px-4 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] text-slate-600 tabular-nums">
         <div class="flex items-center gap-2 min-w-0">
-          <span id="data-mode-badge" class="font-semibold text-amber-700 whitespace-nowrap">샘플 모드</span>
+          <span id="data-mode-badge" class="font-semibold text-amber-700 whitespace-nowrap">불러오는 중</span>
           <span id="rt-header-badge" class="hidden font-bold text-emerald-700 whitespace-nowrap">⚡ 토스 실시간</span>
           <span id="gh-header-badge" class="hidden font-semibold text-indigo-700 whitespace-nowrap">☁️ Gist 동기화</span>
         </div>
@@ -4251,6 +4262,9 @@ python -m unittest discover -s tests -v</pre>
           .then(r => r.ok ? r.json() : fetchStaticHist())
           .catch(() => fetchStaticHist())
           .then(d => {
+            // Files of stocks that left the trend list stop updating; the built-in 1-year prices are newer, so keep those.
+            const lastOf = a => (Array.isArray(a) && a.length ? a[a.length - 1] : "");
+            if (d && lastOf(d.dates) < lastOf(s.dates)) d = null;
             if (!d && reqPeriod !== "1y" && window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost") {
               showToast("해당 종목은 1년 기본 차트만 제공됩니다 (상승추세 합격·Nasdaq 100은 10년 일봉 제공)");
             }
@@ -6463,12 +6477,13 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v92 (2026-12-22) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v93 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
       syncTradePlanFromTicker(stocks[0].ticker);
       renderDashboard();
+      hideDataGate();
       if (!skipSave) savePayloadToIDB(parsed);
       showToast(`${stocks.length}개 종목 로드 및 자동 저장 완료`);
     }
@@ -6482,17 +6497,47 @@ python -m unittest discover -s tests -v</pre>
       } catch (e) { showToast("JSON 형식이 올바르지 않습니다"); }
     });
 
-    if (window.location.protocol.startsWith("http")) {
-      fetch("sepa_dashboard_data.json")
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data) applyLoadedPayload(data, false);
-          else loadPayloadFromIDB(saved => { if (saved) applyLoadedPayload(saved, true); });
-        })
-        .catch(() => loadPayloadFromIDB(saved => { if (saved) applyLoadedPayload(saved, true); }));
-    } else {
-      loadPayloadFromIDB(saved => { if (saved) applyLoadedPayload(saved, true); });
+    // ==================== DATA GATE (never show sample stocks as if they were real) ====================
+    const dataGate = document.getElementById("data-gate");
+    function showDataGate(failed) {
+      document.getElementById("data-gate-title").textContent = failed ? "데이터를 불러오지 못했습니다" : "실제 데이터를 불러오는 중입니다";
+      document.getElementById("data-gate-msg").textContent = failed ? "인터넷 연결을 확인한 뒤 다시 시도해 주세요." : "2,000개가 넘는 종목이라 10초 정도 걸릴 수 있어요.";
+      document.getElementById("data-gate-actions").style.display = failed ? "block" : "none";
+      dataGate.style.display = "flex";
+      document.body.style.overflow = "hidden";
     }
+    function hideDataGate() {
+      dataGate.style.display = "none";
+      document.body.style.overflow = "";
+    }
+    function useSavedPayload() {
+      loadPayloadFromIDB(saved => {
+        try {
+          if (!saved) throw new Error("no saved data");
+          applyLoadedPayload(saved, true);
+          const badge = document.getElementById("data-mode-badge");
+          badge.textContent = `⚠️ 최신 데이터 연결 실패 · 저장된 ${saved.trade_date || "이전"} 데이터`;
+          badge.className = "font-semibold text-amber-700";
+        } catch (e) { showDataGate(true); }
+      });
+    }
+    function loadDashboardData() {
+      showDataGate(false);
+      if (!window.location.protocol.startsWith("http")) { useSavedPayload(); return; }
+      fetch("sepa_dashboard_data.json")
+        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+        .then(data => applyLoadedPayload(data, false))
+        .catch(e => { console.error("data load failed", e); useSavedPayload(); });
+    }
+    document.getElementById("data-gate-retry").addEventListener("click", loadDashboardData);
+    document.getElementById("data-gate-file").addEventListener("change", async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try { applyLoadedPayload(JSON.parse(await f.text())); }
+      catch (err) { document.getElementById("data-gate-msg").textContent = "이 파일은 대시보드 데이터 형식이 아닙니다."; }
+      e.target.value = "";
+    });
+    loadDashboardData();
 
     document.getElementById("btn-export-csv").addEventListener("click", () => {
       const headers = ["Ticker", "Sector", "Price", "SystemRS", "TT_Status", "Setup", "Pivot", "EntryStatus"];

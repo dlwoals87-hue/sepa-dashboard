@@ -3,11 +3,20 @@
 from datetime import date, timedelta
 from typing import Dict, List, Optional, Set, Tuple
 
+REFRESH_DAYS = 30
 QUARTER_DAYS = (70, 125)  # 12- to 17-week fiscal quarters
 YEAR_DAYS = (330, 390)
 MAX_SHARE_CHANGE = 1.25   # larger jump (e.g. a split) means annual and 9-month EPS are on different share bases
 
 Period = Tuple[date, date]
+
+
+def financials_need_refresh(payload: Optional[Dict], today: date) -> bool:
+    """True for files saved before "fetched_on" existed (old, wrong TTM rules) or older than REFRESH_DAYS."""
+    try:
+        return (today - date.fromisoformat(payload["fetched_on"])).days >= REFRESH_DAYS
+    except (KeyError, TypeError, ValueError):
+        return True
 
 
 def quarter_key(end: date) -> str:

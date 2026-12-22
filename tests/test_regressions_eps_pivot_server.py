@@ -18,7 +18,7 @@ from config import EntryConfig, VCPConfig
 from fundamentals import align_quarters, analyze_fundamentals, quarters_are_consecutive
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
-from sec_quarters import annual_series, latest_periods, quarter_key, quarterly_series
+from sec_quarters import annual_series, financials_need_refresh, latest_periods, quarter_key, quarterly_series
 from start_dashboard import SepaHandler, _compute_quarterly_yoy, _last4_consecutive, _merge_fin_tables
 
 CRCT = {"2024-Q2": 0.09, "2024-Q3": 0.05, "2025-Q1": 0.11, "2025-Q2": 0.11, "2025-Q3": 0.10,
@@ -96,6 +96,12 @@ class TestDerivedQ4(unittest.TestCase):
         p = latest_periods([_row("2025-01-27", "2026-01-25", 4.9, "10-K", "2026-02-25"),
                             _row("2025-01-27", "2026-01-25", 49.0, "10-K", "2026-02-01")])
         self.assertEqual(annual_series(p), {"2025": 4.9})
+
+    def test_only_old_financial_files_are_refreshed(self):
+        today = date(2026, 12, 23)
+        self.assertTrue(financials_need_refresh({"quarterly": {}}, today))
+        self.assertTrue(financials_need_refresh({"fetched_on": "2026-11-01"}, today))
+        self.assertFalse(financials_need_refresh({"fetched_on": "2026-12-20"}, today))
 
     def test_server_merge_keeps_estimated_flag(self):
         m = _merge_fin_tables({"labels": ["Q3 '25", "Q4 '25"], "eps": [1, 2], "epsEstimated": [False, True]},

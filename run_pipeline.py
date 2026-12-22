@@ -18,7 +18,7 @@ from config import DEFAULT_CONFIG
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
 from fundamentals import align_quarters, analyze_fundamentals, quarters_are_consecutive
-from sec_quarters import annual_series, latest_periods, quarter_key, quarterly_series
+from sec_quarters import annual_series, financials_need_refresh, latest_periods, quarter_key, quarterly_series
 from market_regime import build_regime_history, compute_prior_regime, evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
@@ -732,6 +732,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         fin_payload = {
             "ticker": "",
             "source": "SEC EDGAR XBRL",
+            "fetched_on": datetime.now(timezone.utc).date().isoformat(),
             "profile": sec_prof,
             "annual": {"labels": a_labels, "revenueB": a_rev_b, "netIncomeB": a_net_b, "eps": a_eps_vals, "epsYoY": a_eps_yoy, "epsEstimated": a_eps_est},
             "quarterly": {"labels": q_labels, "revenueB": q_rev_b, "netIncomeB": q_net_b, "eps": q_eps_vals, "epsYoY": q_eps_yoy, "epsEstimated": [k in eps_derived for k in q_keys]},
@@ -976,20 +977,47 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                 pass
         # Also save financials JSON + company profile from fund_cache where available
         analyzed_by_sym = {x["ticker"]: x for x in analyzed_stocks}
-        for sym in gh_targets:
-            if sym in fund_cache:
-                _, qe, qs, _, fin_payload = fund_cache[sym]
-                if fin_payload and (fin_payload.get("quarterly", {}).get("labels") or fin_payload.get("annual", {}).get("labels")):
-                    st_info = analyzed_by_sym.get(sym, {})
-                    prof = fin_payload.get("profile") or {}
-                    prof.setdefault("name", st_info.get("name", sym))
-                    prof.setdefault("sector", st_info.get("sector", ""))
-                    prof.setdefault("industry", st_info.get("industry", ""))
-                    prof.setdefault("market_cap_b", st_info.get("market_cap_b"))
-                    prof.setdefault("cik", st_info.get("cik", ""))
-                    fin_payload["profile"] = prof
-                    with open(f"data/financials/t_{sym}.json", "w", encoding="utf-8") as ff:
-                        json.dump(fin_payload, ff, separators=(",", ":"))
+
+        # Stocks that dropped out of the trend list keep an old file that the app still opens: refresh those too.
+        def _is_outdated(sym):
+            path = f"data/financials/t_{sym}.json"
+            if not os.path.exists(path):
+                return False
+            try:
+                with open(path, encoding="utf-8") as of:
+                    return financials_need_refresh(json.load(of), datetime.now(timezone.utc).date())
+            except (OSError, ValueError):
+                return True
+
+        def _refetch(sym):
+            time.sleep(0.15)
+            try:
+                payload = _fetch_sec_financials(analyzed_by_sym[sym].get("cik"))[2]
+                if payload:
+                    payload["ticker"] = sym
+                return sym, payload
+            except Exception:
+                return sym, None
+
+        fin_payloads = {sym: fund_cache[sym][4] for sym in gh_targets if sym in fund_cache}
+        outdated = [sym for sym in analyzed_by_sym if not fin_payloads.get(sym) and _is_outdated(sym)]
+        if outdated:
+            with ThreadPoolExecutor(max_workers=2) as ex:
+                refreshed = {sym: p for sym, p in ex.map(_refetch, outdated) if p}
+            fin_payloads.update(refreshed)
+            print(f"      오래된 실적 파일 {len(outdated)}개 중 {len(refreshed)}개 갱신")
+        for sym, fin_payload in fin_payloads.items():
+            if fin_payload and (fin_payload.get("quarterly", {}).get("labels") or fin_payload.get("annual", {}).get("labels")):
+                st_info = analyzed_by_sym.get(sym, {})
+                prof = fin_payload.get("profile") or {}
+                prof.setdefault("name", st_info.get("name", sym))
+                prof.setdefault("sector", st_info.get("sector", ""))
+                prof.setdefault("industry", st_info.get("industry", ""))
+                prof.setdefault("market_cap_b", st_info.get("market_cap_b"))
+                prof.setdefault("cik", st_info.get("cik", ""))
+                fin_payload["profile"] = prof
+                with open(f"data/financials/t_{sym}.json", "w", encoding="utf-8") as ff:
+                    json.dump(fin_payload, ff, separators=(",", ":"))
 
     export_csv(analyzed_stocks, "sepa_candidates.csv")
     export_excel(payload, "sepa_report_v2.xlsx")
