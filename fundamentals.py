@@ -1,13 +1,6 @@
 """SEPA Fundamentals Analyzer: EPS/Sales Acceleration, Margins, Quality & Qualitative Risk Flags."""
 
-from datetime import date
 from typing import Dict, List, Optional
-
-
-def quarter_key(start: date, end: date) -> str:
-    """Calendar quarter ("YYYY-Qn") holding the midpoint of a fiscal quarter, matching SEC "CYyyyyQn" frames."""
-    mid = start + (end - start) / 2
-    return f"{mid.year}-Q{(mid.month - 1) // 3 + 1}"
 
 
 def _quarter_index(key: str) -> int:

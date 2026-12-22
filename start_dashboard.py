@@ -29,6 +29,7 @@ except ImportError:
     yf = None
 
 from run_pipeline import run_sepa_pipeline
+from sec_quarters import fiscal_year_key, quarter_key
 try:
     from toss_realtime import get_realtime_quotes, get_realtime_status
 except Exception:
@@ -83,7 +84,7 @@ def is_public_path(url_path: str) -> bool:
     return path in PUBLIC_FILES or PUBLIC_DATA_RE.fullmatch(path) is not None
 
 
-def _extract_fin_table(stmt) -> dict:
+def _extract_fin_table(stmt, annual: bool = False) -> dict:
     if stmt is None or stmt.empty:
         return {"labels": [], "revenueB": [], "netIncomeB": [], "eps": [], "epsYoY": []}
     # Columns are dates descending; reverse to chronological (oldest -> newest)
@@ -102,8 +103,8 @@ def _extract_fin_table(stmt) -> dict:
 
     for col in cols:
         if hasattr(col, "month"):
-            q = (col.month - 1) // 3 + 1
-            lbl = f"Q{q} '{str(col.year)[2:]}"
+            key = fiscal_year_key(col.date()) if annual else quarter_key(col.date())
+            lbl = key if annual else f"{key[5:]} '{key[2:4]}"  # same naming rule as the SEC data it is merged with
         else:
             lbl = str(col)[:4]
         labels.append(lbl)
@@ -166,6 +167,7 @@ def _merge_fin_tables(sec_tbl: dict, yf_tbl: dict, is_quarterly: bool) -> dict:
     _ingest(sec_tbl, prefer_existing=False)
     # Wait: if YF has a value and SEC also has a value, SEC XBRL is official 10-Q/10-K GAAP;
     # however YF may have a fresher quarter not yet in static JSON. Above keeps SEC where both exist and YF where SEC is missing!
+    estimated = {l for l, e in zip(sec_tbl.get("labels") or [], sec_tbl.get("epsEstimated") or []) if e}
     ordered_labels = sorted(merged.keys(), key=lambda x: _fin_label_sort_key(x, is_quarterly))
     if is_quarterly and len(ordered_labels) > 8:
         ordered_labels = ordered_labels[-8:]
@@ -175,6 +177,7 @@ def _merge_fin_tables(sec_tbl: dict, yf_tbl: dict, is_quarterly: bool) -> dict:
         "netIncomeB": [merged[l]["netIncomeB"] for l in ordered_labels],
         "eps": [merged[l]["eps"] for l in ordered_labels],
         "epsYoY": [],
+        "epsEstimated": [l in estimated for l in ordered_labels],
     }
 
 def _compute_quarterly_yoy(labels, vals):
@@ -301,8 +304,7 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
                 info_sec = None
                 try:
                     tk = yf.Ticker(ticker)
-                    yf_ann = _extract_fin_table(tk.income_stmt)
-                    yf_ann["labels"] = [l.split(" ")[1].replace("'", "20") if "'" in l else l[:4] for l in yf_ann["labels"]]
+                    yf_ann = _extract_fin_table(tk.income_stmt, annual=True)
                     yf_qtr = _extract_fin_table(tk.quarterly_income_stmt)
                     info_sec = (tk.info or {}).get("sector")
                 except Exception:
@@ -335,6 +337,7 @@ class SepaHandler(http.server.SimpleHTTPRequestHandler):
                         ann["revenueB"].append(ttm_rev)
                         ann["netIncomeB"].append(ttm_ni)
                         ann["eps"].append(ttm_eps)
+                        ann["epsEstimated"].append(any(qtr["epsEstimated"][-4:]))
 
                 ann["epsYoY"] = _compute_yoy(ann["eps"], 1)
                 qtr["epsYoY"] = _compute_quarterly_yoy(qtr["labels"], qtr["eps"])

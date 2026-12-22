@@ -17,7 +17,8 @@ except ImportError:
 from config import DEFAULT_CONFIG
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
-from fundamentals import align_quarters, analyze_fundamentals, quarter_key, quarters_are_consecutive
+from fundamentals import align_quarters, analyze_fundamentals, quarters_are_consecutive
+from sec_quarters import annual_series, latest_periods, quarter_key, quarterly_series
 from market_regime import build_regime_history, compute_prior_regime, evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
@@ -618,67 +619,39 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                 raw = gzip.decompress(raw)
             facts = json.loads(raw.decode("utf-8")).get("facts", {}).get("us-gaap", {})
 
-        def _extract_q_map(tag_names):
-            for tag in tag_names:
-                units = facts.get(tag, {}).get("units", {})
-                arr = units.get("USD/shares") or units.get("USD") or []
-                q_map = {}
-                framed = set()
-                for row in arr:
-                    if row.get("form") not in ("10-Q", "10-K"):
-                        continue
-                    frame = row.get("frame", "")
-                    if frame.startswith("CY") and "Q" in frame and len(frame) <= 9:
-                        # CY2025Q1 -> sort key & pretty label "Q1 '25"
-                        yr = frame[2:6]
-                        qt = frame[6:]
-                        q_map[f"{yr}-{qt}"] = (f"{qt} '{yr[2:]}", float(row["val"]))
-                        framed.add(f"{yr}-{qt}")
-                    elif row.get("fp") in ("Q1", "Q2", "Q3", "Q4") and row.get("start") and row.get("end"):
-                        try:
-                            d0 = datetime.strptime(row["start"], "%Y-%m-%d")
-                            d1 = datetime.strptime(row["end"], "%Y-%m-%d")
-                            if 70 <= (d1 - d0).days <= 110:
-                                key = quarter_key(d0.date(), d1.date())
-                                if key not in framed:  # SEC's own frame value wins
-                                    q_map[key] = (f"{key[5:]} '{key[2:4]}", float(row["val"]))
-                        except Exception:
-                            pass
-                if len(q_map) >= 4:
-                    return q_map
-            return {}
+        def _periods(tag):
+            units = facts.get(tag, {}).get("units", {})
+            return latest_periods(units.get("USD/shares") or units.get("USD") or units.get("shares") or [])
 
-        def _extract_a_map(tag_names):
-            for tag in tag_names:
-                units = facts.get(tag, {}).get("units", {})
-                arr = units.get("USD/shares") or units.get("USD") or []
-                a_map = {}
-                for row in arr:
-                    if row.get("form") != "10-K":
-                        continue
-                    frame = row.get("frame", "")
-                    if frame.startswith("CY") and len(frame) == 6 and frame[2:].isdigit():
-                        a_map[frame[2:]] = float(row["val"])
-                    elif row.get("start") and row.get("end"):
-                        try:
-                            d0 = datetime.strptime(row["start"], "%Y-%m-%d")
-                            d1 = datetime.strptime(row["end"], "%Y-%m-%d")
-                            if 330 <= (d1 - d0).days <= 390:
-                                a_map[row["end"][:4]] = float(row["val"])
-                        except Exception:
-                            pass
-                if len(a_map) >= 2:
-                    return a_map
-            return {}
+        share_periods = _periods("WeightedAverageNumberOfDilutedSharesOutstanding")
+        net_periods = _periods("NetIncomeLoss")
 
-        q_eps_map = _extract_q_map(["EarningsPerShareDiluted", "EarningsPerShareBasic", "IncomeLossFromContinuingOperationsPerDilutedShare", "IncomeLossFromContinuingOperationsPerBasicShare"])
-        q_rev_map = _extract_q_map([
+        def _pick(tag_names, build, min_len):
+            """First tag wins, unless a later tag has newer data (companies do switch tags)."""
+            best = None
+            for tag in tag_names:
+                res = build(_periods(tag))
+                series = res[0] if isinstance(res, tuple) else res
+                if len(series) >= min_len and (best is None or max(series) > best[0]):
+                    best = (max(series), res)
+            return best[1] if best else None
+
+        eps_tags = ["EarningsPerShareDiluted", "EarningsPerShareBasic", "IncomeLossFromContinuingOperationsPerDilutedShare", "IncomeLossFromContinuingOperationsPerBasicShare"]
+        rev_tags = [
             "RevenueFromContractWithCustomerExcludingAssessedTax",
             "RevenueFromContractWithCustomerIncludingAssessedTax",
             "Revenues",
             "SalesRevenueNet",
-        ])
-        q_net_map = _extract_q_map(["NetIncomeLoss", "ProfitLoss"])
+        ]
+        net_tags = ["NetIncomeLoss", "ProfitLoss"]
+
+        def _labelled(series):
+            return {k: (f"{k[5:]} '{k[2:4]}", v) for k, v in series.items()}
+
+        q_eps_raw, eps_derived = _pick(eps_tags, lambda p: quarterly_series(p, True, share_periods, net_periods), 4) or ({}, set())
+        q_eps_map = _labelled(q_eps_raw)
+        q_rev_map = _labelled((_pick(rev_tags, quarterly_series, 4) or ({}, set()))[0])
+        q_net_map = _labelled((_pick(net_tags, quarterly_series, 4) or ({}, set()))[0])
 
         q_keys = sorted(set(q_eps_map.keys()) | set(q_rev_map.keys()))[-8:]
         # Drop a series whose tag was abandoned (newest value older than the window shown on screen)
@@ -707,16 +680,12 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             else:
                 q_eps_yoy.append(None)
 
-        a_eps_map = _extract_a_map(["EarningsPerShareDiluted", "EarningsPerShareBasic", "IncomeLossFromContinuingOperationsPerDilutedShare", "IncomeLossFromContinuingOperationsPerBasicShare"])
-        a_rev_map = _extract_a_map([
-            "RevenueFromContractWithCustomerExcludingAssessedTax",
-            "RevenueFromContractWithCustomerIncludingAssessedTax",
-            "Revenues",
-            "SalesRevenueNet",
-        ])
-        a_net_map = _extract_a_map(["NetIncomeLoss", "ProfitLoss"])
+        a_eps_map = _pick(eps_tags, annual_series, 2) or {}
+        a_rev_map = _pick(rev_tags, annual_series, 2) or {}
+        a_net_map = _pick(net_tags, annual_series, 2) or {}
         a_keys = sorted(set(a_eps_map.keys()) | set(a_rev_map.keys()))[-4:]
         a_labels = list(a_keys)
+        a_eps_est = [False] * len(a_labels)
         a_rev_b = [round(a_rev_map[k] / 1e9, 2) if k in a_rev_map else None for k in a_keys]
         a_net_b = [round(a_net_map[k] / 1e9, 2) if k in a_net_map else None for k in a_keys]
         a_eps_vals = [round(a_eps_map[k], 2) if k in a_eps_map else None for k in a_keys]
@@ -728,6 +697,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             ttm_eps = sum(q_eps_map[k][1] for k in last4 if k in q_eps_map) if all(k in q_eps_map for k in last4) else None
             if ttm_rev is not None or ttm_eps is not None:
                 a_labels.append("TTM")
+                a_eps_est.append(any(k in eps_derived for k in last4))
                 a_rev_b.append(round(ttm_rev / 1e9, 2) if ttm_rev is not None else None)
                 a_net_b.append(round(ttm_net / 1e9, 2) if ttm_net is not None else None)
                 a_eps_vals.append(round(ttm_eps, 2) if ttm_eps is not None else None)
@@ -763,8 +733,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             "ticker": "",
             "source": "SEC EDGAR XBRL",
             "profile": sec_prof,
-            "annual": {"labels": a_labels, "revenueB": a_rev_b, "netIncomeB": a_net_b, "eps": a_eps_vals, "epsYoY": a_eps_yoy},
-            "quarterly": {"labels": q_labels, "revenueB": q_rev_b, "netIncomeB": q_net_b, "eps": q_eps_vals, "epsYoY": q_eps_yoy},
+            "annual": {"labels": a_labels, "revenueB": a_rev_b, "netIncomeB": a_net_b, "eps": a_eps_vals, "epsYoY": a_eps_yoy, "epsEstimated": a_eps_est},
+            "quarterly": {"labels": q_labels, "revenueB": q_rev_b, "netIncomeB": q_net_b, "eps": q_eps_vals, "epsYoY": q_eps_yoy, "epsEstimated": [k in eps_derived for k in q_keys]},
         }
         return q_eps, q_rev, fin_payload
 
@@ -789,7 +759,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                 eps_row = q_stmt.loc["Diluted EPS"] if "Diluted EPS" in q_stmt.index else (q_stmt.loc["Basic EPS"] if "Basic EPS" in q_stmt.index else None)
                 rev_row = q_stmt.loc["Total Revenue"] if "Total Revenue" in q_stmt.index else None
                 for c in cols:
-                    key = quarter_key((c - pd.Timedelta(days=90)).date(), c.date())
+                    key = quarter_key(c.date())
                     if eps_row is not None and pd.notna(eps_row[c]):
                         q_eps[key] = float(eps_row[c])
                     if rev_row is not None and pd.notna(rev_row[c]):
@@ -873,6 +843,14 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             fund_res["sepa_fund_badge"] = "미달"
         else:
             fund_res["sepa_fund_badge"] = "미수집"
+        # True when the latest EPS growth rests on a derived (annual - 9 months) quarter
+        q_fin = ((fund_cache[t][4] or {}).get("quarterly") or {}) if t in fund_cache else {}
+        rep = [i for i, v in enumerate(q_fin.get("eps") or []) if v is not None]
+        est = {l for l, e in zip(q_fin.get("labels") or [], q_fin.get("epsEstimated") or []) if e}
+        if rep:
+            last_lbl = q_fin["labels"][rep[-1]]
+            prev_lbl = f"{last_lbl[:4]}{int(last_lbl[4:]) - 1:02d}"
+            fund_res["eps_is_estimated"] = last_lbl in est or prev_lbl in est
         item["fundamentals"] = fund_res
 
         if df is not None and not df.empty:

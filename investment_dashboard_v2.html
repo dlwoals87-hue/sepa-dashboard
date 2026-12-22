@@ -35,7 +35,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v91</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v92</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -2562,7 +2562,7 @@ python -m unittest discover -s tests -v</pre>
             <td class="py-2 px-1 text-right font-bold tabular-nums whitespace-nowrap">${s.system_rs_rank} <span class="text-[9px] font-normal text-slate-400">${tierKr[s.rs_tier] || s.rs_tier}</span></td>
             <td class="py-2 px-1 text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${ttCls}">${s.tt_status === "PASS" ? "합격" : "미달"}</span></td>
             <td class="py-2 px-1 text-right tabular-nums text-slate-700 whitespace-nowrap">
-              <div>${fmtPct(s.eps_growth_yoy)}/${fmtPct(s.sales_growth_yoy)}</div>
+              <div>${fmtPct(s.eps_growth_yoy)}${s.eps_is_estimated ? '<span class="text-[9px] text-amber-700">추정</span>' : ""}/${fmtPct(s.sales_growth_yoy)}</div>
               <span class="inline-block mt-0.5 px-1 py-0.5 rounded text-[9px] font-semibold ${
                 String(s.sepa_fund_badge || "").includes("합격") ? "bg-emerald-50 text-emerald-700" :
                 String(s.sepa_fund_badge || "").includes("부분") ? "bg-blue-50 text-blue-700" :
@@ -3141,7 +3141,7 @@ python -m unittest discover -s tests -v</pre>
             <td class="py-1.5 px-2 font-semibold text-slate-800">${lbl}</td>
             <td class="py-1.5 px-2 text-right">${fin.revenueB[i] ?? "-"}</td>
             <td class="py-1.5 px-2 text-right">${fin.netIncomeB[i] ?? "-"}</td>
-            <td class="py-1.5 px-2 text-right font-semibold text-blue-700">${fin.eps[i] ?? "-"}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-blue-700">${fin.eps[i] ?? "-"}${fin.epsEstimated && fin.epsEstimated[i] ? ' <span class="text-[10px] font-normal text-amber-700" title="연간 실적에서 9개월 누적 실적을 뺀 값">추정</span>' : ""}</td>
             <td class="py-1.5 px-2 text-right ${yoyCls}">${yoyTxt}</td>
           </tr>
         `;
@@ -6383,6 +6383,7 @@ python -m unittest discover -s tests -v</pre>
           eps_growth_yoy: (typeof (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) === "number") ? (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) : null,
           sales_growth_yoy: (typeof (x.fundamentals?.sales_growth_yoy ?? x.sales_growth_yoy) === "number") ? (x.fundamentals?.sales_growth_yoy ?? x.sales_growth_yoy) : null,
           eps_trend: x.fundamentals?.eps_trend || "확인 불가",
+          eps_is_estimated: !!x.fundamentals?.eps_is_estimated,
           market_cap_b: x.market_cap_b ?? null, in_sp500: !!x.in_sp500, in_ndx100: !!x.in_ndx100,
           peak_2y: x.peak_2y ?? null, low_prior_2y: x.low_prior_2y ?? null,
           prior_runup_pct: x.prior_runup_pct ?? null, drawdown_from_peak_pct: x.drawdown_from_peak_pct ?? null,
@@ -6462,7 +6463,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v91 (2026-12-16 23:18) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v92 (2026-12-22) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
