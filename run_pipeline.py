@@ -1166,3 +1166,20 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
 if __name__ == "__main__":
     res = run_sepa_pipeline()
     print(f"SEPA V2.0 Pipeline Complete: {len(res['stocks'])} eligible stocks, Regime={res['market_regime']['regime']}")
+    # research branch only: compare with the live data and print the tracker
+    import subprocess
+    old = json.loads(subprocess.run(["git", "show", "HEAD:sepa_dashboard_data.json"], capture_output=True).stdout)
+    new = json.load(open("sepa_dashboard_data.json", encoding="utf-8"))
+    A, B = ({s["ticker"]: s for s in d["stocks"]} for d in (old, new))
+    print("[CMP] days", old["trade_date"], new["trade_date"], "stocks", len(A), len(B), "only", sorted(set(A) ^ set(B))[:20])
+    for k in ("price", "pivot", "tt_status", "system_rs_rank", "pattern_status", "entry_status", "setup_status", "vol_ratio", "swing_vcp"):
+        diff = [t for t in A.keys() & B.keys() if A[t].get(k) != B[t].get(k)]
+        print("[CMP]", k, len(diff), diff[:8])
+    T, O = new["signal_tracker"], old["signal_tracker"]
+    print("[CMP] status", {k: T.get(k) for k in ("update_status", "evaluated_sessions", "updated_at", "stale_warning")})
+    keep = {s["signal_id"]: s for s in O["shadow_signals"]}
+    print("[CMP] old records same", [(i, keep[i] == s) for s in T["shadow_signals"] for i in [s["signal_id"]] if i in keep])
+    for key in ("signals", "shadow_signals", "control_signals"):
+        for s in T[key]:
+            print("[SIG]", key, json.dumps({k: s.get(k) for k in ("ticker", "signal_date", "status", "pattern_status", "rs", "pivot", "vol_ratio", "entry_date", "entry_price", "exit_date", "final_r", "current_r", "return_pct", "spy_pct", "excess_pct", "late_capture", "tags", "note")}, ensure_ascii=False))
+    print("[SC]", json.dumps({"all": T["scorecard"]["all"], "groups": T["scorecard"]["groups"]}, ensure_ascii=False))
