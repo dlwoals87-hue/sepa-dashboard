@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v94</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v95</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -683,6 +683,7 @@
           <canvas id="setupChart"></canvas>
         </div>
 
+        <div id="setup-vcp-check" class="p-3.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
           <strong>종목 상태 요약:</strong> <span id="setup-kr-comment">-</span>
         </div>
@@ -2580,7 +2581,7 @@ python -m unittest discover -s tests -v</pre>
                 String(s.sepa_fund_badge || "").includes("미달") ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-400"
               }">${String(s.sepa_fund_badge || "미수집").replace(" (3분기↑ 15%+)", "★").replace(" (15%+)", "")}</span>
             </td>
-            <td class="py-2 px-1 text-[10px] font-medium text-slate-700 whitespace-nowrap">${(patKr[s.pattern_status] || s.pattern_status).replace("수축완성 (VCP)", "VCP완성").replace("수축검토필요", "수축검토")}</td>
+            <td class="py-2 px-1 text-[10px] font-medium text-slate-700 whitespace-nowrap">${(patKr[s.pattern_status] || s.pattern_status).replace("수축완성 (VCP)", "VCP완성").replace("수축검토필요", "수축검토")}<div class="mt-0.5 text-[9px]">${swingTag(s, true)}</div></td>
             <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${fmtPctSigned(s.pivot_distance_pct)}</td>
             <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${fmtVolX(s.vol_ratio)}</td>
             <td class="py-2 px-1.5 text-[10px] whitespace-nowrap ${entCls}">${(entKr[s.entry_status] || s.entry_status).replace(" (내일 시가검토)", "").replace(" (관찰)", "").replace(" (추격금지)", "")}</td>
@@ -2616,6 +2617,7 @@ python -m unittest discover -s tests -v</pre>
                 <span class="px-2 py-0.5 rounded font-semibold ${ttCls}">추세 ${s.tt_status === "PASS" ? "합격" : "불합격"}</span>
                 <span class="px-2 py-0.5 rounded bg-slate-100">실적 ${s.sepa_fund_badge || "미수집"}</span>
                 <span class="px-2 py-0.5 rounded bg-slate-100">피벗 ${fmtPctSigned(s.pivot_distance_pct)}</span>
+                ${swingTag(s, true)}
               </div>
             </div>
           `;
@@ -3250,6 +3252,49 @@ python -m unittest discover -s tests -v</pre>
       return Array.from(buckets.values());
     }
 
+    // Chart-based VCP verdict saved by the pipeline (vcp_swing.py). Shown for reference; ranking does not use it yet.
+    const SWING_LABEL = {
+      VCP_TRUE: ["✅", "VCP 충족", "bg-emerald-100 text-emerald-800"],
+      VCP_PRICE_ONLY: ["⚠️", "가격만 수축", "bg-amber-100 text-amber-900"],
+      FLAT_BASE: ["📏", "플랫 베이스", "bg-sky-100 text-sky-800"],
+      VCP_FORMING: ["⏳", "형성 중", "bg-indigo-100 text-indigo-800"],
+      VCP_FAIL: ["❌", "기준 미달", "bg-slate-100 text-slate-600"]
+    };
+    function swingTag(s, withPrefix) {
+      const l = s.swing_vcp && SWING_LABEL[s.swing_vcp.status];
+      return l ? `<span class="inline-block px-1.5 py-0.5 rounded font-semibold ${l[2]}">${withPrefix ? "차트 " : ""}${l[0]} ${l[1]}</span>` : "";
+    }
+    function renderVcpChecklist(s) {
+      const el = document.getElementById("setup-vcp-check");
+      if (!el) return;
+      const v = s.swing_vcp;
+      if (!v) {
+        el.innerHTML = `<strong class="text-slate-900">차트 VCP 체크리스트</strong><div class="mt-1 text-slate-500">상승추세에 합격한 종목만 판정합니다. 이 종목은 저장된 판정이 없습니다.</div>`;
+        return;
+      }
+      const w = v.waves || [], c = v.checks || {}, last = w[w.length - 1], flags = v.flags || [];
+      const line = (icon, title, detail) => `<li class="flex gap-2"><span class="shrink-0">${icon}</span><span><strong class="text-slate-900">${title}</strong> <span class="tabular-nums">${detail}</span></span></li>`;
+      const ok = b => (b ? "✅" : "❌");
+      const items = [];
+      if (w.length) {
+        items.push(line(ok(c.count), `수축 ${w.length}번`, `${w.map(x => x.depth_pct).join(" → ")}% (2번 이상 필요)`));
+        items.push(line(ok(c.shrink), "뒤로 갈수록 얕아짐", w.length < 2 ? "비교할 수축이 부족합니다" : c.shrink ? "조정 폭이 점점 줄었습니다" : "조정 폭이 줄지 않았습니다"));
+        items.push(line(ok(c.final), "수축 깊이", `첫 수축 ${w[0].depth_pct}%, 마지막 ${last.depth_pct}% (첫 8% 이상, 마지막 12% 이하. 처음부터 좁으면 마지막 6% 이하)`));
+        items.push(line(ok(c.volume), "마지막 수축 때 거래량", last.vol_ratio === null ? "자료 없음" : `평균의 ${Math.round(last.vol_ratio * 100)}% (100% 미만이어야 함)`));
+        const why = { deeper: "이전 저점을 더 깊게 이탈", below50: "50일선 아래로 내려감", far: "마지막 고점이 피벗보다 5% 넘게 낮음" };
+        items.push(line(ok(c.structure), "베이스가 무너지지 않음", flags.length ? flags.map(f => why[f]).join(", ") : "50일선 위, 피벗 근처"));
+        if (last.forming) items.push(line("⏳", "마지막 수축이 아직 진행 중", `고점(${last.hi_date}) 이후 ${v.days_since_high}거래일째라 저점이 확정되지 않았습니다. 더 깊어지면 판정이 바뀝니다.`));
+      } else {
+        items.push(line("❌", "뚜렷한 조정 구간 없음", ""));
+      }
+      const d = Number(s.pivot_distance_pct);
+      if (s.pivot && Number.isFinite(d)) items.push(line(d > 0 ? (s.vol_ratio >= 1.4 ? "✅" : "⚠️") : "⏳", d > 0 ? "피벗 위 마감" : "피벗 돌파 대기", `피벗 ${fmtUsd(s.pivot)}, 종가 ${fmtUsd(s.price)} (${fmtPctSigned(d)}), 거래량 ${fmtVolX(s.vol_ratio)} (1.4배 이상 필요)`));
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2"><strong class="text-slate-900 text-sm">차트 VCP 체크리스트</strong>${swingTag(s, false)}</div>
+        <ul class="mt-2 space-y-1.5">${items.join("")}</ul>
+        <div class="mt-2 text-[11px] text-slate-500">시험 운영 중인 참고 정보입니다. 순위, 점수, 돌파 명단에는 아직 반영되지 않습니다. 통과해도 상승을 보장하지 않으니 차트 모양을 직접 확인하세요.</div>`;
+    }
+
     function renderSetupsTab() {
       renderSetupRealtimeBar();
       if (realtimeStatus.configured && state.selectedTicker) {
@@ -3263,6 +3308,7 @@ python -m unittest discover -s tests -v</pre>
       selEl.innerHTML = finalSelPool.map(s => `<option value="${s.ticker}" ${s.ticker === state.selectedTicker ? "selected" : ""}>${s.ticker} - ${s.name}</option>`).join("");
       const s = stocks.find(x => x.ticker === state.selectedTicker) || stocks[0];
       if (!s) return;
+      renderVcpChecklist(s);
 
       const useLong = s.longCache && s.longCache[state.setupPeriod];
       const activePrices = useLong ? useLong.prices : s.prices;
@@ -4266,7 +4312,7 @@ python -m unittest discover -s tests -v</pre>
           .then(d => {
             // Files of stocks that left the trend list stop updating; the built-in 1-year prices are newer, so keep those.
             const lastOf = a => (Array.isArray(a) && a.length ? a[a.length - 1] : "");
-            if (d && lastOf(d.dates) < lastOf(s.dates)) d = null;
+            if (d && (s.dates || []).filter(x => x > lastOf(d.dates)).length > 3) d = null; // up to 3 sessions late: real candles still beat a closes-only chart
             if (!d && reqPeriod !== "1y" && window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost") {
               showToast("해당 종목은 1년 기본 차트만 제공됩니다 (상승추세 합격·Nasdaq 100은 10년 일봉 제공)");
             }
@@ -6406,6 +6452,7 @@ python -m unittest discover -s tests -v</pre>
           rule_50_80_status: x.rule_50_80_status ?? null,
           sepa_fund_badge: x.fundamentals?.sepa_fund_badge || (typeof (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) === "number" && (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) >= 25 ? "고성장 (EPS 25%↑)" : "미수집"),
           pattern_status: x.pattern_status || "INSUFFICIENT_DATA",
+          swing_vcp: x.swing_vcp || null,
           contractions: x.contractions || null, prior_uptrend_pct: x.prior_uptrend_pct ?? null, vol_dryup: x.vol_dryup ?? null,
           pivot: (typeof x.pivot === "number" && Number.isFinite(x.pivot) && x.pivot > 0) ? Number(x.pivot) : null,
           pivot_distance_pct: (typeof x.pivot_distance_pct === "number" && Number.isFinite(x.pivot_distance_pct)) ? Number(x.pivot_distance_pct) : null,
@@ -6480,7 +6527,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v94 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v95 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

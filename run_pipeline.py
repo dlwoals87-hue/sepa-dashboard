@@ -6,7 +6,7 @@ import pickle
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import pandas as pd
 try:
@@ -19,6 +19,7 @@ from deal_filter import deal_status, find_price_pin
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
 from fundamentals import align_quarters, analyze_fundamentals, quarters_are_consecutive
+from vcp_swing import assess as assess_swing_vcp
 from sec_quarters import annual_series, financials_need_refresh, latest_periods, quarter_key, quarterly_series
 from market_regime import build_regime_history, compute_prior_regime, evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
@@ -424,6 +425,25 @@ def fetch_sec_submissions(cik_str: str) -> Dict:
     )
     with urllib.request.urlopen(req, timeout=10) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def top_up_history(hist: pd.DataFrame, cached: Optional[pd.DataFrame]) -> pd.DataFrame:
+    """
+    Yahoo sometimes omits the newest session from a long download. Append sessions the price cache already has,
+    scaled to the download's dividend adjustment, so charts never end a day before the ranking data.
+    """
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    if hist is None or hist.empty or cached is None or cached.empty:
+        return hist
+    newer = cached.loc[cached.index > hist.index[-1], cols].dropna()
+    if newer.empty or hist.index[-1] not in cached.index:
+        return hist
+    ratio = float(hist["Close"].iloc[-1]) / float(cached.loc[hist.index[-1], "Close"])
+    if not 0.8 < ratio < 1.25:  # split between the two downloads: do not guess
+        return hist
+    newer = newer.astype("float64")
+    newer[cols[:4]] *= ratio
+    return pd.concat([hist[cols], newer])
 
 
 def find_deal_stocks(eligible: List[Dict], ohlcv_map: Dict, fetch_submissions=fetch_sec_submissions) -> Dict[str, Dict]:
@@ -990,6 +1010,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     gh_targets = list(dict.fromkeys(["SPY", "QQQ"] + [x["ticker"] for x in analyzed_stocks if x.get("tt_status") == "PASS" or x.get("in_ndx100")]))
     if gh_targets:
         print(f"      GitHub Pages용 정적 10년 차트/실적 파일 생성 중 ({len(gh_targets)}개 주요 종목)...")
+        swing_by_sym = {}
+        pivot_by_sym = {x["ticker"]: x.get("pivot") or x.get("price") for x in analyzed_stocks}
         spy_10y = yf.Ticker("SPY").history(period="10y", interval="1d", auto_adjust=True)
         spy_map_10y = {d.strftime("%Y-%m-%d"): round(float(v), 2) for d, v in zip(spy_10y.index, spy_10y["Close"])} if (spy_10y is not None and not spy_10y.empty) else {}
         for i in range(0, len(gh_targets), 50):
@@ -1000,6 +1022,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                     hdf = h10_map.get(sym)
                     if hdf is None or hdf.empty:
                         continue
+                    hdf = top_up_history(hdf, ohlcv_map.get(sym))
                     dts = [d.strftime("%Y-%m-%d") for d in hdf.index]
                     candles = [
                         {
@@ -1015,8 +1038,21 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                     sp_list = [spy_map_10y.get(dt) for dt in dts]
                     with open(f"data/history/t_{sym}.json", "w", encoding="utf-8") as hf:
                         json.dump({"ticker": sym, "dates": dts, "prices": [c["close"] for c in candles], "candles": candles, "spy_prices": sp_list}, hf, separators=(",", ":"))
+                    if sym in pivot_by_sym:
+                        try:
+                            swing_by_sym[sym] = assess_swing_vcp(candles, pivot_by_sym[sym])
+                        except Exception as swing_err:
+                            print(f"[WARN] 차트 VCP 판정 실패 {sym}: {swing_err}")
             except Exception:
                 pass
+        # Chart verdict, computed from the very candles saved for the chart. Display only: nothing ranks on it yet.
+        for x in analyzed_stocks:
+            if swing_by_sym.get(x["ticker"]):
+                x["swing_vcp"] = swing_by_sym[x["ticker"]]
+        print(f"      차트 VCP 판정 저장 {sum(1 for v in swing_by_sym.values() if v)}개")
+        export_json(payload, out_json)
+        if os.path.exists(os.path.join("..", "investment_dashboard_v2.html")):
+            export_json(payload, parent_json)
         # Also save financials JSON + company profile from fund_cache where available
         analyzed_by_sym = {x["ticker"]: x for x in analyzed_stocks}
 
