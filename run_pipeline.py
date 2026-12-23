@@ -221,6 +221,9 @@ def build_breadth_history(history, spy_df, eligible_set, sp500_set, ndx100_set, 
         date_strs = [d.strftime("%Y-%m-%d") if hasattr(d, "strftime") else str(d)[:10] for d in spy_df.tail(252).index]
     # Sessions no run captured (a late or failed job) are recomputed from prices.
     if any(ds not in records and ds < trade_date for ds in date_strs):
+        # The recomputed 50/80 share uses a different rule than the daily one, so it
+        # may start a new history but must not be mixed into an existing one.
+        new_history = len(records) < 60
         elig_b50_cnt = [0] * len(date_strs)
         elig_b50_tot = [0] * len(date_strs)
         elig_b200_cnt = [0] * len(date_strs)
@@ -288,9 +291,9 @@ def build_breadth_history(history, spy_df, eligible_set, sp500_set, ndx100_set, 
                 row["b50"] = round((elig_b50_cnt[pos] / elig_b50_tot[pos]) * 100.0, 1)
             if elig_b200_tot[pos] > 0:
                 row["b200"] = round((elig_b200_cnt[pos] / elig_b200_tot[pos]) * 100.0, 1)
-            if sp_tot_cnt[pos] > 0:
+            if new_history and sp_tot_cnt[pos] > 0:
                 row["sp500_5080_pct"] = round((sp_risk_cnt[pos] / sp_tot_cnt[pos]) * 100.0, 1)
-            if ndx_tot_cnt[pos] > 0:
+            if new_history and ndx_tot_cnt[pos] > 0:
                 row["ndx100_5080_pct"] = round((ndx_risk_cnt[pos] / ndx_tot_cnt[pos]) * 100.0, 1)
             records[ds] = row
 

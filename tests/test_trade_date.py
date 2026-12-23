@@ -29,10 +29,10 @@ def test_missing_session_is_recomputed_and_saved_rows_are_kept(tmp_path, monkeyp
         json.dump(rows, f)
 
     regime = {"pct_above_50_sma": 55.0, "pct_above_200_sma": 60.0, "leader_tt_pass_pct": 50.0}
-    out = run_pipeline.build_breadth_history({"AAA": _frame(400)}, spy, {"AAA"}, set(), set(), [], regime, today)
+    out = run_pipeline.build_breadth_history({"AAA": _frame(400)}, spy, {"AAA"}, {"AAA"}, set(), [], regime, today)
     by_date = {r["date"]: r for r in out}
 
-    assert by_date[gap]["b50"] == 100.0
+    assert by_date[gap] == {"date": gap, "b50": 100.0, "b200": 100.0}
     assert by_date[days[-2]] == rows[-1]
     assert by_date[today]["b50"] == 55.0
     assert out[-1]["date"] == today
