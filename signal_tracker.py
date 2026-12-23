@@ -31,6 +31,14 @@ from zoneinfo import ZoneInfo
 ENGINE_VERSION = "pattern_engine_v73"  # entry and exit rules; the scorecard fields do not change them
 US_EASTERN = ZoneInfo("America/New_York")
 US_MARKET_CLOSE_CUTOFF = dt_time(16, 15)
+BACKFILL_SESSIONS = 10  # how far back a session no run evaluated is still made up for
+
+# Closures the holiday rules cannot know (national mourning, storms). Add new ones through register_closures().
+UNSCHEDULED_CLOSURES: Set[str] = {"2018-12-05", "2025-01-09"}
+
+
+def register_closures(days) -> None:
+    UNSCHEDULED_CLOSURES.update(days)
 
 
 def _gregorian_easter(year: int) -> date:
@@ -94,7 +102,7 @@ def us_market_holidays(year: int) -> Set[date]:
 
 
 def is_us_trading_day(d: date) -> bool:
-    if d.weekday() >= 5:
+    if d.weekday() >= 5 or d.strftime("%Y-%m-%d") in UNSCHEDULED_CLOSURES:
         return False
     hols = us_market_holidays(d.year - 1) | us_market_holidays(d.year) | us_market_holidays(d.year + 1)
     return d not in hols
@@ -405,6 +413,18 @@ def _apply_intraday_targets(sig: Dict, bar_dt: str, h_px: float, entry_px: float
         })
 
 
+def sessions_to_backfill(tracker: Dict, session_days: List[str], trade_date: str) -> List[str]:
+    """Recent sessions before trade_date whose breakouts were never looked at, oldest first.
+
+    A tracker without the list predates it: nothing is known to be missing, so nothing is invented.
+    """
+    done = tracker.get("evaluated_sessions")
+    if not done:
+        return []
+    recent = [d for d in session_days if d < trade_date][-BACKFILL_SESSIONS:]
+    return [d for d in recent if d not in done and d > min(done)]
+
+
 def update_signal_tracker(
     tracker_path: str,
     analyzed_stocks: List[Dict],
@@ -413,12 +433,15 @@ def update_signal_tracker(
     trade_date: str,
     allow_new_signals: bool = True,
     now_utc: Optional[datetime] = None,
+    missed_sessions: Optional[List[Dict]] = None,
 ) -> Dict:
+    """missed_sessions: [{"date", "regime", "stocks"}] for days no run evaluated, oldest first (see signal_backfill)."""
     tracker = _load_tracker_safe(tracker_path)
     prev_last_success = tracker.get("last_success_date") or tracker.get("updated_at")
     signals: List[Dict] = tracker.get("signals", [])
     reg_name = (regime or {}).get("regime", "CAUTION")
     reg_status = (regime or {}).get("status")
+    run_date = trade_date
     td_date_obj = datetime.strptime(trade_date, "%Y-%m-%d").date()
     effective_td = trade_date if is_us_trading_day(td_date_obj) else prev_us_trading_day(trade_date)
     data_quality_warnings: List[Dict] = []
@@ -659,10 +682,18 @@ def update_signal_tracker(
                             "reason": f"MISSING_LATEST_BAR(last_updated={final_last}, expected={effective_td})",
                         })
 
-    def _collect_control_signals(target_list: List[Dict]) -> None:
+    def _held_on(target_list: List[Dict], day: str) -> Set[str]:
+        """Tickers that are held now or were still held at the close of `day`."""
+        return {s.get("ticker") for s in target_list if s.get("status") in ("PENDING_ENTRY", "OPEN")
+                or (s.get("entry_date") and s.get("signal_date", "") <= day < s.get("exit_date", ""))}
+
+    def _late_fields(st: Dict, day: str) -> Dict:
+        return {} if day == run_date else {"late_capture": True, "captured_on": run_date, "tags": st.get("late_tags") or {}}
+
+    def _collect_control_signals(target_list: List[Dict], analyzed_stocks: List[Dict], trade_date: str, reg_name: str) -> None:
         """Same trend, RS and volume breakout as a real signal, but WITHOUT the VCP verdict: shows whether VCP adds anything."""
         existing_ids = {s.get("signal_id") for s in target_list}
-        active = {s.get("ticker") for s in target_list if s.get("status") in ("PENDING_ENTRY", "OPEN")}
+        active = _held_on(target_list, trade_date)
         for st in analyzed_stocks:
             sym, rs_val = st.get("ticker"), st.get("system_rs_rank") or 0
             sig_id = f"CTRL-{trade_date.replace('-', '')}-{sym}"
@@ -692,11 +723,13 @@ def update_signal_tracker(
                 "status": "PENDING_ENTRY", "last_updated_date": trade_date,
                 "events": [{"date": trade_date, "action": "SIGNAL", "price": st.get("pivot"), "note": f"VCP 없이 피벗(${st.get('pivot')}) 돌파 (거래량 {vol_r}x, {reg_name})"}],
                 "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
+                **_late_fields(st, trade_date),
             })
 
-    def _collect_qualifying_signals(target_list: List[Dict], id_prefix: str, track_mode: str, note_text: str) -> None:
+    def _collect_qualifying_signals(target_list: List[Dict], id_prefix: str, track_mode: str, note_text: str,
+                                    analyzed_stocks: List[Dict], trade_date: str, reg_name: str) -> None:
         existing_ids = {s.get("signal_id") for s in target_list}
-        active_tickers = {s.get("ticker") for s in target_list if s.get("status") in ("PENDING_ENTRY", "OPEN")}
+        active_tickers = _held_on(target_list, trade_date)
         for st in analyzed_stocks:
             sym = st.get("ticker")
             if not sym or sym in active_tickers:
@@ -801,14 +834,34 @@ def update_signal_tracker(
                 "last_updated_date": trade_date,
                 "events": [{"date": trade_date, "action": "SIGNAL", "price": piv_v, "note": f"VCP + 피벗(${piv_v}) 돌파 확인 (거래량 {vol_r}x, {reg_name})"}],
                 "note": note_text,
+                **_late_fields(st, trade_date),
             })
             existing_ids.add(sig_id)
             active_tickers.add(sym)
 
     shadow_signals: List[Dict] = tracker.get("shadow_signals", [])
+    control_signals: List[Dict] = tracker.get("control_signals", [])
+    live_args = {"id_prefix": "SIG", "track_mode": "LIVE_FORWARD", "note_text": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)"}
+    # Shadow Tracking: record RISK_OFF qualifying leaders separately without touching live Forward account
+    shadow_args = {"id_prefix": "SHADOW", "track_mode": "SHADOW_RISK_OFF",
+                   "note_text": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)"}
+
+    # Missed sessions first, so the bars after them are processed in this same run like any other open signal.
+    evaluated = set(tracker.get("evaluated_sessions") or [])
+    for missed in missed_sessions or []:
+        day, day_regime, day_stocks = missed["date"], missed["regime"], missed["stocks"]
+        if day_regime == "RISK_OFF":
+            _collect_qualifying_signals(shadow_signals, **shadow_args, analyzed_stocks=day_stocks, trade_date=day, reg_name=day_regime)
+        else:
+            _collect_qualifying_signals(signals, **live_args, analyzed_stocks=day_stocks, trade_date=day, reg_name=day_regime)
+        _collect_control_signals(control_signals, day_stocks, day, day_regime)
+        evaluated.add(day)
+    if missed_sessions:
+        for sig_list in (signals, shadow_signals, control_signals):
+            sig_list.sort(key=lambda s: s.get("signal_date", ""), reverse=True)
+
     _process_signal_list(signals, block_risk_off_entry=True, stage_prefix="TRACK")
     _process_signal_list(shadow_signals, block_risk_off_entry=False, stage_prefix="SHADOW")
-    control_signals: List[Dict] = tracker.get("control_signals", [])
     _process_signal_list(control_signals, block_risk_off_entry=False, stage_prefix="CONTROL")
 
     trade_date_complete = True if now_utc is None else is_bar_complete_us(trade_date, now_utc)
@@ -826,23 +879,13 @@ def update_signal_tracker(
 
     # Policy A: Block ALL live Forward entries during RISK_OFF or unreliable data
     if not new_signals_blocked:
-        _collect_qualifying_signals(
-            signals,
-            id_prefix="SIG",
-            track_mode="LIVE_FORWARD",
-            note_text="VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
-        )
+        _collect_qualifying_signals(signals, **live_args, analyzed_stocks=analyzed_stocks, trade_date=trade_date, reg_name=reg_name)
     elif allow_new_signals and trade_date_complete and not regime_unconfirmed and reg_name == "RISK_OFF":
-        # Shadow Tracking: record RISK_OFF qualifying leaders separately without touching live Forward account
-        _collect_qualifying_signals(
-            shadow_signals,
-            id_prefix="SHADOW",
-            track_mode="SHADOW_RISK_OFF",
-            note_text="하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
-        )
+        _collect_qualifying_signals(shadow_signals, **shadow_args, analyzed_stocks=analyzed_stocks, trade_date=trade_date, reg_name=reg_name)
 
     if allow_new_signals and trade_date_complete and not regime_unconfirmed:
-        _collect_control_signals(control_signals)
+        _collect_control_signals(control_signals, analyzed_stocks, trade_date, reg_name)
+        evaluated.add(trade_date)
 
     summary = _summarize_closed(signals)
     shadow_summary = _summarize_closed(shadow_signals)
@@ -889,6 +932,7 @@ def update_signal_tracker(
         "signals": signals,
         "shadow_signals": shadow_signals,
         "control_signals": control_signals,
+        "evaluated_sessions": sorted(evaluated)[-30:],
     }
     _atomic_write_json(tracker_path, payload)
     return payload

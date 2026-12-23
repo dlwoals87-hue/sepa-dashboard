@@ -27,8 +27,9 @@ from market_regime import build_regime_history, compute_prior_regime, evaluate_m
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
 from relative_strength import compute_universe_rs
+from signal_backfill import analyze_session, find_unscheduled_closures
 from signal_scorecard import enrich_tracker
-from signal_tracker import _atomic_write_json, _validate_bar_row, get_latest_completed_us_trading_day, next_us_trading_day, update_signal_tracker, validate_index_freshness, validate_index_sufficiency, validate_spy_freshness
+from signal_tracker import _atomic_write_json, _validate_bar_row, get_latest_completed_us_trading_day, is_us_trading_day, next_us_trading_day, register_closures, sessions_to_backfill, update_signal_tracker, validate_index_freshness, validate_index_sufficiency, validate_spy_freshness
 from trend_template import evaluate_trend_template
 from universe import filter_universe
 
@@ -504,6 +505,7 @@ def execute_tracker_update_safe(
     now_utc: datetime,
     expected_us_day: str,
     fetch_delta_fn=None,
+    analyze_missed=None,
 ) -> Dict:
     signal_tracker_payload = {
         "updated_at": market_trade_date,
@@ -532,9 +534,19 @@ def execute_tracker_update_safe(
             signal_tracker_payload["new_signals_block_reason"] = index_reason or "SPY 데이터 누락으로 신규 포착 보류"
             signal_tracker_payload["stale_warning"] = index_reason or "SPY 데이터 누락으로 신규 포착·갱신 보류"
         else:
+            missed = []
+            if index_fresh and analyze_missed is not None and _last_valid_tracker is not None:
+                sessions = [d.strftime("%Y-%m-%d") for d in ohlcv_map["SPY"].index[-30:]]
+                for day in sessions_to_backfill(_last_valid_tracker, sessions, market_trade_date):
+                    day_regime = (regime_for_tracker.get("regime_history") or {}).get(day)
+                    if day_regime:
+                        try:
+                            missed.append({"date": day, "regime": day_regime, "stocks": analyze_missed(day, day_regime)})
+                        except Exception as _bf_err:
+                            print(f"[WARN] {day} 놓친 신호 보충 실패(다음 수집 때 재시도): {_bf_err}")
             signal_tracker_payload = update_signal_tracker(
                 tracker_path, analyzed_stocks, ohlcv_map, regime_for_tracker, market_trade_date,
-                allow_new_signals=index_fresh, now_utc=now_utc,
+                allow_new_signals=index_fresh, now_utc=now_utc, missed_sessions=missed,
             )
             if not index_fresh:
                 signal_tracker_payload["update_status"] = "STALE_WARNING"
@@ -593,6 +605,10 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     print("[2/4] Stage 2: yfinance 주가 데이터 확보 및 기준 거래일 확정(미래참조 차단) 중...")
     ohlcv_map = load_or_update_ohlcv(tickers)
     now_utc = datetime.now(timezone.utc)
+    closures = find_unscheduled_closures(ohlcv_map, is_us_trading_day)
+    if closures:
+        print(f"      예고 없는 휴장일 확인: {sorted(closures)}")
+        register_closures(closures)
     expected_us_day = get_latest_completed_us_trading_day(now_utc)
     for _sym_k, _df_k in list(ohlcv_map.items()):
         if _df_k is not None and not _df_k.empty:
@@ -993,6 +1009,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         index_reason=index_reason,
         now_utc=now_utc,
         expected_us_day=expected_us_day,
+        analyze_missed=lambda day, day_regime: analyze_session(
+            day, raw_records, ohlcv_map, day_regime, deals, {x["ticker"]: x for x in analyzed_stocks}),
     )
 
     payload = {

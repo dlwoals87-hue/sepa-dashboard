@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v100</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v101</span>
         </div>
       </div>
 
@@ -4906,6 +4906,7 @@ python -m unittest discover -s tests -v</pre>
       if (t.eps_turnaround) out.push(chip("흑자전환", "bg-violet-100 text-violet-800"));
       if (Number.isFinite(t.rs_line_6w_pct)) out.push(chip(`RS라인 6주 ${signedPct(t.rs_line_6w_pct)}`, "bg-slate-100 text-slate-700"));
       if (s.entry_price && s.pivot && s.entry_price < s.pivot) out.push(chip("피벗 아래 매수", "bg-amber-100 text-amber-800", "앱 안내로는 피벗을 회복할 때까지 기다리는 경우입니다"));
+      if (s.late_capture) out.push(chip("늦게 기록", "bg-slate-200 text-slate-700", `시세가 늦게 들어와 ${s.captured_on}에 채운 기록입니다. 신호일까지의 가격만 썼습니다`));
       return out.length ? `<div class="flex flex-wrap gap-1 mt-1">${out.join("")}</div>` : "";
     }
     function renderSignalScorecard(sc) {
@@ -6674,7 +6675,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v100 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v101 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
