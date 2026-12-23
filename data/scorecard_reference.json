@@ -2,7 +2,7 @@
  "period": "2022-12~2026-07",
  "source": "branch research/verify-4108: backtest_v2.py (live rules, rechecked on 100 random days with recheck_v2.py). clear = 95% month-block bootstrap interval excludes zero",
  "all": {
-  "n": 5370,
+  "n": 5399,
   "avg_pct": 0.4,
   "spy_pct": 1.2,
   "excess_pct": -0.8,
@@ -15,8 +15,8 @@
  "steps": [
   {
    "label": "추세·거래량 돌파 전부",
-   "per_month": 125,
-   "n": 5370,
+   "per_month": 126,
+   "n": 5399,
    "avg_pct": 0.4,
    "spy_pct": 1.2,
    "excess_pct": -0.8,
@@ -29,20 +29,20 @@
   {
    "label": "앱이 실제 사는 조건",
    "per_month": 96,
-   "n": 4122,
+   "n": 4148,
    "avg_pct": 0.7,
    "spy_pct": 1.3,
    "excess_pct": -0.6,
    "win_rate_pct": 28.4,
    "avg_win_pct": 14.4,
-   "avg_loss_pct": -4.8,
+   "avg_loss_pct": -4.7,
    "hold_days": 29,
    "clear": false
   },
   {
    "label": "+ RS 90 이상",
    "per_month": 41,
-   "n": 1779,
+   "n": 1784,
    "avg_pct": 0.7,
    "spy_pct": 1.5,
    "excess_pct": -0.8,
@@ -84,8 +84,8 @@
   "시장 상태": {
    "rows": [
     {
-     "n": 5176,
-     "avg_pct": 0.4,
+     "n": 5205,
+     "avg_pct": 0.5,
      "spy_pct": 1.2,
      "excess_pct": -0.7,
      "win_rate_pct": 27.7,
@@ -112,7 +112,7 @@
   "현재 앱의 VCP 판정": {
    "rows": [
     {
-     "n": 4257,
+     "n": 4283,
      "avg_pct": 0.6,
      "spy_pct": 1.4,
      "excess_pct": -0.7,
@@ -123,14 +123,14 @@
      "clear": true
     },
     {
-     "n": 1113,
+     "n": 1116,
      "avg_pct": -0.4,
      "spy_pct": 0.8,
      "excess_pct": -1.2,
      "win_rate_pct": 25.1,
      "avg_win_pct": 14.2,
      "avg_loss_pct": -5.2,
-     "hold_days": 14,
+     "hold_days": 15,
      "clear": true
     }
    ],
@@ -140,22 +140,22 @@
   "차트 VCP 판정": {
    "rows": [
     {
-     "n": 1267,
+     "n": 1277,
      "avg_pct": 0.6,
-     "spy_pct": 1.3,
-     "excess_pct": -0.7,
+     "spy_pct": 1.4,
+     "excess_pct": -0.8,
      "win_rate_pct": 27.9,
-     "avg_win_pct": 14.7,
+     "avg_win_pct": 14.6,
      "avg_loss_pct": -4.9,
      "hold_days": 27,
      "clear": true
     },
     {
-     "n": 4103,
+     "n": 4122,
      "avg_pct": 0.4,
      "spy_pct": 1.2,
      "excess_pct": -0.8,
-     "win_rate_pct": 27.4,
+     "win_rate_pct": 27.5,
      "avg_win_pct": 14.2,
      "avg_loss_pct": -4.9,
      "hold_days": 25,
@@ -168,7 +168,7 @@
   "상대강도": {
    "rows": [
     {
-     "n": 2769,
+     "n": 2776,
      "avg_pct": 0.3,
      "spy_pct": 1.3,
      "excess_pct": -1.0,
@@ -179,7 +179,7 @@
      "clear": true
     },
     {
-     "n": 2601,
+     "n": 2623,
      "avg_pct": 0.6,
      "spy_pct": 1.2,
      "excess_pct": -0.6,
@@ -196,7 +196,7 @@
   "RS 라인 6주": {
    "rows": [
     {
-     "n": 5189,
+     "n": 5214,
      "avg_pct": 0.4,
      "spy_pct": 1.2,
      "excess_pct": -0.8,
@@ -207,42 +207,42 @@
      "clear": true
     },
     {
-     "n": 181,
-     "avg_pct": 0.0,
+     "n": 185,
+     "avg_pct": 0.1,
      "spy_pct": 2.0,
      "excess_pct": -1.9,
-     "win_rate_pct": 23.8,
-     "avg_win_pct": 14.8,
-     "avg_loss_pct": -4.6,
+     "win_rate_pct": 24.3,
+     "avg_win_pct": 14.6,
+     "avg_loss_pct": -4.5,
      "hold_days": 42,
      "clear": true
     }
    ],
-   "diff_pct": 1.2,
+   "diff_pct": 1.1,
    "clear": false
   },
   "실적 (EPS·매출 15% 이상)": {
    "rows": [
     {
-     "n": 870,
+     "n": 873,
      "avg_pct": 0.3,
      "spy_pct": 1.1,
      "excess_pct": -0.8,
      "win_rate_pct": 26.6,
      "avg_win_pct": 15.1,
      "avg_loss_pct": -5.0,
-     "hold_days": 20,
+     "hold_days": 21,
      "clear": true
     },
     {
-     "n": 3581,
+     "n": 3607,
      "avg_pct": 0.3,
      "spy_pct": 1.3,
      "excess_pct": -1.0,
      "win_rate_pct": 26.9,
      "avg_win_pct": 14.3,
      "avg_loss_pct": -4.8,
-     "hold_days": 27,
+     "hold_days": 28,
      "clear": true
     }
    ],
@@ -263,7 +263,7 @@
      "clear": false
     },
     {
-     "n": 4337,
+     "n": 4366,
      "avg_pct": 0.3,
      "spy_pct": 1.2,
      "excess_pct": -1.0,
@@ -280,60 +280,60 @@
   "다음 날 시가": {
    "rows": [
     {
-     "n": 4697,
+     "n": 4719,
      "avg_pct": 0.4,
      "spy_pct": 1.2,
      "excess_pct": -0.8,
      "win_rate_pct": 27.4,
      "avg_win_pct": 14.4,
-     "avg_loss_pct": -4.9,
+     "avg_loss_pct": -4.8,
      "hold_days": 26,
      "clear": true
     },
     {
-     "n": 673,
+     "n": 680,
      "avg_pct": 0.5,
-     "spy_pct": 1.2,
-     "excess_pct": -0.7,
-     "win_rate_pct": 28.8,
+     "spy_pct": 1.3,
+     "excess_pct": -0.8,
+     "win_rate_pct": 28.7,
      "avg_win_pct": 14.0,
-     "avg_loss_pct": -5.0,
+     "avg_loss_pct": -4.9,
      "hold_days": 23,
      "clear": false
     }
    ],
-   "diff_pct": -0.1,
+   "diff_pct": 0.0,
    "clear": false
   }
  },
  "exits": [
   {
    "label": "지금 추적기 규칙 (1/3씩 익절, 20일선)",
-   "n": 4122,
+   "n": 4148,
    "avg_pct": 0.7,
    "spy_pct": 1.3,
    "excess_pct": -0.6,
    "win_rate_pct": 28.4,
    "avg_win_pct": 14.4,
-   "avg_loss_pct": -4.8,
+   "avg_loss_pct": -4.7,
    "hold_days": 29,
    "clear": false
   },
   {
    "label": "손절선만 올리며 보유",
-   "n": 4122,
+   "n": 4148,
    "avg_pct": 1.7,
    "spy_pct": 2.0,
    "excess_pct": -0.3,
    "win_rate_pct": 27.9,
    "avg_win_pct": 19.6,
    "avg_loss_pct": -5.2,
-   "hold_days": 42,
+   "hold_days": 43,
    "clear": false
   },
   {
    "label": "50일선 이탈 때 매도",
-   "n": 4122,
+   "n": 4148,
    "avg_pct": 1.3,
    "spy_pct": 1.5,
    "excess_pct": -0.2,
@@ -345,11 +345,11 @@
   },
   {
    "label": "60거래일 보유",
-   "n": 4122,
+   "n": 4148,
    "avg_pct": 1.3,
-   "spy_pct": 1.7,
+   "spy_pct": 1.8,
    "excess_pct": -0.5,
-   "win_rate_pct": 36.2,
+   "win_rate_pct": 36.3,
    "avg_win_pct": 15.8,
    "avg_loss_pct": -7.0,
    "hold_days": 36,
