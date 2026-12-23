@@ -182,7 +182,7 @@ def main(path):
     import re
     from relative_strength import compute_universe_rs
     from trend_template import evaluate_trend_template
-    kept = [t for t in meta if ok(t) and any(re.search(rf"\\b{k}\\b", meta[t]["name"].upper()) for k in NON_COMMON_KEYWORDS)]
+    kept = [t for t in meta if ok(t) and any(re.search(rf"\b{k}\b", meta[t]["name"].upper()) for k in NON_COMMON_KEYWORDS)]
     rk = compute_universe_rs({t: d for t, d in o.items() if d is not None and len(d) and float(d["Close"].min()) > 0}, o["SPY"], DEFAULT_CONFIG["rs"])
     for t in kept:
         d = o.get(t)
