@@ -53,3 +53,10 @@ jobs:
             git fetch origin main && git merge --no-edit -X ours origin/main
             git push
           fi
+
+      - name: Preview data (this branch only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: sepa_dashboard_data.json
+          retention-days: 3
