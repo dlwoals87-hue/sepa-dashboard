@@ -1068,9 +1068,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
 
 if __name__ == "__main__":
     import sys
-    import backtest_vcp
-    with open(CACHE_FILE, "rb") as fh:
-        backtest_vcp.report(backtest_vcp.run(pickle.load(fh)["ohlcv_map"]))
+    import backtest_edge
+    backtest_edge.main(CACHE_FILE)
     sys.exit(0)
     res = run_sepa_pipeline()
     print(f"SEPA V2.0 Pipeline Complete: {len(res['stocks'])} eligible stocks, Regime={res['market_regime']['regime']}")
