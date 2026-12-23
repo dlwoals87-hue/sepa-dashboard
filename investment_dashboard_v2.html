@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v96</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v97</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -684,6 +684,7 @@
         </div>
 
         <div id="setup-vcp-check" class="p-3.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
+        <div id="setup-rs-check" class="hidden p-3.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
           <strong>종목 상태 요약:</strong> <span id="setup-kr-comment">-</span>
         </div>
@@ -2618,6 +2619,8 @@ python -m unittest discover -s tests -v</pre>
                 <span class="px-2 py-0.5 rounded bg-slate-100">실적 ${s.sepa_fund_badge || "미수집"}</span>
                 <span class="px-2 py-0.5 rounded bg-slate-100">피벗 ${fmtPctSigned(s.pivot_distance_pct)}</span>
                 ${swingTag(s, true)}
+                ${rsPeriodText(s) ? `<span class="px-2 py-0.5 rounded bg-slate-100 tabular-nums">1·3·6개월 ${rsPeriodText(s)}</span>` : ""}
+                ${rsLineTag(s)}
               </div>
             </div>
           `;
@@ -3295,6 +3298,48 @@ python -m unittest discover -s tests -v</pre>
         <div class="mt-2 text-[11px] text-slate-500">시험 운영 중인 참고 정보입니다. 순위, 점수, 돌파 명단에는 아직 반영되지 않습니다. 통과해도 상승을 보장하지 않으니 차트 모양을 직접 확인하세요.</div>`;
     }
 
+    // Where the strength comes from: the same 1~99 rank for 1, 3 and 6 months, plus the price/SPY line.
+    function rsPeriodText(s) {
+      const r = [s.rs_1m_rank, s.rs_3m_rank, s.rs_6m_rank];
+      return r.every(Number.isFinite) ? r.join("/") : "";
+    }
+    function rsPeriodMeaning(s) {
+      const [a, b, c] = [s.rs_1m_rank, s.rs_3m_rank, s.rs_6m_rank];
+      if (Math.min(a, b, c) >= 80) return "세 기간 모두 강합니다";
+      if (a - c >= 20) return "6개월보다 최근 1개월이 강합니다. 새로 힘이 붙는 중일 수 있습니다";
+      if (c - a >= 20) return "6개월보다 최근 1개월이 약합니다. 쉬는 중이거나 힘이 빠지는 중입니다";
+      if (a >= 80 && c >= 80) return "3개월 구간에 쉬었다가 최근 다시 강해졌습니다";
+      if (Math.max(a, b, c) < 50) return "세 기간 모두 약합니다";
+      return "기간별로 뚜렷한 방향이 없습니다";
+    }
+    function rsLineState(s) {
+      const a = s.rs_line_6w_pct, b = s.rs_line_13w_pct;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+      if (a > 0 && b > 0) return ["✅", "상승", "bg-emerald-100 text-emerald-800"];
+      if (a > 0) return ["🔄", "회복 중", "bg-sky-100 text-sky-800"];
+      if (b > 0) return ["⚠️", "최근 약화", "bg-amber-100 text-amber-800"];
+      return ["❌", "하락", "bg-rose-100 text-rose-800"];
+    }
+    function rsLineTag(s) {
+      const l = rsLineState(s);
+      return l ? `<span class="inline-block px-1.5 py-0.5 rounded font-semibold ${l[2]}">RS라인 ${l[0]} ${l[1]}</span>` : "";
+    }
+    function renderRsChecklist(s) {
+      const el = document.getElementById("setup-rs-check");
+      if (!el) return;
+      const periods = rsPeriodText(s), l = rsLineState(s);
+      el.classList.toggle("hidden", !periods && !l);
+      if (!periods && !l) return;
+      const line = (icon, title, detail) => `<li class="flex gap-2"><span class="shrink-0">${icon}</span><span><strong class="text-slate-900">${title}</strong> <span class="tabular-nums">${detail}</span></span></li>`;
+      const box = (label, rank, pct) => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center"><div class="text-[10px] text-slate-500">${label}</div><div class="text-base font-bold tabular-nums ${rank >= 80 ? "text-emerald-700" : rank >= 50 ? "text-slate-900" : "text-rose-700"}">${rank}점</div><div class="text-[10px] tabular-nums text-slate-500">수익률 ${fmtPctSigned(pct)}</div></div>`;
+      const move = (title, v) => line(v > 0 ? "✅" : "❌", title, v > 0 ? `시장(SPY)보다 ${v}% 더 강했습니다` : v < 0 ? `시장(SPY)보다 ${Math.abs(v)}% 약했습니다` : "시장(SPY)과 비슷했습니다");
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2"><strong class="text-slate-900 text-sm">상대강도 체크</strong>${rsLineTag(s)}</div>
+        ${periods ? `<div class="mt-2 grid grid-cols-3 gap-2">${box("1개월", s.rs_1m_rank, s.rs_1m_pct)}${box("3개월", s.rs_3m_rank, s.rs_3m_pct)}${box("6개월", s.rs_6m_rank, s.rs_6m_pct)}</div><div class="mt-1.5">${rsPeriodMeaning(s)}.${l && s.rs_line_6w_pct <= 0 ? " 다만 최근 6주는 시장보다 앞서지 못했습니다." : ""}</div>` : ""}
+        ${l ? `<ul class="mt-2 space-y-1.5">${move("RS 라인 6주", s.rs_line_6w_pct)}${move("RS 라인 13주", s.rs_line_13w_pct)}</ul>` : ""}
+        <div class="mt-2 text-[11px] text-slate-500">점수는 그 기간 수익률의 시장 내 등수(1~99)이고, RS 라인은 주가를 SPY로 나눈 선입니다. 참고 정보라 순위, 점수, 명단에는 반영되지 않습니다. 1개월 점수는 급등 한 번에도 크게 움직입니다.</div>`;
+    }
+
     function renderSetupsTab() {
       renderSetupRealtimeBar();
       if (realtimeStatus.configured && state.selectedTicker) {
@@ -3309,6 +3354,7 @@ python -m unittest discover -s tests -v</pre>
       const s = stocks.find(x => x.ticker === state.selectedTicker) || stocks[0];
       if (!s) return;
       renderVcpChecklist(s);
+      renderRsChecklist(s);
 
       const useLong = s.longCache && s.longCache[state.setupPeriod];
       const activePrices = useLong ? useLong.prices : s.prices;
@@ -6440,6 +6486,8 @@ python -m unittest discover -s tests -v</pre>
           system_rs_rank: hasValidRs ? Number(x.system_rs_rank) : 0,
           rs_tier: x.rs_tier || "미확인",
           rs_3m_pct: x.rs_3m_pct ?? null, rs_6m_pct: x.rs_6m_pct ?? null, rs_12m_pct: x.rs_12m_pct ?? null,
+          rs_1m_pct: x.rs_1m_pct ?? null, rs_1m_rank: x.rs_1m_rank ?? null, rs_3m_rank: x.rs_3m_rank ?? null, rs_6m_rank: x.rs_6m_rank ?? null,
+          rs_line_6w_pct: x.rs_line_6w_pct ?? null, rs_line_13w_pct: x.rs_line_13w_pct ?? null,
           tt_status: ttVal,
           fail_reasons: Array.isArray(x.fail_reasons) ? x.fail_reasons : [],
           eps_growth_yoy: (typeof (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) === "number") ? (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) : null,
@@ -6527,7 +6575,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v96 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v97 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

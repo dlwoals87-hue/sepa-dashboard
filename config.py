@@ -29,9 +29,12 @@ class RSConfig:
     weight_3m: float = 0.40
     weight_6m: float = 0.30
     weight_12m: float = 0.30
+    days_1m: int = 21  # shown only, never part of the score
     days_3m: int = 63
     days_6m: int = 126
     days_12m: int = 252
+    rs_line_6w_days: int = 30
+    rs_line_13w_days: int = 65
     emerging_3m_pctl: float = 85.0
     emerging_accel_min: float = 15.0
 
