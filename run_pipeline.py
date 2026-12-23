@@ -216,9 +216,11 @@ def build_breadth_history(history, spy_df, eligible_set, sp500_set, ndx100_set, 
         except Exception:
             records = {}
 
-    if len(records) < 60 and spy_df is not None and not spy_df.empty:
-        dates_idx = spy_df.tail(252).index
-        date_strs = [d.strftime("%Y-%m-%d") if hasattr(d, "strftime") else str(d)[:10] for d in dates_idx]
+    date_strs = []
+    if spy_df is not None and not spy_df.empty:
+        date_strs = [d.strftime("%Y-%m-%d") if hasattr(d, "strftime") else str(d)[:10] for d in spy_df.tail(252).index]
+    # Sessions no run captured (a late or failed job) are recomputed from prices.
+    if any(ds not in records and ds < trade_date for ds in date_strs):
         elig_b50_cnt = [0] * len(date_strs)
         elig_b50_tot = [0] * len(date_strs)
         elig_b200_cnt = [0] * len(date_strs)
@@ -931,7 +933,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             item["dates"] = [d.strftime("%Y-%m-%d") for d in tail_df.index]
             item["prices"] = [round(float(x), 2) for x in tail_df["Close"].tolist()]
 
-    trade_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    # The session the prices belong to, not the day this job happened to run.
+    trade_date = market_trade_date or expected_us_day
     eligible_tickers = {rec["ticker"] for rec in uni["eligible"] if isinstance(rec, dict) and rec.get("ticker")}
     try:
         breadth_history = build_breadth_history(ohlcv_map, spy_df, eligible_tickers, sp500_set, NDX100_SET, analyzed_stocks, regime, trade_date)
