@@ -104,6 +104,12 @@ class TestHistoryTopUp(unittest.TestCase):
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 json.load(f, parse_constant=reject)
 
+    def test_time_zone_dates_from_yahoo_are_accepted(self):
+        hist = self._df(9)
+        hist.index = hist.index.tz_localize("America/New_York").as_unit("s")
+        out = top_up_history(hist, self._df(10))
+        self.assertEqual((len(out), out.index[-1].strftime("%Y-%m-%d")), (10, self._df(10).index[-1].strftime("%Y-%m-%d")))
+
     def test_complete_or_split_history_is_untouched(self):
         self.assertEqual(len(top_up_history(self._df(10), self._df(10))), 10)
         self.assertEqual(len(top_up_history(self._df(9, 0.1), self._df(10))), 9)

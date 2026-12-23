@@ -435,6 +435,10 @@ def top_up_history(hist: pd.DataFrame, cached: Optional[pd.DataFrame]) -> pd.Dat
     cols = ["Open", "High", "Low", "Close", "Volume"]
     if hist is None or hist.empty or cached is None or cached.empty:
         return hist
+    # Ticker.history() dates carry a New York time zone, batch downloads do not: compare plain dates only
+    hist, cached = hist.copy(), cached.copy()
+    for df in (hist, cached):
+        df.index = pd.DatetimeIndex(df.index).tz_localize(None).normalize()
     newer = cached.loc[cached.index > hist.index[-1], cols].dropna()
     if newer.empty or hist.index[-1] not in cached.index:
         return hist
