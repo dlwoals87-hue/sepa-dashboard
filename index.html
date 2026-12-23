@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v101</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v102</span>
         </div>
       </div>
 
@@ -1412,7 +1412,7 @@ python -m unittest discover -s tests -v</pre>
               </div>
               <div>
                 <strong class="text-slate-900">② 본전 손절 이동(Breakeven) &amp; 이익 보호:</strong>
-                <p class="text-slate-600 mt-0.5">수익이 나면 손절선을 매수가로 올려 '절대 손실 안 보는 승부'로 바꿉니다.<br><span class="text-blue-700 font-semibold">예시:</span> $100에 매수해 초기 손절 $93(-7%)을 잡은 뒤, 주가가 $112(+12%)까지 오르면 손절선을 <strong>$100(본전)으로 상향</strong>해 최소 원금을 100% 지킵니다. (6번 탭 자동 안내)</p>
+                <p class="text-slate-600 mt-0.5">수익이 나면 손절선을 매수가로 올려 '절대 손실 안 보는 승부'로 바꿉니다.<br><span class="text-blue-700 font-semibold">예시:</span> $100에 매수해 초기 손절 $93(-7%)을 잡은 뒤, 주가가 처음 잡은 손절폭만큼 오른 $107(+7%)에 닿으면 손절선을 <strong>$100(본전)으로 상향</strong>해 최소 원금을 100% 지킵니다. (6번 탭 자동 안내)</p>
               </div>
               <div>
                 <strong class="text-slate-900">③ '테니스 공' vs '달걀' 행동 패턴:</strong>
@@ -6675,7 +6675,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v101 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v102 (2026-12-24) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
