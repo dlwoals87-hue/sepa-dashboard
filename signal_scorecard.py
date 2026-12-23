@@ -3,6 +3,8 @@
 Reads and annotates the tracker's own records. It never changes entries, stops or exits.
 """
 
+import json
+import os
 from typing import Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
@@ -11,6 +13,7 @@ MIN_SAMPLE = 30  # closed trades before a group's numbers are shown
 CLOSED = ("CLOSED_WIN", "CLOSED_LOSS")
 VCP_OK = ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED")
 LISTS = ("signals", "shadow_signals", "control_signals")
+REFERENCE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "scorecard_reference.json")
 
 
 def make_tags(stock: Dict) -> Dict:
@@ -66,14 +69,25 @@ def _known(key: str, test: Callable) -> Callable[[Dict], Optional[bool]]:
     return lambda s: None if _tag(s, key) is None else bool(test(_tag(s, key)))
 
 
+def _earnings(sig: Dict) -> Optional[bool]:
+    badge = _tag(sig, "fund_badge")
+    return None if badge in (None, "미수집") else "합격" in badge
+
+
+def _all_three(sig: Dict) -> Optional[bool]:
+    parts = (_tag(sig, "swing_status"), sig.get("rs"), _earnings(sig))
+    return None if None in parts else parts[0] == "VCP_TRUE" and parts[1] >= 90 and parts[2]
+
+
 # question, label when true, label when false, test (None = unknown, left out of both sides)
 QUESTIONS: List[Tuple[str, str, str, Callable[[Dict], Optional[bool]]]] = [
+    ("시장 상태", "하락장이 아닐 때", "하락장일 때", lambda s: s.get("entry_regime", s.get("regime")) != "RISK_OFF"),
     ("현재 앱의 VCP 판정", "통과", "미통과 (비교군)", lambda s: s.get("pattern_status") in VCP_OK),
     ("차트 VCP 판정", "VCP 충족", "그 외", _known("swing_status", lambda v: v == "VCP_TRUE")),
     ("상대강도", "RS 90 이상", "RS 70~89", lambda s: None if s.get("rs") is None else s["rs"] >= 90),
     ("RS 라인 6주", "시장보다 강함", "약함", _known("rs_line_6w_pct", lambda v: v > 0)),
-    ("실적", "합격", "그 외", lambda s: None if _tag(s, "fund_badge") in (None, "미수집") else "합격" in _tag(s, "fund_badge")),
-    ("시장 상태", "그 외 시장", "하락장", lambda s: s.get("entry_regime", s.get("regime")) != "RISK_OFF"),
+    ("실적 (EPS·매출 15% 이상)", "합격", "그 외", _earnings),
+    ("차트 VCP + RS 90 + 실적", "셋 다 충족", "하나라도 빠짐", _all_three),
     ("다음 날 시가", "피벗 이상", "피벗 아래 (-3%까지)", lambda s: None if not s.get("entry_price") or not s.get("pivot") else s["entry_price"] >= s["pivot"]),
 ]
 
@@ -90,6 +104,15 @@ def summarize(sigs: List[Dict]) -> Dict:
     return out
 
 
+def load_reference(path: str = REFERENCE_PATH) -> Optional[Dict]:
+    """Past breakouts traded with the tracker's rules: fixed numbers from a one-off study. None when the file is missing or broken."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def build_scorecard(tracker: Dict) -> Dict:
     sigs = [s for key in LISTS for s in tracker.get(key) or []]
     groups = []
@@ -97,7 +120,7 @@ def build_scorecard(tracker: Dict) -> Dict:
         sides = [(s, test(s)) for s in sigs]
         groups.append({"question": question, "rows": [
             {"label": label, **summarize([s for s, v in sides if v is want])} for label, want in ((yes, True), (no, False))]})
-    return {"min_sample": MIN_SAMPLE, "all": summarize(sigs), "groups": groups}
+    return {"min_sample": MIN_SAMPLE, "all": summarize(sigs), "groups": groups, "reference": load_reference()}
 
 
 def enrich_tracker(tracker: Dict, stocks: List[Dict], spy: Optional[pd.DataFrame]) -> Dict:

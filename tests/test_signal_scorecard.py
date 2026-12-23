@@ -9,7 +9,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from signal_scorecard import MIN_SAMPLE, add_benchmark, build_scorecard, enrich_tracker, return_pct
+from signal_scorecard import MIN_SAMPLE, QUESTIONS, add_benchmark, build_scorecard, enrich_tracker, load_reference, return_pct
 from signal_tracker import update_signal_tracker
 
 
@@ -59,7 +59,24 @@ def test_groups_wait_for_enough_trades_and_leave_unknown_out():
     add_benchmark(extra, _spy())
     sc = build_scorecard({"signals": sigs, "control_signals": [extra]})
     assert sc["all"]["enough"] is True
-    assert [r["total"] for r in sc["groups"][0]["rows"]] == [MIN_SAMPLE - 1, 1]
+    assert [r["total"] for r in next(g for g in sc["groups"] if g["question"] == "현재 앱의 VCP 판정")["rows"]] == [MIN_SAMPLE - 1, 1]
+
+
+def test_past_results_cover_every_question_and_add_up(tmp_path):
+    ref = load_reference()
+    assert list(ref["groups"]) == [q[0] for q in QUESTIONS]
+    assert all(sum(r["n"] for r in g["rows"]) <= ref["all"]["n"] for g in ref["groups"].values())
+    counts = [s["n"] for s in ref["steps"]]
+    assert counts[0] == ref["all"]["n"] and counts == sorted(counts, reverse=True)
+    assert {x["n"] for x in ref["exits"]} == {counts[ref["bought_step"]]}
+    assert load_reference(str(tmp_path / "none.json")) is None
+
+
+def test_all_three_needs_every_condition_known():
+    tags = {"swing_status": "VCP_TRUE", "fund_badge": "합격 (15%+)"}
+    sigs = [_closed(tags=tags), _closed(tags={**tags, "fund_badge": "부분충족"}), _closed(tags={**tags, "fund_badge": "미수집"})]
+    group = next(g for g in build_scorecard({"signals": sigs})["groups"] if g["question"] == "차트 VCP + RS 90 + 실적")
+    assert [r["total"] for r in group["rows"]] == [1, 1]
 
 
 def test_enrich_changes_no_trade_field():

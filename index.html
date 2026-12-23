@@ -46,8 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v99</span>
-          <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v100</span>
         </div>
       </div>
 
@@ -4914,19 +4913,55 @@ python -m unittest discover -s tests -v</pre>
       if (!el) return;
       el.classList.toggle("hidden", !sc);
       if (!sc) return;
-      const min = sc.min_sample || SCORE_MIN, a = sc.all;
+      const min = sc.min_sample || SCORE_MIN, ref = sc.reference;
       const one = v => signedPct(+Number(v).toFixed(1));
-      const cells = r => r.enough
-        ? `<td class="py-1.5 px-1 sm:px-2 text-right font-bold whitespace-nowrap ${r.excess_pct > 0 ? "text-emerald-700" : "text-rose-700"}">${one(r.excess_pct).replace("%", "%p")}</td><td class="py-1.5 px-1 sm:px-2 text-right">${one(r.avg_pct)}</td><td class="hidden sm:table-cell py-1.5 px-2 text-right">${one(r.spy_pct)}</td><td class="py-1.5 px-1 sm:px-2 text-right">${Math.round(r.win_rate_pct)}%</td>`
-        : `<td colspan="4" class="py-1.5 px-1 sm:px-2"><div class="flex items-center gap-2 justify-end text-slate-500 whitespace-nowrap"><span>모으는 중</span><span class="inline-block w-16 h-1.5 rounded-full bg-slate-200 overflow-hidden"><span class="block h-full bg-indigo-400" style="width:${Math.min(100, r.closed / min * 100)}%"></span></span></div></td>`;
-      const row = (label, r) => `<tr><td class="py-1.5 px-1 sm:px-2 text-slate-800">${label}</td><td class="py-1.5 px-1 sm:px-2 text-right whitespace-nowrap">${r.enough ? `${r.closed}건` : `${r.closed}/${min}건`}<div class="text-[10px] text-slate-400">진행 ${r.open}</div></td>${cells(r)}</tr>`;
+      const diff = v => `<span class="font-bold whitespace-nowrap ${v > 0 ? "text-emerald-700" : v < 0 ? "text-rose-700" : "text-slate-800"}">${one(v)}p</span>`;
+      const small = t => `<div class="text-[10px] text-slate-400 whitespace-nowrap">${t}</div>`;
+      const chip = (t, cls) => `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${cls}">${t}</span>`;
+      const td = "py-1.5 px-1 align-top", th = "py-1.5 px-1 font-semibold align-top";
+      const past = p => p ? `${diff(p.excess_pct)}${small(`${p.n.toLocaleString()}건`)}` : "-";
+      const live = r => {
+        const held = r.open ? ` · 보유 ${r.open}` : "";
+        return r.enough ? `${diff(r.excess_pct)}${small(`${r.closed}건${held}`)}` : `<span class="text-slate-500 whitespace-nowrap">모으는 중</span>${small(`${r.closed}/${min}건${held}`)}`;
+      };
+      const row = (label, p, r) => `<tr><td class="${td} text-slate-800">${label}</td>${ref ? `<td class="${td} text-right">${past(p)}</td>` : ""}<td class="${td} text-right">${live(r)}</td></tr>`;
+      const verdict = g => !g ? "" : g.clear ? chip("과거에 차이 뚜렷", "bg-emerald-100 text-emerald-800") : chip("차이 불확실", "bg-slate-200 text-slate-600");
+      const groups = sc.groups.map(g => {
+        const p = ref?.groups?.[g.question];
+        return `<tr class="bg-slate-50"><td colspan="${ref ? 3 : 2}" class="py-1 px-1"><div class="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500"><span>${g.question}</span>${verdict(p)}</div></td></tr>${g.rows.map((r, i) => row(r.label, p?.rows[i], r)).join("")}`;
+      }).join("");
+      const table = (head, body) => `<table class="w-full mt-1 text-left border-collapse tabular-nums text-[11px]"><thead><tr class="border-b border-slate-200 text-slate-500">${head}</tr></thead><tbody class="divide-y divide-slate-100">${body}</tbody></table>`;
+
+      let summary = "", steps = "", exits = "";
+      if (ref) {
+        const b = ref.steps[ref.bought_step];
+        const clear = Object.entries(ref.groups).filter(([, g]) => g.clear).map(([q, g]) => {
+          const labels = sc.groups.find(x => x.question === q)?.rows.map(r => r.label) || [];
+          return `<strong>${q}</strong>(${labels[g.diff_pct > 0 ? 0 : 1] || ""}이 ${Math.abs(g.diff_pct)}%p 나음)`;
+        });
+        const beat = b.clear ? (b.excess_pct > 0 ? "지수보다 나았습니다." : "지수보다 못했습니다.") : "지수를 이겼다고 볼 수 없습니다.";
+        summary = `<div class="mt-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-1.5 text-[11px] text-slate-700 leading-relaxed">
+          <p>• 과거에 <strong>앱이 실제로 사는 조건</strong>은 ${b.n.toLocaleString()}건(한 달 약 ${b.per_month}건)이었습니다. 한 번에 평균 <strong>${one(b.avg_pct)}</strong>, 같은 기간 SPY는 <strong>${one(b.spy_pct)}</strong>였습니다. <strong>${beat}</strong></p>
+          <p>• 열 번 중 ${Math.round(b.win_rate_pct / 10)}번꼴로 이겼고, 이길 때 평균 ${one(b.avg_win_pct)}, 질 때 ${one(b.avg_loss_pct)}였습니다.</p>
+          <p>• 과거에 차이가 뚜렷했던 조건: ${clear.join(", ") || "없음"}</p></div>`;
+        steps = `<h4 class="mt-4 text-[11px] font-bold text-slate-900">조건을 하나씩 더하면 (과거)</h4>${table(
+          `<th class="${th}">조건</th><th class="${th} text-right">한 달 건수</th><th class="${th} text-right">SPY와 차이</th>`,
+          ref.steps.map((s, i) => `<tr class="${i === ref.bought_step ? "bg-indigo-50" : ""}"><td class="${td} text-slate-800">${s.label}</td><td class="${td} text-right">약 ${s.per_month}건${small(`모두 ${s.n.toLocaleString()}건`)}</td><td class="${td} text-right">${diff(s.excess_pct)}${s.clear ? "" : small("불확실")}</td></tr>`).join(""))}`;
+        exits = `<details class="mt-3 rounded-2xl border border-slate-200 p-3"><summary class="cursor-pointer text-[11px] font-bold text-slate-900">같은 종목을 샀을 때, 파는 방법에 따른 차이</summary>${table(
+          `<th class="${th}">파는 방법</th><th class="${th} text-right whitespace-nowrap">이길 때</th><th class="${th} text-right">평균</th><th class="${th} text-right">SPY와 차이</th>`,
+          ref.exits.map(x => `<tr><td class="${td} text-slate-800">${x.label}<div class="text-[10px] text-slate-400">평균 ${x.hold_days}거래일</div></td><td class="${td} text-right">${one(x.avg_win_pct)}</td><td class="${td} text-right">${one(x.avg_pct)}</td><td class="${td} text-right">${diff(x.excess_pct)}</td></tr>`).join(""))}
+          <p class="mt-2 text-[10px] text-slate-500 leading-relaxed">앱이 실제 사는 조건으로 계산했습니다. 방법 사이의 차이는 0.5%p 안팎이라 아직 확실하지 않습니다.</p></details>`;
+      }
       el.innerHTML = `
-        <h3 class="text-xs font-bold text-slate-900">⚖️ 무엇이 실제로 통했나 (같은 기간 SPY와 비교)</h3>
-        <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">끝난 매매가 조건마다 <strong>${min}건</strong> 모이면 성적을 보여줍니다. <strong>${min}건도 최소한일 뿐</strong>이라 1~2%p 차이는 우연일 수 있습니다. 수수료와 세금은 빼지 않은 값입니다.</p>
-        <div class="overflow-x-auto mt-2"><table class="w-full text-left border-collapse tabular-nums text-[11px]">
-          <thead><tr class="border-b border-slate-200 text-slate-500 whitespace-nowrap"><th class="py-1.5 px-1 sm:px-2">조건</th><th class="py-1.5 px-1 sm:px-2 text-right">종료</th><th class="py-1.5 px-1 sm:px-2 text-right">SPY와 차이</th><th class="py-1.5 px-1 sm:px-2 text-right">평균</th><th class="hidden sm:table-cell py-1.5 px-2 text-right">SPY</th><th class="py-1.5 px-1 sm:px-2 text-right">승률</th></tr></thead>
-          <tbody class="divide-y divide-slate-100">${row("<strong>전체</strong>", a)}${sc.groups.map(g => `<tr class="bg-slate-50"><td colspan="6" class="py-1 px-2 text-[10px] font-bold text-slate-500">${g.question}</td></tr>${g.rows.map(r => row(r.label, r)).join("")}`).join("")}</tbody>
-        </table></div>`;
+        <h3 class="text-sm font-bold text-slate-900 flex flex-wrap items-center gap-2">앱의 가상 매매 성적표 ${chip("내 실제 매매 아님", "bg-indigo-100 text-indigo-800")}</h3>
+        <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">앱이 요건에 맞는 종목을 가상으로 사고팔아, <strong>어떤 조건이 지수(SPY)보다 나았는지</strong> 봅니다. 숫자가 +면 지수보다 잘한 것입니다. <strong>과거와 앞으로 기록이 모두 좋은 조건</strong>만 매매에 적용할 후보입니다.</p>
+        ${summary}${steps}
+        <h4 class="mt-4 text-[11px] font-bold text-slate-900">조건별로 나눠 보면</h4>
+        <p class="text-[10px] text-slate-500 leading-relaxed">조건이 맞은 쪽과 아닌 쪽을 비교하려고, 앱이 사지 않는 종목(하락장·VCP 미통과)도 넣은 표입니다.</p>
+        ${table(`<th class="${th}">조건</th>${ref ? `<th class="${th} text-right">과거 검증<div class="font-normal text-[10px]">${ref.period}</div></th>` : ""}<th class="${th} text-right">앞으로 기록<div class="font-normal text-[10px]">2026-12부터</div></th>`,
+          row("<strong>전체</strong> (비교용 포함)", ref?.all, sc.all) + groups)}
+        ${exits}
+        <p class="mt-3 text-[10px] text-slate-500 leading-relaxed">${ref ? "과거 검증은 그날 이미 공개된 실적만 썼지만, 지금 없어진 종목이 빠져 실제보다 좋게 나왔을 수 있습니다. " : ""}앞으로 기록은 조건마다 ${min}건이 끝나야 보여주고, ${min}건도 최소한입니다. 수수료와 세금은 빼지 않았습니다.</p>`;
     }
     function setSimCat(c) {
       simCat = c;
@@ -6639,7 +6674,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v99 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v100 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
