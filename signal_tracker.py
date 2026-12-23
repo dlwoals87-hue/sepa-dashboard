@@ -28,7 +28,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from zoneinfo import ZoneInfo
 
 
-ENGINE_VERSION = "pattern_engine_v73"
+ENGINE_VERSION = "pattern_engine_v73"  # entry and exit rules; the scorecard fields do not change them
 US_EASTERN = ZoneInfo("America/New_York")
 US_MARKET_CLOSE_CUTOFF = dt_time(16, 15)
 
@@ -659,6 +659,41 @@ def update_signal_tracker(
                             "reason": f"MISSING_LATEST_BAR(last_updated={final_last}, expected={effective_td})",
                         })
 
+    def _collect_control_signals(target_list: List[Dict]) -> None:
+        """Same trend, RS and volume breakout as a real signal, but WITHOUT the VCP verdict: shows whether VCP adds anything."""
+        existing_ids = {s.get("signal_id") for s in target_list}
+        active = {s.get("ticker") for s in target_list if s.get("status") in ("PENDING_ENTRY", "OPEN")}
+        for st in analyzed_stocks:
+            sym, rs_val = st.get("ticker"), st.get("system_rs_rank") or 0
+            sig_id = f"CTRL-{trade_date.replace('-', '')}-{sym}"
+            if (not sym or sym in active or sig_id in existing_ids or st.get("universe_status") != "ACTIONABLE" or st.get("deal_status")
+                    or st.get("tt_status") != "PASS" or rs_val < 70 or st.get("pattern_status") in ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED")
+                    or st.get("analysis_trade_date", trade_date) != trade_date):
+                continue
+            df = ohlcv_map.get(sym)
+            if not _validate_ohlcv_df(df)[0]:
+                continue
+            df = df[df.index.strftime("%Y-%m-%d") <= trade_date]
+            if df.empty or df.index[-1].strftime("%Y-%m-%d") != trade_date or not _validate_bar_row(df.iloc[-1])[0]:
+                continue
+            try:
+                piv, vol_r, close = float(st.get("pivot") or 0), float(st.get("vol_ratio") or 0), float(df["Close"].iloc[-1])
+            except (TypeError, ValueError):
+                continue
+            # RISK_OFF shadow signals have no 5% chase limit on the breakout day, so the control group has none there either
+            if not piv > 0 or not close > piv or not vol_r >= 1.40 or (reg_name != "RISK_OFF" and close > piv * 1.05):
+                continue
+            target_list.insert(0, {
+                "signal_id": sig_id, "track_mode": "CONTROL", "signal_date": trade_date, "ticker": sym,
+                "name": st.get("name", sym), "sector": st.get("sector", ""), "engine_version": ENGINE_VERSION,
+                "universe_status": "ACTIONABLE", "tt_status": "PASS", "entry_status": st.get("entry_status"),
+                "selection_reason": f"비교군(VCP 판정 미통과) + TT PASS + RS {rs_val} (거래량 {vol_r}x)",
+                "regime": reg_name, "rs": rs_val, "pattern_status": st.get("pattern_status"), "pivot": st.get("pivot"), "vol_ratio": vol_r,
+                "status": "PENDING_ENTRY", "last_updated_date": trade_date,
+                "events": [{"date": trade_date, "action": "SIGNAL", "price": st.get("pivot"), "note": f"VCP 없이 피벗(${st.get('pivot')}) 돌파 (거래량 {vol_r}x, {reg_name})"}],
+                "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
+            })
+
     def _collect_qualifying_signals(target_list: List[Dict], id_prefix: str, track_mode: str, note_text: str) -> None:
         existing_ids = {s.get("signal_id") for s in target_list}
         active_tickers = {s.get("ticker") for s in target_list if s.get("status") in ("PENDING_ENTRY", "OPEN")}
@@ -773,6 +808,8 @@ def update_signal_tracker(
     shadow_signals: List[Dict] = tracker.get("shadow_signals", [])
     _process_signal_list(signals, block_risk_off_entry=True, stage_prefix="TRACK")
     _process_signal_list(shadow_signals, block_risk_off_entry=False, stage_prefix="SHADOW")
+    control_signals: List[Dict] = tracker.get("control_signals", [])
+    _process_signal_list(control_signals, block_risk_off_entry=False, stage_prefix="CONTROL")
 
     trade_date_complete = True if now_utc is None else is_bar_complete_us(trade_date, now_utc)
     regime_unconfirmed = (reg_status is not None and reg_status != "OK")
@@ -803,6 +840,9 @@ def update_signal_tracker(
             track_mode="SHADOW_RISK_OFF",
             note_text="하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
         )
+
+    if allow_new_signals and trade_date_complete and not regime_unconfirmed:
+        _collect_control_signals(control_signals)
 
     summary = _summarize_closed(signals)
     shadow_summary = _summarize_closed(shadow_signals)
@@ -848,6 +888,7 @@ def update_signal_tracker(
         "data_quality_warnings": data_quality_warnings[:50],
         "signals": signals,
         "shadow_signals": shadow_signals,
+        "control_signals": control_signals,
     }
     _atomic_write_json(tracker_path, payload)
     return payload

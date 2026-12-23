@@ -1,5 +1,6 @@
 """Main SEPA V2.0 Pipeline Runner with Dynamic Delta-Sync Cache (ohlcv_cache.pkl)."""
 
+import copy
 import json
 import os
 import pickle
@@ -26,7 +27,8 @@ from market_regime import build_regime_history, compute_prior_regime, evaluate_m
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import evaluate_entry_status
 from relative_strength import compute_universe_rs
-from signal_tracker import _validate_bar_row, get_latest_completed_us_trading_day, next_us_trading_day, update_signal_tracker, validate_index_freshness, validate_index_sufficiency, validate_spy_freshness
+from signal_scorecard import enrich_tracker
+from signal_tracker import _atomic_write_json, _validate_bar_row, get_latest_completed_us_trading_day, next_us_trading_day, update_signal_tracker, validate_index_freshness, validate_index_sufficiency, validate_spy_freshness
 from trend_template import evaluate_trend_template
 from universe import filter_universe
 
@@ -331,7 +333,7 @@ def recover_missing_held_ohlcv(
     if not isinstance(tracker_data, dict):
         return []
     need_recovery: Dict[str, str] = {}
-    for sig in (list(tracker_data.get("signals", [])) + list(tracker_data.get("shadow_signals", []))):
+    for sig in (list(tracker_data.get("signals", [])) + list(tracker_data.get("shadow_signals", [])) + list(tracker_data.get("control_signals", []))):
         if sig.get("status") not in ("PENDING_ENTRY", "OPEN"):
             continue
         sym = sig.get("ticker")
@@ -1082,6 +1084,15 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             if swing_by_sym.get(x["ticker"]):
                 x["swing_vcp"] = swing_by_sym[x["ticker"]]
         print(f"      차트 VCP 판정 저장 {sum(1 for v in swing_by_sym.values() if v)}개")
+        # After the chart verdict, because the signals keep it as a tag. A failure here leaves the tracker as it was.
+        if signal_tracker_payload.get("update_status") != "FAILED" and spy_valid:
+            try:
+                enriched = enrich_tracker(copy.deepcopy(signal_tracker_payload), analyzed_stocks, spy_df)
+                _atomic_write_json(tracker_path, enriched)
+                payload["signal_tracker"] = enriched
+                print(f"      신호 성적표: 전체 {enriched['scorecard']['all']}")
+            except Exception as sc_err:
+                print(f"[WARN] 신호 성적표 계산 실패(기존 추적 기록 유지): {sc_err}")
         export_json(payload, out_json)
         if os.path.exists(os.path.join("..", "investment_dashboard_v2.html")):
             export_json(payload, parent_json)

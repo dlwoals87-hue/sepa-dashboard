@@ -502,6 +502,8 @@ class TestSignalTracker(unittest.TestCase):
     globalThis.simCat = "traded";
     globalThis.simDisplayedTrades = [];
     globalThis.stocks = [];
+    globalThis.SCORE_MIN = 30;
+    globalThis.renderSignalScorecard = () => {};  // lives outside the extracted range
 
     // 1) Failure state
     globalThis.latestPayloadData = {
