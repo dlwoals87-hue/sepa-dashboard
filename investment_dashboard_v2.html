@@ -2520,7 +2520,7 @@ python -m unittest discover -s tests -v</pre>
       else if (state.listMode === "near_pivot") rows = nearPivot;
       else if (state.listMode === "eod_confirmed") rows = eodConf;
       else if (state.listMode === "top20") rows = ttPass.slice().sort((a, b) => b.system_rs_rank - a.system_rs_rank).slice(0, 20);
-      else if (state.listMode === "lite") rows = ttPass.filter(s => setupOf(s) === "NEAR PIVOT" || setupOf(s) === "SETUP FORMING");
+      else if (state.listMode === "lite") rows = nearPivot;
       else if (state.listMode === "vcp") rows = eligible.filter(s => s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED");
       else if (state.listMode === "squat") {
         rows = ttPass.filter(s => {
