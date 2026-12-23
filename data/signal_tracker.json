@@ -449,6 +449,7 @@
       "spy_final": true
     }
   ],
+  "control_signals": [],
   "scorecard": {
     "min_sample": 30,
     "all": {
