@@ -16,6 +16,7 @@ except ImportError:
 
 from config import DEFAULT_CONFIG
 from deal_filter import deal_status, find_price_pin
+from earnings_calendar import earnings_fields, fetch_upcoming_earnings
 from data_provider import DATA_POLICY, fetch_finviz_candidates, fetch_yfinance_ohlcv_batch, init_db, normalize_ohlcv_df, save_snapshot
 from export_service import export_csv, export_excel, export_json
 from fundamentals import align_quarters, analyze_fundamentals, quarters_are_consecutive
@@ -857,12 +858,21 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     if tt_pass_items:
         print(f"      Stage 3 완료: 상위 {len(tt_pass_items)}개 중 {ok_fund_cnt}개 종목 실적 확보")
 
+    earnings_calendar = fetch_upcoming_earnings(now_utc.date())
+    if earnings_calendar is not None:
+        hits = {t: earnings_calendar[t]["date"] for t in tt_pass_map if t in earnings_calendar}
+        print(f"      실적 발표일: 3주 내 {len(earnings_calendar)}개 확인, 추세 합격·나스닥100 중 {len(hits)}개 {dict(sorted(hits.items(), key=lambda kv: kv[1])[:12])}")
+
     for item in analyzed_stocks:
         t = item["ticker"]
         df = ohlcv_map.get(t)
         entry = evaluate_entry_status(df, item["tt_status"], item["pattern_status"], item.get("pivot"), regime["regime"], cfg_entry)
         item.update(entry)
+        # The stock's own stage, kept apart from the market: entry_status alone hides it while buying is paused.
+        item["setup_status"] = entry["entry_status"] if regime["regime"] != "RISK_OFF" else evaluate_entry_status(
+            df, item["tt_status"], item["pattern_status"], item.get("pivot"), "RISK_ON", cfg_entry)["entry_status"]
         if item.get("deal_status"):
+            item["setup_status"] = "DEAL PENDING"
             item.update({"entry_status": "DEAL PENDING", "eod_confirmed": False, "d1_open_status": "NOT_TRIGGERED", "reason": item["universe_reason"]})
         # 50/80 Rule Risk Metric
         if df is not None and len(df) >= 60:
@@ -906,6 +916,8 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                 "sales_growth_yoy": round(float(info["revenueGrowth"]) * 100.0, 1) if info.get("revenueGrowth") is not None else ann_r,
             }
 
+        if item["tt_status"] == "PASS":
+            fund_input.update(earnings_fields(t, earnings_calendar, now_utc.date()))
         fund_res = analyze_fundamentals(fund_input)
         eg = fund_res.get("eps_growth_yoy")
         sg = fund_res.get("sales_growth_yoy")

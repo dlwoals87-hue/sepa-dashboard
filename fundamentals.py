@@ -3,6 +3,13 @@
 from typing import Dict, List, Optional
 
 
+TURNAROUND = 999.0  # loss a year ago, profit now: a growth rate has no meaning here
+
+
+def _yoy_text(v: float) -> str:
+    return "흑자전환" if v == TURNAROUND else f"{v}%"
+
+
 def _quarter_index(key: str) -> int:
     year, qtr = key.split("-Q")
     return int(year) * 4 + int(qtr) - 1
@@ -36,7 +43,7 @@ def _calc_yoy_series(quarterly_vals: Optional[List[Optional[float]]]) -> List[Op
         if cur is None or prev is None or prev == 0:
             yoy.append(None)
         elif prev < 0 and cur > 0:
-            yoy.append(999.0)  # Turnaround from loss
+            yoy.append(TURNAROUND)
         elif prev < 0 and cur <= 0:
             yoy.append(None)
         else:
@@ -60,7 +67,9 @@ def analyze_fundamentals(data: Dict) -> Dict:
     # Acceleration vs Deceleration check over last 3 YoY quarters
     eps_trend = "확인 불가"
     valid_eps_yoy = [x for x in eps_yoy[-3:] if x is not None]
-    if len(valid_eps_yoy) >= 3:
+    if len(valid_eps_yoy) >= 3 and TURNAROUND in valid_eps_yoy:
+        eps_trend = f"흑자전환 ({' → '.join(_yoy_text(v) for v in valid_eps_yoy)})"
+    elif len(valid_eps_yoy) >= 3:
         if valid_eps_yoy[0] < valid_eps_yoy[1] < valid_eps_yoy[2]:
             eps_trend = f"가속 ({valid_eps_yoy[0]}% → {valid_eps_yoy[1]}% → {valid_eps_yoy[2]}%)"
         elif valid_eps_yoy[0] > valid_eps_yoy[1] > valid_eps_yoy[2]:
@@ -84,10 +93,13 @@ def analyze_fundamentals(data: Dict) -> Dict:
         "eps_yoy_history": eps_yoy,
         "sales_yoy_history": sales_yoy,
         "eps_trend": eps_trend,
+        "eps_turnaround": eps_latest == TURNAROUND,
         "gross_margin_pct": data.get("gross_margin_pct", "N/A"),
         "operating_margin_pct": data.get("operating_margin_pct", "N/A"),
         "roe_pct": data.get("roe_pct", "N/A"),
         "debt_to_equity": data.get("debt_to_equity", "N/A"),
         "next_earnings_date": data.get("next_earnings_date", "확인 불가"),
+        "next_earnings_when": data.get("next_earnings_when", ""),
+        "days_to_earnings": data.get("days_to_earnings"),
         "quality_flags": flags,
     }

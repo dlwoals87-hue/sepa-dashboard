@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v97</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v98</span>
           <span id="app-version-time" class="hidden sm:inline text-[11px] font-medium text-slate-500 whitespace-nowrap tabular-nums">2026년 12월 15일 22:12</span>
         </div>
       </div>
@@ -1935,13 +1935,13 @@ python -m unittest discover -s tests -v</pre>
       // 2. TT PASS + NEAR PIVOT / FAILED BREAKOUT / VCP near pivot (-5% ~ +5%)
       const scored = eligible.filter(s =>
         s.tt_status === "PASS" &&
-        (s.entry_status === "NEAR PIVOT" || s.entry_status === "FAILED BREAKOUT" || s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED") &&
+        (setupOf(s) === "NEAR PIVOT" || setupOf(s) === "FAILED BREAKOUT" || s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED") &&
         Number(s.pivot_distance_pct ?? -99) >= -5.0 &&
         Number(s.pivot_distance_pct ?? 99) <= 5.0
       ).sort((a, b) => calcSepaPriority(b) - calcSepaPriority(a));
       for (const s of scored) {
         if (picked.size >= 60) break;
-        const tag = s.entry_status === "NEAR PIVOT" ? "돌파 임박" : (s.entry_status === "FAILED BREAKOUT" ? "돌파 후 눌림" : "VCP 완성");
+        const tag = setupOf(s) === "NEAR PIVOT" ? "돌파 임박" : (setupOf(s) === "FAILED BREAKOUT" ? "돌파 후 눌림" : "VCP 완성");
         addCandidate(s, tag);
       }
       return [...picked.values()];
@@ -2372,14 +2372,32 @@ python -m unittest discover -s tests -v</pre>
       if (tabId === "risk5080") renderRisk5080Tab();
     }
 
+    // The stock's own stage. entry_status turns into "BLOCKED BY MARKET" for every stock in a down market.
+    const setupOf = s => s.setup_status || s.entry_status;
+    const SETUP_KR = {
+      "BLOCKED BY MARKET": "시장약세로 매수금지", "EOD CONFIRMED": "돌파 확인", "ACTIONABLE": "매수가능 구간",
+      "NEAR PIVOT": "돌파 임박", "SETUP FORMING": "차트 다지는 중", "EXTENDED / NO CHASE": "급등이격 (추격금지)",
+      "FAILED BREAKOUT": "돌파 실패", "WATCH": "지켜보기", "DATA UNAVAILABLE": "데이터없음", "DEAL PENDING": "인수 진행 (후보 제외)"
+    };
+    const isMarketPaused = s => s.entry_status === "BLOCKED BY MARKET" && setupOf(s) !== "BLOCKED BY MARKET";
+    const setupLabel = s => SETUP_KR[setupOf(s)] || setupOf(s);
+    const EPS_TURNAROUND = 999;
+    const epsYoyTxt = v => v === EPS_TURNAROUND ? "흑자전환" : `${v > 0 ? "+" : ""}${v}%`;
+    function earningsTag(s) {
+      const d = s.days_to_earnings;
+      if (!Number.isFinite(d) || d < 0 || d > 14) return "";
+      const near = d <= 5 ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800";
+      return `<span class="inline-block px-1.5 py-0.5 rounded font-semibold ${near}" title="예정일이며 바뀔 수 있습니다">📅 실적발표 ${d === 0 ? "오늘" : `D-${d}`}</span>`;
+    }
     function calcSepaPriorityDetail(s) {
       if (s.tt_status !== "PASS") {
         const tot = Math.round((s.system_rs_rank || 0) * 0.2);
         return { total: tot, setupPts: 0, rsPts: tot, fundPts: 0, text: `상승추세 불합격 (최대 20점 제한 = ${tot}점)` };
       }
       let setupPts = 10;
-      if (s.entry_status === "ACTIONABLE" || s.entry_status === "EOD CONFIRMED") setupPts = 40;
-      else if (s.entry_status === "NEAR PIVOT") setupPts = 32;
+      const stage = setupOf(s);
+      if (stage === "ACTIONABLE" || stage === "EOD CONFIRMED") setupPts = 40;
+      else if (stage === "NEAR PIVOT") setupPts = 32;
       else if (s.pattern_status === "VCP_VALIDATED") setupPts = 28;
       else if (s.pattern_status === "VCP_REVIEW_REQUIRED") setupPts = 22;
       else if (s.pattern_status === "VCP_CANDIDATE") setupPts = 16;
@@ -2398,12 +2416,12 @@ python -m unittest discover -s tests -v</pre>
       const eligible = stocks.filter(s => s.universe_status !== "EXCLUDED");
       const ttPass = eligible.filter(s => s.tt_status === "PASS");
       const isTechEod = (s) => (
-        s.entry_status === "EOD CONFIRMED" || s.entry_status === "ACTIONABLE" ||
+        setupOf(s) === "EOD CONFIRMED" || setupOf(s) === "ACTIONABLE" ||
         (s.tt_status === "PASS" && s.pivot_distance_pct > 0 && s.pivot_distance_pct <= 5 && s.vol_ratio >= 1.40)
       );
       const isTechNear = (s) => (
         !isTechEod(s) && (
-          s.entry_status === "NEAR PIVOT" ||
+          setupOf(s) === "NEAR PIVOT" ||
           (s.tt_status === "PASS" && s.pivot_distance_pct >= -3.0 && s.pivot_distance_pct <= 0)
         )
       );
@@ -2418,7 +2436,7 @@ python -m unittest discover -s tests -v</pre>
       const squatList = ttPass.filter(s => {
         const nearPiv = Number(s.pivot_distance_pct || 0) >= -3.0 && Number(s.pivot_distance_pct || 0) <= 1.0;
         const lowVol = Number(s.vol_ratio || 99) < 1.0;
-        const touchedRecently = s.entry_status === "FAILED BREAKOUT" || (Array.isArray(s.prices) && s.pivot > 0 && s.prices.slice(-6, -1).some(p => p >= s.pivot * 0.995));
+        const touchedRecently = setupOf(s) === "FAILED BREAKOUT" || (Array.isArray(s.prices) && s.pivot > 0 && s.prices.slice(-6, -1).some(p => p >= s.pivot * 0.995));
         return nearPiv && lowVol && touchedRecently;
       });
       const kpiSquatEl = document.getElementById("dash-kpi-squat");
@@ -2469,6 +2487,7 @@ python -m unittest discover -s tests -v</pre>
         const spyTxt = spyObj.close ? `SPY $${spyObj.close}(${spyObj.above_200 ? "200일선↑" : "200일선↓"})` : "SPY";
         const qqqTxt = qqqObj.close ? `QQQ $${qqqObj.close}(${qqqObj.above_200 ? "200일선↑" : "200일선↓"})` : "QQQ";
 
+        const gap200 = (name, o) => o.close && o.sma200 ? `${name} ${fmtPctSigned(+((o.close / o.sma200 - 1) * 100).toFixed(1))}` : `${name} -`;
         const line1 = `
           <div class="flex flex-wrap items-center gap-1.5">
             <strong>① 현재 시장 체력:</strong>
@@ -2480,16 +2499,16 @@ python -m unittest discover -s tests -v</pre>
         let line2 = "";
         let line3 = "";
         if (regName === "RISK_OFF") {
-          line2 = `<strong>② 과거 동일 구간 특징:</strong> 지금처럼 50·200일선 위 기업 비중이 30~40%대이고 <strong>주도주 건강도까지 50% 아래</strong>로 떨어진 장에서는, 과거에도 가장 강한 종목조차 돌파 후 2~3일 만에 밀려 손절이 연쇄적으로 발생했습니다.`;
-          line3 = `<strong>③ 오늘 실전 대응 &amp; 재개 조건:</strong> 신규 매수를 쉬고 현금을 지키세요. 대신 하락장에서도 살아남은 <strong>상승추세 합격 ${ttPass.length}개(VCP ${vcpCnt}개 · RS 80+ ${rs80List.length}개)</strong>만 관심종목에 모아두었다가, <strong>단기 비중 50%↑ + 주도주 건강도 60%↑로 회복</strong>될 때부터 소액 진입을 시작합니다.`;
+          line2 = `<strong>② 우리 백테스트 결과:</strong> 2022년 11월~2026년 12월에 SPY와 QQQ가 모두 200일선 아래일 때의 돌파는 <strong>절반 가까이가 20거래일 안에 7% 손절</strong>됐습니다(그 외 기간 36%). 다만 약 120건뿐이라 참고로만 보세요.`;
+          line3 = `<strong>③ 오늘 실전 대응 &amp; 재개 조건:</strong> 신규 매수를 쉬고 현금을 지키세요. 대신 하락장에서도 살아남은 <strong>상승추세 합격 ${ttPass.length}개(VCP ${vcpCnt}개 · RS 80+ ${rs80List.length}개)</strong>만 관심종목에 모아두세요. <strong>SPY나 QQQ 중 하나가 종가로 200일선을 회복하면</strong> 매수 중단이 풀리고 방어 단계로 바뀝니다 (200일선까지 ${gap200("SPY", spyObj)}, ${gap200("QQQ", qqqObj)}).`;
         } else if (regName === "DEFENSIVE") {
-          line2 = `<strong>② 과거 동일 구간 특징:</strong> 지수 체력이 약해 주도주가 좁은 일부 섹터에만 국한되고 돌파 실패율이 높습니다.`;
+          line2 = `<strong>② 이 구간의 뜻:</strong> 지수가 200일선 아래이거나 두 지수가 모두 50일선 아래라 시장의 뒷받침이 약합니다.`;
           line3 = `<strong>③ 오늘 실전 대응:</strong> 현금 70~80% 이상을 유지하며, RS 85+ 최상위 주도주의 VCP 완성 여부만 관찰하세요.`;
         } else if (regName === "RISK_ON") {
-          line2 = `<strong>② 과거 동일 구간 특징:</strong> 50·200일선 위 기업 비중이 높고 주도주 다수가 정배열을 유지해, VCP 돌파 후 추세가 길게 이어지는 전형적인 수익 구간입니다.`;
+          line2 = `<strong>② 이 구간의 뜻:</strong> SPY와 QQQ가 50·200일선 위에 있고 종목 절반 이상이 함께 올라 시장이 돌파를 뒷받침하는 상태입니다.`;
           line3 = `<strong>③ 오늘 실전 대응:</strong> 상승추세 합격 ${ttPass.length}개 중 VCP 수축 + 거래량 1.40배↑ 돌파 종목을 적극 공략하되, 피벗 +5% 이상 추격 매수는 피하세요.`;
         } else {
-          line2 = `<strong>② 과거 동일 구간 특징:</strong> 오르는 종목과 빠지는 종목이 섞여 있어, 종목 선별을 잘못하면 지수는 버텨도 계좌가 흔들릴 수 있습니다.`;
+          line2 = `<strong>② 이 구간의 뜻:</strong> 오르는 종목과 빠지는 종목이 섞여 있어, 종목 선별을 잘못하면 지수는 버텨도 계좌가 흔들릴 수 있습니다.`;
           line3 = `<strong>③ 오늘 실전 대응:</strong> 평소 절반 이하 소액으로만 시범 매수하고, 먼저 산 종목이 수익이 날 때만 비중을 늘리는 피드백 루프 원칙을 지키세요.`;
         }
         briefEl.innerHTML = `<div class="space-y-1.5 mt-0.5">${line1}<div>${line2}</div><div>${line3}</div></div>`;
@@ -2501,13 +2520,13 @@ python -m unittest discover -s tests -v</pre>
       else if (state.listMode === "near_pivot") rows = nearPivot;
       else if (state.listMode === "eod_confirmed") rows = eodConf;
       else if (state.listMode === "top20") rows = ttPass.slice().sort((a, b) => b.system_rs_rank - a.system_rs_rank).slice(0, 20);
-      else if (state.listMode === "lite") rows = ttPass.filter(s => s.entry_status === "NEAR PIVOT" || s.entry_status === "SETUP FORMING");
+      else if (state.listMode === "lite") rows = ttPass.filter(s => setupOf(s) === "NEAR PIVOT" || setupOf(s) === "SETUP FORMING");
       else if (state.listMode === "vcp") rows = eligible.filter(s => s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED");
       else if (state.listMode === "squat") {
         rows = ttPass.filter(s => {
           const nearPiv = Number(s.pivot_distance_pct || 0) >= -3.0 && Number(s.pivot_distance_pct || 0) <= 1.0;
           const lowVol = Number(s.vol_ratio || 99) < 1.0;
-          const touchedRecently = s.entry_status === "FAILED BREAKOUT" || (Array.isArray(s.prices) && s.pivot > 0 && s.prices.slice(-6, -1).some(p => p >= s.pivot * 0.995));
+          const touchedRecently = setupOf(s) === "FAILED BREAKOUT" || (Array.isArray(s.prices) && s.pivot > 0 && s.prices.slice(-6, -1).some(p => p >= s.pivot * 0.995));
           return nearPiv && lowVol && touchedRecently;
         });
       }
@@ -2550,7 +2569,7 @@ python -m unittest discover -s tests -v</pre>
         "DATA UNAVAILABLE": "데이터없음", "DEAL PENDING": "인수 진행 (후보 제외)"
       };
       const tierKr = { "Elite": "최상위", "Leader": "주도주", "Watch": "관심", "Non-Leader": "일반" };
-      const fmtPct = v => (v === null || v === undefined || v === "N/A") ? "미수집" : `${v}%`;
+      const fmtPct = v => (v === null || v === undefined || v === "N/A") ? "미수집" : v === EPS_TURNAROUND ? "흑자전환" : `${v}%`;
 
       document.getElementById("dash-tbody").innerHTML = rows.map((s, idx) => {
         const sel = s.ticker === state.selectedTicker;
@@ -2585,7 +2604,7 @@ python -m unittest discover -s tests -v</pre>
             <td class="py-2 px-1 text-[10px] font-medium text-slate-700 whitespace-nowrap">${(patKr[s.pattern_status] || s.pattern_status).replace("수축완성 (VCP)", "VCP완성").replace("수축검토필요", "수축검토")}<div class="mt-0.5 text-[9px]">${swingTag(s, true)}</div></td>
             <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${fmtPctSigned(s.pivot_distance_pct)}</td>
             <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${fmtVolX(s.vol_ratio)}</td>
-            <td class="py-2 px-1.5 text-[10px] whitespace-nowrap ${entCls}">${(entKr[s.entry_status] || s.entry_status).replace(" (내일 시가검토)", "").replace(" (관찰)", "").replace(" (추격금지)", "")}</td>
+            <td class="py-2 px-1.5 text-[10px] whitespace-nowrap ${entCls}">${isMarketPaused(s) ? `<span class="text-blue-700">${setupLabel(s).replace(" (추격금지)", "")}</span><div class="text-[9px]">시장: 매수 중단</div>` : (entKr[s.entry_status] || s.entry_status).replace(" (내일 시가검토)", "").replace(" (관찰)", "").replace(" (추격금지)", "")}</td>
           </tr>
         `;
       }).join("");
@@ -2608,7 +2627,7 @@ python -m unittest discover -s tests -v</pre>
                 </div>
                 <div class="text-right shrink-0">
                   <div class="font-bold text-sm tabular-nums">${fmtUsd(s.price)}</div>
-                  <div class="text-[11px] font-semibold ${s.entry_status === "BLOCKED BY MARKET" ? "text-rose-600" : "text-blue-700"}">${entKr[s.entry_status] || s.entry_status}</div>
+                  ${isMarketPaused(s) ? `<div class="text-[11px] font-semibold text-blue-700">${setupLabel(s)}</div><div class="text-[10px] font-semibold text-rose-600">시장: 매수 중단</div>` : `<div class="text-[11px] font-semibold ${s.entry_status === "BLOCKED BY MARKET" ? "text-rose-600" : "text-blue-700"}">${entKr[s.entry_status] || s.entry_status}</div>`}
                 </div>
               </div>
               <div class="flex flex-wrap gap-1.5 mt-2 text-[11px]">
@@ -2617,6 +2636,8 @@ python -m unittest discover -s tests -v</pre>
                 <span class="px-2 py-0.5 rounded bg-slate-100 font-bold">RS ${s.system_rs_rank}점</span>
                 <span class="px-2 py-0.5 rounded font-semibold ${ttCls}">추세 ${s.tt_status === "PASS" ? "합격" : "불합격"}</span>
                 <span class="px-2 py-0.5 rounded bg-slate-100">실적 ${s.sepa_fund_badge || "미수집"}</span>
+                ${s.eps_growth_yoy === EPS_TURNAROUND ? `<span class="px-2 py-0.5 rounded bg-violet-100 text-violet-800 font-semibold" title="1년 전 적자에서 흑자로 바뀐 분기라 성장률을 계산할 수 없습니다">흑자전환</span>` : ""}
+                ${earningsTag(s)}
                 <span class="px-2 py-0.5 rounded bg-slate-100">피벗 ${fmtPctSigned(s.pivot_distance_pct)}</span>
                 ${swingTag(s, true)}
                 ${rsPeriodText(s) ? `<span class="px-2 py-0.5 rounded bg-slate-100 tabular-nums">1·3·6개월 ${rsPeriodText(s)}</span>` : ""}
@@ -2647,7 +2668,7 @@ python -m unittest discover -s tests -v</pre>
         "FAILED BREAKOUT": "돌파실패", "WATCH": "지켜보기", "DATA UNAVAILABLE": "데이터없음", "DEAL PENDING": "인수 진행 (후보 제외)"
       };
       const patLabel = patKrQ[s.pattern_status] || s.pattern_status;
-      const entLabel = entKrQ[s.entry_status] || s.entry_status;
+      const entLabel = isMarketPaused(s) ? `${setupLabel(s)} · 시장은 매수 중단` : (entKrQ[s.entry_status] || s.entry_status);
       document.getElementById("q-entry-badge").textContent = entLabel;
 
       let diag = s.deal_status
@@ -2655,6 +2676,7 @@ python -m unittest discover -s tests -v</pre>
         : s.tt_status === "PASS"
         ? `상승추세 10조건을 모두 통과했습니다. EPS 추세는 '${s.eps_trend}' 상태이며, 현재 차트 모양(${patLabel})과 거래량(${typeof s.vol_ratio === "number" ? s.vol_ratio + "배" : "미수집"}) 기준으로 '${entLabel}' 단계입니다.${s.entry_status === "BLOCKED BY MARKET" ? `<div class="mt-1.5 pt-1.5 border-t border-blue-200/80 text-[11px] text-slate-700"><strong>※ 미너비니·오닐의 약세장 예외 접근법:</strong> 지수가 약세라 원칙상 현금 보유 구간이지만, <strong>① 시장보다 먼저 신고가를 뚫는 RS 90+ 주도주 + ② 완벽한 VCP 수축 + ③ 거래량 1.40배↑ 돌파 + ④ 실적 가속</strong>이 모두 겹치면 전체 자산의 <strong>1/4 이하 소액(시범 매수)</strong>으로 시장 반응을 테스트하기도 합니다. (단, 7% 손절 엄수 · 연속 손절 시 즉시 현금 100% 복귀)</div>` : ""}`
         : `상승추세 10조건 미충족(${s.fail_reasons.join(", ")}). 추세 조건 복구 전까지 신규 진입을 보류하세요. (50/80 룰: 고점 이탈 종목은 -50%~-80% 하락 위험이 크므로 바닥 매수 금지)`;
+      if (Number.isFinite(s.days_to_earnings) && s.days_to_earnings >= 0) diag += `<div class="mt-1.5 text-[11px] ${s.days_to_earnings <= 5 ? "text-rose-700 font-semibold" : "text-slate-700"}">📅 실적 발표 예정: ${s.next_earnings_date}${s.next_earnings_when ? ` ${s.next_earnings_when}` : ""} (${s.days_to_earnings === 0 ? "오늘" : `D-${s.days_to_earnings}`}). 발표 직후 주가가 크게 뛰거나 떨어져 손절가보다 불리하게 팔릴 수 있습니다. 예정일은 바뀔 수 있어요.</div>`;
       if (s.eps_trend.includes("둔화")) diag += " (주의: 최근 EPS 성장률 둔화 징후가 있어 실적 지속성 점검이 필요합니다.)";
       const pd = calcSepaPriorityDetail(s);
       document.getElementById("q-diagnosis").innerHTML = `${diag}<div class="mt-2 pt-2 border-t border-blue-200 font-semibold text-blue-900">검토 점수 산출: ${pd.text}</div>`;
@@ -2832,7 +2854,7 @@ python -m unittest discover -s tests -v</pre>
           if (!s200 && !q200) {
             cTitle.textContent = "매수 쉬기 · 현금 100% 방어 구간";
             cTitle.className = "text-base font-bold text-rose-700 mt-1";
-            cBody.innerHTML = "대표지수(SPY)와 기술주(QQQ) <strong>모두 200일선 아래</strong>라 돌파 매수의 70% 이상이 실패하기 쉽습니다. <strong>→ 그래서:</strong> 지금은 매수를 쉬고, 둘 중 하나라도 FTD와 50일선을 회복할 때까지 관심종목만 모아두세요.";
+            cBody.innerHTML = "대표지수(SPY)와 기술주(QQQ) <strong>모두 200일선 아래</strong>라 돌파가 실패하기 쉬운 환경입니다. <strong>→ 그래서:</strong> 지금은 매수를 쉬고, 둘 중 하나라도 종가로 200일선을 회복할 때까지 관심종목만 모아두세요.";
           } else if (s200 && q200 && s50 && q50) {
             cTitle.textContent = "순풍 구간 · 주도주 적극 공략";
             cTitle.className = "text-base font-bold text-emerald-700 mt-1";
@@ -2866,7 +2888,7 @@ python -m unittest discover -s tests -v</pre>
       if (ftEl) {
         const ttList = stocks.filter(x => x.universe_status !== "EXCLUDED" && x.tt_status === "PASS");
         const boHeld = ttList.filter(x => x.pivot_distance_pct >= 0 && x.pivot_distance_pct <= 15);
-        const boFailed = ttList.filter(x => x.entry_status === "FAILED BREAKOUT" || (x.pivot_distance_pct < -3 && x.vol_ratio >= 1.4));
+        const boFailed = ttList.filter(x => setupOf(x) === "FAILED BREAKOUT" || (x.pivot_distance_pct < -3 && x.vol_ratio >= 1.4));
         const totBo = boHeld.length + boFailed.length;
         const winPct = totBo > 0 ? Math.round((boHeld.length / totBo) * 100) : 0;
         const renderTickerChips = (arr, isFailBox, emptyTxt, listId) => {
@@ -3720,7 +3742,7 @@ python -m unittest discover -s tests -v</pre>
 
       document.getElementById("setup-kr-comment").innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span>현재 매수 판정은 <strong>'${entKrS[s.entry_status] || s.entry_status}'</strong>, 차트 모양은 <strong>'${patKrS[s.pattern_status] || s.pattern_status}'</strong>입니다. <span class="text-slate-500">(초록색 '요건 충족'이 많을수록 완벽한 VCP 셋업입니다)</span></span>
+          <span>${isMarketPaused(s) ? `종목 상태는 <strong>'${setupLabel(s)}'</strong>, 시장은 <strong class="text-rose-700">매수 중단</strong>` : `현재 매수 판정은 <strong>'${entKrS[s.entry_status] || s.entry_status}'</strong>`}, 차트 모양은 <strong>'${patKrS[s.pattern_status] || s.pattern_status}'</strong>입니다. <span class="text-slate-500">(초록색 '요건 충족'이 많을수록 완벽한 VCP 셋업입니다)</span></span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3 text-[11px] leading-relaxed">
           <div class="bg-white p-2.5 rounded-xl border ${c1Pass ? "border-emerald-200" : "border-slate-200"}">
@@ -3792,7 +3814,7 @@ python -m unittest discover -s tests -v</pre>
           else cons.push("상승추세 10조건 미달 (추세 약함)");
           if (s.system_rs_rank >= 80) pros.push(`상대강도 RS ${s.system_rs_rank}점 (상위 ${100 - s.system_rs_rank}% 주도주)`);
           else cons.push(`RS ${s.system_rs_rank}점 (80점 이상 1등주 대비 탄력 약함)`);
-          if (s.eps_growth_yoy >= 20 || s.sales_growth_yoy >= 15) pros.push(`실적 성장 (EPS ${typeof s.eps_growth_yoy === "number" ? s.eps_growth_yoy : "-"}% · 매출 ${typeof s.sales_growth_yoy === "number" ? s.sales_growth_yoy : "-"}%)`);
+          if (s.eps_growth_yoy >= 20 || s.sales_growth_yoy >= 15) pros.push(`실적 성장 (EPS ${typeof s.eps_growth_yoy === "number" ? epsYoyTxt(s.eps_growth_yoy) : "-"} · 매출 ${typeof s.sales_growth_yoy === "number" ? s.sales_growth_yoy : "-"}%)`);
           else cons.push("분기 실적 고성장(+20%↑) 미확인");
           if (c2Pass || c3Pass || condTightOk) pros.push(c2Pass && c3Pass ? "VCP 수축 구조 양호" : "직전 캔들 좁게 뭉침 (조건부 통과 검토)");
           else cons.push("수축 폭 거침 (7% 손절선 이탈 위험)");
@@ -6506,6 +6528,8 @@ python -m unittest discover -s tests -v</pre>
           pivot_distance_pct: (typeof x.pivot_distance_pct === "number" && Number.isFinite(x.pivot_distance_pct)) ? Number(x.pivot_distance_pct) : null,
           vol_ratio: (typeof x.vol_ratio === "number" && Number.isFinite(x.vol_ratio)) ? Number(x.vol_ratio) : null,
           entry_status: x.entry_status || "DATA UNAVAILABLE",
+          setup_status: x.setup_status || null,
+          days_to_earnings: x.fundamentals?.days_to_earnings ?? null, next_earnings_date: x.fundamentals?.next_earnings_date || null, next_earnings_when: x.fundamentals?.next_earnings_when || "",
           universe_status: x.universe_status || (dataValid ? "ACTIONABLE" : "EXCLUDED"),
           deal_status: x.deal_status || null,
           universe_reason: x.universe_reason || (dataValid ? "ELIGIBLE" : "MISSING_CORE_DATA"),
@@ -6551,7 +6575,7 @@ python -m unittest discover -s tests -v</pre>
           "DEFENSIVE": {
             badge: "🟠 방어 모드 (약세 전환)",
             policy: "신규 매수 자제 · 현금 70~80% 유지 권장",
-            sum: "지수 체력이 약해져 돌파 실패율이 높은 구간입니다. 무리한 매수는 피하고, 현금을 지키며 최상위 주도주만 관찰하세요.",
+            sum: "지수 체력이 약해진 구간입니다. 무리한 매수는 피하고, 현금을 지키며 최상위 주도주만 관찰하세요.",
             bCls: "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-orange-100 text-orange-900 border border-orange-300 whitespace-nowrap",
             pCls: "text-xs sm:text-sm font-bold text-orange-900",
             hCls: "rounded-xl p-3 sm:p-3.5 bg-orange-50/80 border border-orange-200 space-y-1.5"
@@ -6575,7 +6599,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v97 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v98 (2026-12-23) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -7090,7 +7114,7 @@ python -m unittest discover -s tests -v</pre>
             <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1 text-[11px]">
               <div class="font-bold text-indigo-950">2. 미너비니식 해석 &amp; 실전 기준</div>
               <p><strong>• 55% ~ 75% (건강한 단기 탄력):</strong> 대다수 종목이 50일선 위에서 활발히 움직이는 매수 우위 구간입니다.</p>
-              <p><strong>• 50% 미만 (단기 약세 · 현재 ${b50Val ?? "-"}%):</strong> 정상 기업 10개 중 6개 이상이 단기 하락세입니다. 이 수치가 <strong>50%를 다시 위로 돌파할 때</strong>부터 단기 돌파 승률이 살아납니다.</p>
+              <p><strong>• 50% 미만 (단기 약세 · 현재 ${b50Val ?? "-"}%):</strong> 절반이 넘는 기업이 50일선 아래에 있습니다. 이 수치가 <strong>50%를 다시 넘으면</strong> 시장이 넓게 회복하기 시작한 신호로 봅니다.</p>
               <p><strong>• 80%↑ / 20%↓ (극단치):</strong> 80% 이상은 단기 과열(차익 매물 주의), 20% 이하는 투매 막바지(반등 임박) 신호로 봅니다.</p>
             </div>`;
         } else if (mode === "b200") {
@@ -7216,7 +7240,7 @@ python -m unittest discover -s tests -v</pre>
             </div>
             <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5 text-[11px]">
               <div class="font-bold text-indigo-950">각 기업 비중을 내 매매에 활용하는 핵심 요약</div>
-              <p><strong>• 50일선 위 기업 비중:</strong> 단기 탄력 지표 — 약세장에서 <strong>50%를 다시 위로 돌파</strong>할 때부터 단기 스윙 승률이 살아납니다.</p>
+              <p><strong>• 50일선 위 기업 비중:</strong> 단기 탄력 지표 — 약세장에서 <strong>50%를 다시 넘으면</strong> 회복이 넓게 퍼지기 시작한 신호로 봅니다.</p>
               <p><strong>• 200일선 위 기업 비중:</strong> 기초 체력 지표 — 50% 아래면 하락 추세 기업이 절반 이상이므로 저점 매수를 피합니다.</p>
               <p><strong>• RS80+ 중 합격 비중:</strong> 선행 경보 지표 — 지수보다 먼저 60~70% 이상으로 올라오면 새 주도주 장세의 시작 신호입니다.</p>
             </div>
@@ -7471,7 +7495,7 @@ python -m unittest discover -s tests -v</pre>
           : `현재 <strong>${fmtSector(s.sector)}</strong> 섹터의 RS 80+ 주도주는 <strong>${secRs80Cnt}개</strong>(상승추세 합격 ${secTtCnt}개)로 업종 전체 쏠림은 보통 수준입니다. 업종 전체보다 이 기업 고유의 개별 호재가 있는지 확인이 필요합니다.`;
 
         const cat3Ans = (s.eps_growth_yoy != null && s.eps_growth_yoy >= 20)
-          ? `최근 분기 EPS 성장률이 <strong>+${s.eps_growth_yoy}%</strong>(${s.accel_eps ? "이전 분기 대비 가속 중" : "고성장 유지"})로, 단기 실적 모멘텀이 살아있습니다. 직전 실적 발표에서 가이던스(향후 전망치)까지 높였다면 최상급 조건입니다.`
+          ? `최근 분기 EPS 성장률이 <strong>${epsYoyTxt(s.eps_growth_yoy)}</strong>(${s.accel_eps ? "이전 분기 대비 가속 중" : "고성장 유지"})로, 단기 실적 모멘텀이 살아있습니다. 직전 실적 발표에서 가이던스(향후 전망치)까지 높였다면 최상급 조건입니다.`
           : `최근 분기 EPS 성장률이 <strong>${s.eps_growth_yoy != null ? `${s.eps_growth_yoy}%` : "미확인"}</strong>입니다. 다음 분기 실적 발표에서 예상치를 뛰어넘는 어닝 서프라이즈가 나오는지 확인한 뒤 비중을 싣는 것이 안전합니다.`;
 
         let decisionTxt = "";
@@ -7535,7 +7559,7 @@ python -m unittest discover -s tests -v</pre>
                 <strong class="text-slate-900">Q1. [오닐 C · 미너비니 실적] 최근 분기 이익과 매출이 강하게 성장·가속하고 있나요?</strong>
                 ${qBadge(q1Pass)}
               </div>
-              <p class="text-slate-600 mt-1"><strong>현재 수치:</strong> 분기 EPS 전년동기대비(YoY) ${typeof s.eps_growth_yoy === "number" ? `${s.eps_growth_yoy > 0 ? "+" : ""}${s.eps_growth_yoy}%` : "미수집"} · 매출 YoY ${typeof s.sales_growth_yoy === "number" ? `${s.sales_growth_yoy > 0 ? "+" : ""}${s.sales_growth_yoy}%` : "미수집"} (${lastQLabel}${lastQYoy != null ? `, EPS YoY ${lastQYoy}%` : ""})<br><strong>왜 묻나요?</strong> 큰 시세를 내는 주식은 주가가 오르기 전·후로 반드시 <strong>분기 이익(20~25%↑)과 매출(15%↑)이 함께 가속</strong>하는 '어닝 서프라이즈'가 나타납니다.</p>
+              <p class="text-slate-600 mt-1"><strong>현재 수치:</strong> 분기 EPS 전년동기대비(YoY) ${typeof s.eps_growth_yoy === "number" ? epsYoyTxt(s.eps_growth_yoy) : "미수집"} · 매출 YoY ${typeof s.sales_growth_yoy === "number" ? `${s.sales_growth_yoy > 0 ? "+" : ""}${s.sales_growth_yoy}%` : "미수집"} (${lastQLabel}${lastQYoy != null ? `, EPS YoY ${lastQYoy}%` : ""})<br><strong>왜 묻나요?</strong> 큰 시세를 내는 주식은 주가가 오르기 전·후로 반드시 <strong>분기 이익(20~25%↑)과 매출(15%↑)이 함께 가속</strong>하는 '어닝 서프라이즈'가 나타납니다.</p>
             </div>
 
             <div class="p-2.5 rounded-xl bg-white border border-slate-200">
@@ -7624,7 +7648,7 @@ python -m unittest discover -s tests -v</pre>
                 <div class="text-[11px] font-bold text-indigo-800">4. 숫자로 보는 이 회사의 현재 체력 (${s.ticker})</div>
                 <p class="text-slate-800 leading-relaxed">
                   현재 회사 덩치(시가총액)는 <strong>${capTxt}</strong>, 연간 매출은 <strong>${lastARev != null ? `$${lastARev}B` : "미수집"}</strong>${lastANet != null ? ` (순이익 <strong>$${lastANet}B</strong>)` : ""} 수준입니다.
-                  최근 분기 이익 성장률은 <strong>${s.eps_growth_yoy != null ? `${s.eps_growth_yoy > 0 ? "+" : ""}${s.eps_growth_yoy}%` : "미확인"}</strong>이며, 전체 시장 종목 중 주가 힘(RS)은 <strong>${s.system_rs_rank ?? "-"}점</strong>입니다.
+                  최근 분기 이익 성장률은 <strong>${s.eps_growth_yoy != null ? epsYoyTxt(s.eps_growth_yoy) : "미확인"}</strong>이며, 전체 시장 종목 중 주가 힘(RS)은 <strong>${s.system_rs_rank ?? "-"}점</strong>입니다.
                 </p>
               </div>
             </div>
