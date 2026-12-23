@@ -14,7 +14,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from run_pipeline import top_up_history
+from run_pipeline import close_by_date, top_up_history
 from vcp_swing import assess, chart_status, extract_waves
 
 DAYS = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2026-01-02", periods=252)]
@@ -89,6 +89,20 @@ class TestHistoryTopUp(unittest.TestCase):
         self.assertEqual(len(out), 10)
         self.assertAlmostEqual(out["Close"].iloc[-1], 109 * 0.99)
         self.assertEqual(out["Volume"].iloc[-1], 5)
+
+    def test_empty_spy_close_never_reaches_the_file(self):
+        spy = self._df(3)
+        spy.iloc[-1, spy.columns.get_loc("Close")] = float("nan")
+        self.assertEqual(len(close_by_date(spy)), 2)
+        self.assertEqual(close_by_date(None), {})
+
+    def test_saved_chart_files_are_valid_for_browsers(self):
+        def reject(value):
+            raise ValueError(value)
+        folder = os.path.join(ROOT, "data", "history")
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                json.load(f, parse_constant=reject)
 
     def test_complete_or_split_history_is_untouched(self):
         self.assertEqual(len(top_up_history(self._df(10), self._df(10))), 10)

@@ -446,6 +446,12 @@ def top_up_history(hist: pd.DataFrame, cached: Optional[pd.DataFrame]) -> pd.Dat
     return pd.concat([hist[cols], newer])
 
 
+def close_by_date(df: Optional[pd.DataFrame]) -> Dict[str, float]:
+    if df is None or df.empty:
+        return {}
+    return {d.strftime("%Y-%m-%d"): round(float(v), 2) for d, v in df["Close"].items() if pd.notna(v)}
+
+
 def find_deal_stocks(eligible: List[Dict], ohlcv_map: Dict, fetch_submissions=fetch_sec_submissions) -> Dict[str, Dict]:
     """Stocks pinned to a takeover price. They stay visible in search but leave every candidate list."""
     out: Dict[str, Dict] = {}
@@ -1013,7 +1019,9 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
         swing_by_sym = {}
         pivot_by_sym = {x["ticker"]: x.get("pivot") or x.get("price") for x in analyzed_stocks}
         spy_10y = yf.Ticker("SPY").history(period="10y", interval="1d", auto_adjust=True)
-        spy_map_10y = {d.strftime("%Y-%m-%d"): round(float(v), 2) for d, v in zip(spy_10y.index, spy_10y["Close"])} if (spy_10y is not None and not spy_10y.empty) else {}
+        if spy_10y is not None and not spy_10y.empty:
+            spy_10y = top_up_history(spy_10y.dropna(subset=["Close"]), spy_df)
+        spy_map_10y = close_by_date(spy_10y)
         for i in range(0, len(gh_targets), 50):
             chunk = gh_targets[i : i + 50]
             try:
@@ -1022,7 +1030,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                     hdf = h10_map.get(sym)
                     if hdf is None or hdf.empty:
                         continue
-                    hdf = top_up_history(hdf, ohlcv_map.get(sym))
+                    hdf = top_up_history(hdf.dropna(subset=["Open", "High", "Low", "Close"]), ohlcv_map.get(sym))
                     dts = [d.strftime("%Y-%m-%d") for d in hdf.index]
                     candles = [
                         {
@@ -1036,15 +1044,17 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                         for dt, (_, r) in zip(dts, hdf.iterrows())
                     ]
                     sp_list = [spy_map_10y.get(dt) for dt in dts]
+                    # allow_nan=False: browsers cannot read NaN, so a bad value must never replace a good file
+                    text = json.dumps({"ticker": sym, "dates": dts, "prices": [c["close"] for c in candles], "candles": candles, "spy_prices": sp_list}, separators=(",", ":"), allow_nan=False)
                     with open(f"data/history/t_{sym}.json", "w", encoding="utf-8") as hf:
-                        json.dump({"ticker": sym, "dates": dts, "prices": [c["close"] for c in candles], "candles": candles, "spy_prices": sp_list}, hf, separators=(",", ":"))
+                        hf.write(text)
                     if sym in pivot_by_sym:
                         try:
                             swing_by_sym[sym] = assess_swing_vcp(candles, pivot_by_sym[sym])
                         except Exception as swing_err:
                             print(f"[WARN] 차트 VCP 판정 실패 {sym}: {swing_err}")
-            except Exception:
-                pass
+            except Exception as hist_err:
+                print(f"[WARN] 차트 파일 저장 실패 ({chunk[0]}~{chunk[-1]}): {hist_err}")
         # Chart verdict, computed from the very candles saved for the chart. Display only: nothing ranks on it yet.
         for x in analyzed_stocks:
             if swing_by_sym.get(x["ticker"]):
