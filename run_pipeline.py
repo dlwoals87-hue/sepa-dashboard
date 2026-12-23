@@ -1165,7 +1165,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
 
 if __name__ == "__main__":
     import subprocess, sys
-    subprocess.run([sys.executable, "backtest_v2.py"], check=True)
+    subprocess.run([sys.executable, "name_audit.py"], check=True)
     raise SystemExit(0)
     res = run_sepa_pipeline()
     print(f"SEPA V2.0 Pipeline Complete: {len(res['stocks'])} eligible stocks, Regime={res['market_regime']['regime']}")
