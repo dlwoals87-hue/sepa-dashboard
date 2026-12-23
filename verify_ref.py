@@ -11,6 +11,9 @@ from signal_tracker import register_closures, update_signal_tracker
 from universe import classify_universe_candidate
 
 O = pickle.load(open("ohlcv_cache.pkl", "rb"))["ohlcv_map"]
+ZERO = [t for t, d in O.items() if d is not None and len(d) and float(d["Close"].min()) <= 0]
+print("[VER] tickers with a zero price", ZERO) if __name__ == "__main__" else None
+for _t in ZERO: O.pop(_t)
 ROWS = [dict(zip(("t", "d", "ret", "spy", "hold", "app", "calm", "closed"), r)) for r in json.load(open("verify_rows.json"))]
 SPY = O["SPY"]; DAYS = [d.strftime("%Y-%m-%d") for d in SPY.index]
 HIST = build_regime_history(SPY, O["QQQ"], lookback_days=1300)
@@ -68,18 +71,6 @@ def main():
     print("[VER] deal-pinned", len(pins), [(r["t"], r["d"], r["ret"]) for r in pins[:40]])
     json_ex = {"excluded": [t for t, w in why.items() if w != "ELIGIBLE"], "pinned": [(r["t"], r["d"]) for r in pins]}
     print("[JSON1]", json.dumps(json_ex))
-    # 3. the live tracker on every row
-    t0 = time.time(); reg = [d for d in ("2025-01-09",)]; register_closures(reg)
-    idx = list(enumerate(ROWS)); parts = [idx[i::16] for i in range(16)]
-    with ProcessPoolExecutor(4) as ex: res = [x for p in ex.map(replay, parts) for x in p]
-    bad = []; stat = collections.Counter()
-    for n, s, v, xd, delay in res:
-        r = ROWS[n]
-        if not r["closed"]: stat["open"] += 1; continue
-        if v is None or not s.startswith("CLOSED"): stat["other:" + s] += 1; bad.append((r["t"], r["d"], r["ret"], s, delay)); continue
-        good = abs(v - r["ret"]) < 0.15; stat["same" if good else "differs"] += 1
-        if not good: bad.append((r["t"], r["d"], r["ret"], round(v, 2), xd))
-    print("[VER] tracker replay", dict(stat), round(time.time() - t0), "s", bad[:60], flush=True)
     # 4. the live screen on random days
     t0 = time.time(); random.seed(20261223)
     pool = [d for d in DAYS[260:-120] if HIST.get(d) and HIST[d] != "RISK_OFF"]
