@@ -44,6 +44,24 @@ def simulate(o, h, l, c, sma20, i, pivot):
     return (s["realized_r_sum"] + (c[k] - e) / unit * s["rem_weight"]) * unit / e, k, e, False
 
 
+def other_exits(o, h, l, c, s50, i, e):
+    """Same entry, three other ways out. Fixed in advance, not tuned. Returns {name: (return, exit bar)}."""
+    N, out, unit = len(c), {}, e * 0.07
+    def run(rule, cap):
+        stop = e * 0.93
+        for k in range(i + 1, min(N, i + 1 + cap)):
+            if l[k] <= stop:
+                return (min(o[k], stop) if k > i + 1 else stop) / e - 1, k
+            if rule == "raise":
+                g = (c[k] - e) / unit
+                stop = max(stop, e + 2 * unit if g >= 3 else e + unit if g >= 2 else e if g >= 1 else stop)
+            if rule == "sma50" and c[k] < s50[k] and k + 1 < N:
+                return o[k + 1] / e - 1, k + 1
+        k = min(N - 1, i + cap)
+        return c[k] / e - 1, k
+    return {"raise": run("raise", 250), "sma50": run("sma50", 250), "d60": run("d60", 60)}
+
+
 def fetch_facts(cik):
     for attempt in range(3):
         try:
@@ -122,7 +140,7 @@ def collect(ohlcv):
     for t in names:
         days = np.flatnonzero(hit[t].values)
         if not len(days): continue
-        a = {f: m[f][t].values for f in m}; sma20 = c[t].rolling(20).mean().values; full, free = None, -1
+        a = {f: m[f][t].values for f in m}; sma20 = c[t].rolling(20).mean().values; s50v = s50[t].values; full, free = None, -1
         for i in days:
             if i < 260 or i >= N - TAIL or i <= free: continue
             if any(np.isnan(a[f][i - 260:]).any() for f in a): continue
@@ -135,26 +153,20 @@ def collect(ohlcv):
             cand = [{"time": days_s[j], "open": a["Open"][j], "high": a["High"][j], "low": a["Low"][j], "close": a["Close"][j], "volume": a["Volume"][j]} for j in range(i - 251, i + 1)]
             rows.append({"t": t, "d": days_s[i], "ret": ret * 100, "spy": (sc[k] / so[i + 1] - 1) * 100, "hold": k - i, "closed": closed,
                          "rs90": bool(rank[t].iloc[i] >= 90), "line": bool(line6[t].iloc[i] > 0), "calm": not off[i], "above": bool(e >= p),
+                         "ex": [(100 * r2, (sc[k2] / so[i + 1] - 1) * 100, k2 - i) for r2, k2 in other_exits(a["Open"], a["High"], a["Low"], a["Close"], s50v, i, e).values()],
                          "app": detect_vcp_pattern(full.iloc[i - 260:i + 1], vcp)["pattern_status"] in ("VCP_VALIDATED", "VCP_REVIEW_REQUIRED"),
                          "chart": (assess(cand, p) or {}).get("status") == "VCP_TRUE"})
     return rows
 
 
 def main(path):
-    from run_pipeline import fetch_sec_all_us_universe
     rows = collect(pickle.load(open(path, "rb"))["ohlcv_map"])
     print(f"[REF] 매매 {len(rows)}건, 종목 {len({r['t'] for r in rows})}개", flush=True)
-    meta = fetch_sec_all_us_universe(); need = sorted({r["t"] for r in rows if r["t"] in meta})
-    with ThreadPoolExecutor(3) as ex:
-        facts = dict(zip(need, ex.map(lambda t: fetch_facts(meta[t]["cik"]), need)))
-    print(f"[REF] SEC 자료 {sum(bool(v) for v in facts.values())}/{len(need)}개, 실패 {sum(v is None for v in facts.values())}", flush=True)
-    for r in rows:
-        r["eps"] = badge_on(facts.get(r["t"]), r["d"])
     # compact rows so the numbers can be checked outside: one line per 60 trades
     f = lambda v: "-" if v is None else str(int(v))
     rows.sort(key=lambda r: (r["d"], r["t"]))
-    for j in range(0, len(rows), 60):
-        print("[ROW] " + ";".join(f"{r['t']},{r['d'][2:].replace('-', '')},{r['ret']:.2f},{r['spy']:.2f},{r['hold']}," + "".join(f(r[k]) for k in ("closed", "app", "chart", "rs90", "line", "eps", "calm", "above")) for r in rows[j:j + 60]), flush=True)
+    for j in range(0, len(rows), 40):
+        print("[ROW] " + ";".join(f"{r['t']},{r['d'][2:].replace('-', '')},{r['ret']:.2f},{r['spy']:.2f},{r['hold']}," + "".join(f(r[k]) for k in ("closed", "app", "chart", "rs90", "calm")) + "," + "/".join(f"{x:.2f}:{y:.2f}:{z}" for x, y, z in r["ex"]) for r in rows[j:j + 40]), flush=True)
 
 
 if __name__ == "__main__":
