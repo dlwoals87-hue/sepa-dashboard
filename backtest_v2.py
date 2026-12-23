@@ -174,8 +174,23 @@ def main(path):
     import run_pipeline as rp
     from universe import classify_universe_candidate
     meta = rp.fetch_sec_all_us_universe()
+    nas = rp.fetch_nasdaq_sector_map()
+    for t in meta: meta[t]["industry"] = nas.get(t, {}).get("industry", "Unknown")
     ok = lambda t: t in meta and classify_universe_candidate({**meta[t], "security_type": "COMMON", "history_days": 999, "avg_dollar_vol_50d": 1e9, "price": 100, "eps_ttm": 1.0}, DEFAULT_CONFIG["universe"])[0] == "ACTIONABLE"
     o = pickle.load(open(path, "rb"))["ohlcv_map"]
+    from universe import NON_COMMON_KEYWORDS
+    import re
+    from relative_strength import compute_universe_rs
+    from trend_template import evaluate_trend_template
+    kept = [t for t in meta if ok(t) and any(re.search(rf"\\b{k}\\b", meta[t]["name"].upper()) for k in NON_COMMON_KEYWORDS)]
+    rk = compute_universe_rs({t: d for t, d in o.items() if d is not None and len(d) and float(d["Close"].min()) > 0}, o["SPY"], DEFAULT_CONFIG["rs"])
+    for t in kept:
+        d = o.get(t)
+        if d is None or len(d) < 252: continue
+        dv, px = float((d["Close"] * d["Volume"]).tail(50).mean()), float(d["Close"].iloc[-1])
+        if dv < 10e6 or px < 10: continue
+        r = (rk.get(t) or {}).get("system_rs_rank"); pat = detect_vcp_pattern(d, DEFAULT_CONFIG["vcp"])
+        print("[NOW]", t, round(px, 2), "rs", r, evaluate_trend_template(d, r, DEFAULT_CONFIG["tt"])["tt_status"], pat["pattern_status"], pat.get("pivot"), str(d.index[-1])[:10], flush=True)
     rows = collect(o, ok)
     print(f"[REF] trades {len(rows)}", {b: sum(r["book"] == b for r in rows) for b in ("SIG", "SHADOW", "CTRL")}, flush=True)
     json.dump([{k: r[k] for k in ("t", "d", "book", "hold")} for r in rows], open("/tmp/v2_rows.json", "w"), default=lambda v: v.item())

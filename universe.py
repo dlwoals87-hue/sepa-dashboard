@@ -6,6 +6,16 @@ from config import UniverseConfig
 
 
 NON_COMMON_KEYWORDS = ("ETF", "ETN", "FUND", "TRUST", "PREFERRED", "WARRANT", "RIGHT", "UNIT")
+# Operating companies whose legal name happens to hold one of those words (Digital Realty Trust, Northern Trust, Preferred Bank).
+# Nasdaq's stock list gives them an industry and does not carry commodity or crypto trusts, so without it the word still excludes.
+COMPANY_INDUSTRIES = ("REAL ESTATE", "BANKS", "SAVINGS INSTITUTIONS")
+
+
+def is_non_common_name(name: str, industry: str) -> bool:
+    words = {kw for kw in NON_COMMON_KEYWORDS if re.search(rf"\b{kw}\b", name.upper())}
+    if words and words <= {"TRUST", "PREFERRED"} and any(k in industry.upper() for k in COMPANY_INDUSTRIES):
+        return False
+    return bool(words)
 
 
 def classify_universe_candidate(record: Dict, cfg: UniverseConfig) -> Tuple[str, str]:
@@ -22,8 +32,7 @@ def classify_universe_candidate(record: Dict, cfg: UniverseConfig) -> Tuple[str,
         return "EXCLUDED", f"UNSUPPORTED_EXCHANGE:{exchange}"
 
     sec_type = str(record.get("security_type", "COMMON")).upper()
-    name_upper = str(record.get("name", "")).upper()
-    if sec_type != "COMMON" or any(re.search(rf"\b{kw}\b", name_upper) for kw in NON_COMMON_KEYWORDS):
+    if sec_type != "COMMON" or is_non_common_name(str(record.get("name", "")), str(record.get("industry") or "")):
         return "EXCLUDED", "NON_COMMON_STOCK"
 
     if cfg.exclude_spac and record.get("is_spac", False):
