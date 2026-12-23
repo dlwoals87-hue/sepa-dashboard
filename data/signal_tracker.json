@@ -151,7 +151,24 @@
       "peak_price": 87.0,
       "current_price": 85.47,
       "max_r": 0.14,
-      "current_r": -0.11
+      "current_r": -0.11,
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_PRICE_ONLY",
+        "rs_1m_rank": null,
+        "rs_3m_rank": null,
+        "rs_6m_rank": null,
+        "rs_line_6w_pct": 7.2,
+        "rs_line_13w_pct": 16.4,
+        "industry": "EDP Services",
+        "backfilled": true
+      },
+      "return_pct": -0.77,
+      "spy_pct": -0.03,
+      "excess_pct": -0.74,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261221-RAL",
@@ -201,7 +218,24 @@
       "peak_price": 79.94,
       "current_price": 79.14,
       "max_r": 0.28,
-      "current_r": 0.13
+      "current_r": 0.13,
+      "tags": {
+        "fund_badge": "합격 (15%+)",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_TRUE",
+        "rs_1m_rank": null,
+        "rs_3m_rank": null,
+        "rs_6m_rank": null,
+        "rs_line_6w_pct": 18.5,
+        "rs_line_13w_pct": 22.2,
+        "industry": "Industrial Machinery/Components",
+        "backfilled": true
+      },
+      "return_pct": 0.91,
+      "spy_pct": -0.03,
+      "excess_pct": 0.94,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261216-ALKS",
@@ -236,7 +270,20 @@
           "note": "익일 시가($68.45) 피벗 +5% 초과로 추격 미진입"
         }
       ],
-      "note": "익일 시가($68.45) 피벗 +5% 초과로 추격 미진입"
+      "note": "익일 시가($68.45) 피벗 +5% 초과로 추격 미진입",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_TRUE",
+        "rs_1m_rank": null,
+        "rs_3m_rank": null,
+        "rs_6m_rank": null,
+        "rs_line_6w_pct": 61.1,
+        "rs_line_13w_pct": 60.1,
+        "industry": "Biotechnology: Pharmaceutical Preparations",
+        "backfilled": true
+      }
     },
     {
       "signal_id": "SHADOW-20261215-XERS",
@@ -286,7 +333,24 @@
       "peak_price": 20.98,
       "current_price": 20.93,
       "max_r": 0.53,
-      "current_r": 0.49
+      "current_r": 0.49,
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_TRUE",
+        "rs_1m_rank": null,
+        "rs_3m_rank": null,
+        "rs_6m_rank": null,
+        "rs_line_6w_pct": 117.4,
+        "rs_line_13w_pct": 194.7,
+        "industry": "Biotechnology: Pharmaceutical Preparations",
+        "backfilled": true
+      },
+      "return_pct": 3.44,
+      "spy_pct": 5.66,
+      "excess_pct": -2.22,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261215-KOD",
@@ -365,7 +429,203 @@
       "current_r": 2.22,
       "exit_date": "2026-12-18",
       "exit_price": 132.14,
-      "final_r": 2.13
+      "final_r": 2.13,
+      "tags": {
+        "fund_badge": "미수집",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_TRUE",
+        "rs_1m_rank": null,
+        "rs_3m_rank": null,
+        "rs_6m_rank": null,
+        "rs_line_6w_pct": 37.7,
+        "rs_line_13w_pct": 309.4,
+        "industry": "Biotechnology: Biological Products (No Diagnostic Substances)",
+        "backfilled": true
+      },
+      "return_pct": 14.91,
+      "spy_pct": 5.47,
+      "excess_pct": 9.44,
+      "spy_final": true
     }
-  ]
+  ],
+  "scorecard": {
+    "min_sample": 30,
+    "all": {
+      "total": 5,
+      "closed": 1,
+      "open": 3,
+      "enough": false,
+      "win_rate_pct": 100.0,
+      "avg_pct": 14.91,
+      "spy_pct": 5.47,
+      "excess_pct": 9.44,
+      "beat_spy_pct": 100.0
+    },
+    "groups": [
+      {
+        "question": "현재 앱의 VCP 판정",
+        "rows": [
+          {
+            "label": "통과",
+            "total": 5,
+            "closed": 1,
+            "open": 3,
+            "enough": false,
+            "win_rate_pct": 100.0,
+            "avg_pct": 14.91,
+            "spy_pct": 5.47,
+            "excess_pct": 9.44,
+            "beat_spy_pct": 100.0
+          },
+          {
+            "label": "미통과 (비교군)",
+            "total": 0,
+            "closed": 0,
+            "open": 0,
+            "enough": false
+          }
+        ]
+      },
+      {
+        "question": "차트 VCP 판정",
+        "rows": [
+          {
+            "label": "VCP 충족",
+            "total": 4,
+            "closed": 1,
+            "open": 2,
+            "enough": false,
+            "win_rate_pct": 100.0,
+            "avg_pct": 14.91,
+            "spy_pct": 5.47,
+            "excess_pct": 9.44,
+            "beat_spy_pct": 100.0
+          },
+          {
+            "label": "그 외",
+            "total": 1,
+            "closed": 0,
+            "open": 1,
+            "enough": false
+          }
+        ]
+      },
+      {
+        "question": "상대강도",
+        "rows": [
+          {
+            "label": "RS 90 이상",
+            "total": 5,
+            "closed": 1,
+            "open": 3,
+            "enough": false,
+            "win_rate_pct": 100.0,
+            "avg_pct": 14.91,
+            "spy_pct": 5.47,
+            "excess_pct": 9.44,
+            "beat_spy_pct": 100.0
+          },
+          {
+            "label": "RS 70~89",
+            "total": 0,
+            "closed": 0,
+            "open": 0,
+            "enough": false
+          }
+        ]
+      },
+      {
+        "question": "RS 라인 6주",
+        "rows": [
+          {
+            "label": "시장보다 강함",
+            "total": 5,
+            "closed": 1,
+            "open": 3,
+            "enough": false,
+            "win_rate_pct": 100.0,
+            "avg_pct": 14.91,
+            "spy_pct": 5.47,
+            "excess_pct": 9.44,
+            "beat_spy_pct": 100.0
+          },
+          {
+            "label": "약함",
+            "total": 0,
+            "closed": 0,
+            "open": 0,
+            "enough": false
+          }
+        ]
+      },
+      {
+        "question": "실적",
+        "rows": [
+          {
+            "label": "합격",
+            "total": 1,
+            "closed": 0,
+            "open": 1,
+            "enough": false
+          },
+          {
+            "label": "그 외",
+            "total": 3,
+            "closed": 0,
+            "open": 2,
+            "enough": false
+          }
+        ]
+      },
+      {
+        "question": "시장 상태",
+        "rows": [
+          {
+            "label": "그 외 시장",
+            "total": 0,
+            "closed": 0,
+            "open": 0,
+            "enough": false
+          },
+          {
+            "label": "하락장",
+            "total": 5,
+            "closed": 1,
+            "open": 3,
+            "enough": false,
+            "win_rate_pct": 100.0,
+            "avg_pct": 14.91,
+            "spy_pct": 5.47,
+            "excess_pct": 9.44,
+            "beat_spy_pct": 100.0
+          }
+        ]
+      },
+      {
+        "question": "다음 날 시가",
+        "rows": [
+          {
+            "label": "피벗 이상",
+            "total": 2,
+            "closed": 0,
+            "open": 2,
+            "enough": false
+          },
+          {
+            "label": "피벗 아래 (-3%까지)",
+            "total": 2,
+            "closed": 1,
+            "open": 1,
+            "enough": false,
+            "win_rate_pct": 100.0,
+            "avg_pct": 14.91,
+            "spy_pct": 5.47,
+            "excess_pct": 9.44,
+            "beat_spy_pct": 100.0
+          }
+        ]
+      }
+    ]
+  }
 }
