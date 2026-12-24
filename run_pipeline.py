@@ -1185,3 +1185,4 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
 if __name__ == "__main__":
     res = run_sepa_pipeline()
     print(f"SEPA V2.0 Pipeline Complete: {len(res['stocks'])} eligible stocks, Regime={res['market_regime']['regime']}")
+    print("[E2E]", res["universe_stats"], {k: res["signal_tracker"].get(k) for k in ("evaluated_sessions", "update_status", "stale_warning", "new_signals_block_reason", "last_success_date")}, [len(res["signal_tracker"][k]) for k in ("signals", "shadow_signals", "control_signals")])
