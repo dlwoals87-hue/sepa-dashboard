@@ -1094,6 +1094,9 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                     if hdf is None or hdf.empty:
                         continue
                     hdf = top_up_history(hdf.dropna(subset=["Open", "High", "Low", "Close"]), ohlcv_map.get(sym))
+                    hdf = hdf[hdf.index.strftime("%Y-%m-%d") <= market_trade_date]  # a run during market hours also gets today's unfinished bar
+                    if hdf.empty:
+                        continue
                     dts = [d.strftime("%Y-%m-%d") for d in hdf.index]
                     candles = [
                         {
