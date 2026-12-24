@@ -47,148 +47,16 @@
   "by_regime": {},
   "data_quality_warnings": [
     {
-      "ticker": "JOYY",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "RAL",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "PUBM",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "PI",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "LOAR",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "HNGE",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "TLN",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "ANET",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "VSTS",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "MGNI",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "XERS",
-      "date": "2026-12-23",
-      "stage": "SHADOW_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "BBNX",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "RPD",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "AVPT",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "DUOL",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "RAL",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "NTSK",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "PANW",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "RLAY",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "PI",
-      "date": "2026-12-23",
-      "stage": "CONTROL_OPEN",
-      "reason": "MISSING_LATEST_BAR(last_updated=2026-12-22, expected=2026-12-23)"
-    },
-    {
       "ticker": "ITT",
       "date": "2026-12-23",
       "stage": "NEW_SIGNAL",
       "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=230.22999572753906, high=230.57000732421875, pivot=233.32)"
     },
     {
-      "ticker": "CR",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "STALE_STOCK_DATA(last=2026-12-22, expected=2026-12-23)"
-    },
-    {
-      "ticker": "MICC",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "STALE_STOCK_DATA(last=2026-12-22, expected=2026-12-23)"
-    },
-    {
       "ticker": "RXO",
       "date": "2026-12-23",
       "stage": "NEW_SIGNAL",
-      "reason": "STALE_STOCK_DATA(last=2026-12-22, expected=2026-12-23)"
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=29.75, high=29.799999237060547, pivot=30.0)"
     },
     {
       "ticker": "GEO",
@@ -235,7 +103,7 @@
       "pivot": 85.15,
       "vol_ratio": 2.75,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-21",
@@ -263,9 +131,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 87.0,
-      "current_price": 85.47,
+      "current_price": 85.89,
       "max_r": 0.14,
-      "current_r": -0.11,
+      "current_r": -0.04,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -279,12 +147,10 @@
         "industry": "EDP Services",
         "backfilled": true
       },
-      "return_pct": -0.77,
-      "spy_pct": -0.03,
-      "excess_pct": -0.74,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "return_pct": -0.28,
+      "spy_pct": 0.76,
+      "excess_pct": -1.04,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261221-RAL",
@@ -304,7 +170,7 @@
       "pivot": 79.22,
       "vol_ratio": 2.45,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-21",
@@ -331,10 +197,10 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 79.94,
-      "current_price": 79.14,
-      "max_r": 0.28,
-      "current_r": 0.13,
+      "peak_price": 80.56,
+      "current_price": 80.55,
+      "max_r": 0.39,
+      "current_r": 0.39,
       "tags": {
         "fund_badge": "합격 (15%+)",
         "eps_turnaround": false,
@@ -348,12 +214,10 @@
         "industry": "Industrial Machinery/Components",
         "backfilled": true
       },
-      "return_pct": 0.91,
-      "spy_pct": -0.03,
-      "excess_pct": 0.94,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "return_pct": 2.73,
+      "spy_pct": 0.76,
+      "excess_pct": 1.97,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261218-PUBM",
@@ -373,7 +237,7 @@
       "pivot": 23.53,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -416,15 +280,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 24.94,
-      "current_price": 24.35,
+      "current_price": 23.95,
       "max_r": 0.3,
-      "current_r": -0.05,
-      "return_pct": -0.35,
-      "spy_pct": -0.36,
-      "excess_pct": 0.01,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.28,
+      "return_pct": -1.96,
+      "spy_pct": 0.42,
+      "excess_pct": -2.38,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261218-WOR",
@@ -513,7 +375,7 @@
       "pivot": 210.6,
       "vol_ratio": 2.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -556,15 +418,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 217.51,
-      "current_price": 206.89,
+      "current_price": 206.63,
       "max_r": 0.18,
-      "current_r": -0.52,
-      "return_pct": -3.64,
-      "spy_pct": -0.36,
-      "excess_pct": -3.28,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.54,
+      "return_pct": -3.78,
+      "spy_pct": 0.42,
+      "excess_pct": -4.2,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261218-LOAR",
@@ -584,7 +444,7 @@
       "pivot": 79.72,
       "vol_ratio": 1.99,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -626,16 +486,14 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 81.64,
-      "current_price": 80.95,
-      "max_r": 0.12,
-      "current_r": 0.0,
-      "return_pct": 0.0,
-      "spy_pct": -0.36,
-      "excess_pct": 0.36,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 81.74,
+      "current_price": 80.66,
+      "max_r": 0.14,
+      "current_r": -0.05,
+      "return_pct": -0.35,
+      "spy_pct": 0.42,
+      "excess_pct": -0.77,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261218-HNGE",
@@ -655,7 +513,7 @@
       "pivot": 128.81,
       "vol_ratio": 1.91,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -698,15 +556,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 133.8,
-      "current_price": 131.51,
+      "current_price": 131.14,
       "max_r": 0.25,
-      "current_r": 0.0,
-      "return_pct": 0.0,
-      "spy_pct": -0.36,
-      "excess_pct": 0.36,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.04,
+      "return_pct": -0.28,
+      "spy_pct": 0.42,
+      "excess_pct": -0.7,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261218-TLN",
@@ -726,7 +582,7 @@
       "pivot": 400.71,
       "vol_ratio": 2.38,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -739,6 +595,12 @@
           "action": "BUY",
           "price": 410.6,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $381.86, 1R=$28.74)"
+        },
+        {
+          "date": "2026-12-23",
+          "action": "MOVE_STOP_1R",
+          "price": 439.34,
+          "note": "+1R 도달 → 본전 보호선($410.60) 상향 (갭하락 시 슬리피지 가능)"
         }
       ],
       "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
@@ -761,23 +623,21 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 410.6,
       "initial_stop": 381.86,
-      "stop_price": 381.86,
+      "stop_price": 410.6,
       "r_unit": 28.74,
       "rem_weight": 1.0,
       "realized_r_sum": 0.0,
-      "hit_1r": false,
+      "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 424.37,
-      "current_price": 421.49,
-      "max_r": 0.48,
-      "current_r": 0.38,
-      "return_pct": 2.66,
-      "spy_pct": -0.36,
-      "excess_pct": 3.02,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 439.89,
+      "current_price": 437.54,
+      "max_r": 1.02,
+      "current_r": 0.94,
+      "return_pct": 6.58,
+      "spy_pct": 0.42,
+      "excess_pct": 6.16,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261218-ANET",
@@ -797,7 +657,7 @@
       "pivot": 219.97,
       "vol_ratio": 1.93,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -839,16 +699,14 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 231.83,
-      "current_price": 226.3,
-      "max_r": 0.09,
-      "current_r": -0.25,
-      "return_pct": -1.75,
-      "spy_pct": -0.36,
-      "excess_pct": -1.39,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 232.39,
+      "current_price": 231.83,
+      "max_r": 0.12,
+      "current_r": 0.09,
+      "return_pct": 0.63,
+      "spy_pct": 0.42,
+      "excess_pct": 0.21,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261217-VSTS",
@@ -868,7 +726,7 @@
       "pivot": 17.0,
       "vol_ratio": 1.49,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-17",
@@ -911,15 +769,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 17.36,
-      "current_price": 16.77,
+      "current_price": 16.65,
       "max_r": 0.29,
-      "current_r": -0.21,
-      "return_pct": -1.47,
-      "spy_pct": 1.64,
-      "excess_pct": -3.11,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.31,
+      "return_pct": -2.17,
+      "spy_pct": 2.44,
+      "excess_pct": -4.61,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261217-MGNI",
@@ -939,7 +795,7 @@
       "pivot": 31.65,
       "vol_ratio": 2.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-17",
@@ -982,15 +838,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 33.9,
-      "current_price": 32.05,
+      "current_price": 31.5,
       "max_r": 0.56,
-      "current_r": -0.25,
-      "return_pct": -1.75,
-      "spy_pct": 1.64,
-      "excess_pct": -3.39,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.49,
+      "return_pct": -3.42,
+      "spy_pct": 2.44,
+      "excess_pct": -5.86,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261216-ALKS",
@@ -1058,7 +912,7 @@
       "pivot": 19.32,
       "vol_ratio": 1.44,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-15",
@@ -1085,10 +939,10 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 20.98,
-      "current_price": 20.93,
-      "max_r": 0.53,
-      "current_r": 0.49,
+      "peak_price": 21.31,
+      "current_price": 20.84,
+      "max_r": 0.76,
+      "current_r": 0.43,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -1102,12 +956,10 @@
         "industry": "Biotechnology: Pharmaceutical Preparations",
         "backfilled": true
       },
-      "return_pct": 3.44,
-      "spy_pct": 5.66,
-      "excess_pct": -2.22,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "return_pct": 3.02,
+      "spy_pct": 6.49,
+      "excess_pct": -3.47,
+      "spy_final": false
     },
     {
       "signal_id": "SHADOW-20261215-KOD",
@@ -1225,7 +1077,7 @@
       "pivot": 24.85,
       "vol_ratio": 1.77,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1267,16 +1119,14 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 26.2,
-      "current_price": 25.42,
-      "max_r": 0.59,
-      "current_r": 0.14,
-      "return_pct": 0.98,
-      "spy_pct": -0.36,
-      "excess_pct": 1.34,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 26.23,
+      "current_price": 26.2,
+      "max_r": 0.6,
+      "current_r": 0.59,
+      "return_pct": 4.13,
+      "spy_pct": 0.42,
+      "excess_pct": 3.71,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261218-RPD",
@@ -1295,8 +1145,8 @@
       "pattern_status": "NO_SUPPORTED_PATTERN",
       "pivot": 20.33,
       "vol_ratio": 5.39,
-      "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "status": "CLOSED_LOSS",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1309,9 +1159,15 @@
           "action": "BUY",
           "price": 20.92,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $19.46, 1R=$1.46)"
+        },
+        {
+          "date": "2026-12-23",
+          "action": "EXIT_STOP",
+          "price": 19.46,
+          "note": "손절/보호선 도달 청산 ($19.46, 일봉 보수적 저가 우선) → 최종 -1.00R"
         }
       ],
-      "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
+      "note": "손절/보호선 도달 청산 ($19.46, 일봉 보수적 저가 우선)",
       "late_capture": true,
       "captured_on": "2026-12-22",
       "tags": {
@@ -1342,12 +1198,13 @@
       "current_price": 20.19,
       "max_r": 0.02,
       "current_r": -0.5,
-      "return_pct": -3.49,
-      "spy_pct": -0.36,
-      "excess_pct": -3.13,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "return_pct": -6.98,
+      "spy_pct": 0.42,
+      "excess_pct": -7.4,
+      "spy_final": true,
+      "exit_date": "2026-12-23",
+      "exit_price": 19.46,
+      "final_r": -1.0
     },
     {
       "signal_id": "CTRL-20261218-RDWR",
@@ -1564,7 +1421,7 @@
       "pivot": 19.29,
       "vol_ratio": 1.56,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1607,15 +1464,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 19.6,
-      "current_price": 19.16,
+      "current_price": 19.04,
       "max_r": 0.08,
-      "current_r": -0.24,
-      "return_pct": -1.67,
-      "spy_pct": -0.36,
-      "excess_pct": -1.31,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.33,
+      "return_pct": -2.3,
+      "spy_pct": 0.42,
+      "excess_pct": -2.72,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261218-DUOL",
@@ -1635,7 +1490,7 @@
       "pivot": 175.56,
       "vol_ratio": 1.6,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1678,15 +1533,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 179.67,
-      "current_price": 172.66,
+      "current_price": 168.79,
       "max_r": 0.2,
-      "current_r": -0.36,
-      "return_pct": -2.52,
-      "spy_pct": -0.36,
-      "excess_pct": -2.16,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.67,
+      "return_pct": -4.69,
+      "spy_pct": 0.42,
+      "excess_pct": -5.11,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261218-RAL",
@@ -1706,7 +1559,7 @@
       "pivot": 77.23,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1748,16 +1601,14 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 79.94,
-      "current_price": 79.14,
-      "max_r": 0.12,
-      "current_r": -0.03,
-      "return_pct": -0.21,
-      "spy_pct": -0.36,
-      "excess_pct": 0.15,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 80.56,
+      "current_price": 80.55,
+      "max_r": 0.23,
+      "current_r": 0.23,
+      "return_pct": 1.61,
+      "spy_pct": 0.42,
+      "excess_pct": 1.19,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261218-ALKS",
@@ -1846,7 +1697,7 @@
       "pivot": 37.7,
       "vol_ratio": 3.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1888,16 +1739,14 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 39.39,
-      "current_price": 38.89,
-      "max_r": 0.25,
-      "current_r": 0.07,
-      "return_pct": 0.49,
-      "spy_pct": -0.36,
-      "excess_pct": 0.85,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 39.66,
+      "current_price": 39.02,
+      "max_r": 0.35,
+      "current_r": 0.11,
+      "return_pct": 0.77,
+      "spy_pct": 0.42,
+      "excess_pct": 0.35,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261218-PANW",
@@ -1917,7 +1766,7 @@
       "pivot": 481.24,
       "vol_ratio": 2.07,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-18",
@@ -1960,15 +1809,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 501.66,
-      "current_price": 492.88,
+      "current_price": 496.6,
       "max_r": 0.06,
-      "current_r": -0.19,
-      "return_pct": -1.33,
-      "spy_pct": -0.36,
-      "excess_pct": -0.97,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.08,
+      "return_pct": -0.56,
+      "spy_pct": 0.42,
+      "excess_pct": -0.98,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261217-RLAY",
@@ -1988,7 +1835,7 @@
       "pivot": 23.68,
       "vol_ratio": 1.97,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-17",
@@ -2001,6 +1848,12 @@
           "action": "BUY",
           "price": 24.13,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $22.44, 1R=$1.69)"
+        },
+        {
+          "date": "2026-12-23",
+          "action": "MOVE_STOP_1R",
+          "price": 25.82,
+          "note": "+1R 도달 → 본전 보호선($24.13) 상향 (갭하락 시 슬리피지 가능)"
         }
       ],
       "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
@@ -2023,23 +1876,21 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 24.13,
       "initial_stop": 22.44,
-      "stop_price": 22.44,
+      "stop_price": 24.13,
       "r_unit": 1.69,
       "rem_weight": 1.0,
       "realized_r_sum": 0.0,
-      "hit_1r": false,
+      "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 25.67,
-      "current_price": 25.51,
-      "max_r": 0.91,
-      "current_r": 0.82,
-      "return_pct": 5.74,
-      "spy_pct": 1.64,
-      "excess_pct": 4.1,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "peak_price": 26.13,
+      "current_price": 25.95,
+      "max_r": 1.18,
+      "current_r": 1.08,
+      "return_pct": 7.56,
+      "spy_pct": 2.44,
+      "excess_pct": 5.12,
+      "spy_final": false
     },
     {
       "signal_id": "CTRL-20261217-PI",
@@ -2059,7 +1910,7 @@
       "pivot": 202.61,
       "vol_ratio": 1.5,
       "status": "OPEN",
-      "last_updated_date": "2026-12-22",
+      "last_updated_date": "2026-12-23",
       "events": [
         {
           "date": "2026-12-17",
@@ -2102,15 +1953,13 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 217.51,
-      "current_price": 206.89,
+      "current_price": 206.63,
       "max_r": 0.74,
-      "current_r": 0.01,
-      "return_pct": 0.07,
-      "spy_pct": 1.64,
-      "excess_pct": -1.57,
-      "spy_final": false,
-      "tracking_delayed": true,
-      "tracking_delay_reason": "2026-12-23~2026-12-23 일봉 누락으로 추적 보류"
+      "current_r": -0.01,
+      "return_pct": -0.07,
+      "spy_pct": 2.44,
+      "excess_pct": -2.51,
+      "spy_final": false
     }
   ],
   "evaluated_sessions": [
@@ -2119,20 +1968,21 @@
     "2026-12-17",
     "2026-12-18",
     "2026-12-21",
-    "2026-12-22"
+    "2026-12-22",
+    "2026-12-23"
   ],
   "scorecard": {
     "min_sample": 30,
     "all": {
       "total": 27,
-      "closed": 2,
-      "open": 23,
+      "closed": 3,
+      "open": 22,
       "enough": false,
-      "win_rate_pct": 50.0,
-      "avg_pct": 3.96,
-      "spy_pct": 2.55,
-      "excess_pct": 1.4,
-      "beat_spy_pct": 50.0
+      "win_rate_pct": 33.3,
+      "avg_pct": 0.31,
+      "spy_pct": 1.84,
+      "excess_pct": -1.53,
+      "beat_spy_pct": 33.3
     },
     "groups": [
       {
@@ -2148,14 +1998,14 @@
           {
             "label": "하락장일 때",
             "total": 27,
-            "closed": 2,
-            "open": 23,
+            "closed": 3,
+            "open": 22,
             "enough": false,
-            "win_rate_pct": 50.0,
-            "avg_pct": 3.96,
-            "spy_pct": 2.55,
-            "excess_pct": 1.4,
-            "beat_spy_pct": 50.0
+            "win_rate_pct": 33.3,
+            "avg_pct": 0.31,
+            "spy_pct": 1.84,
+            "excess_pct": -1.53,
+            "beat_spy_pct": 33.3
           }
         ]
       },
@@ -2177,13 +2027,13 @@
           {
             "label": "미통과 (비교군)",
             "total": 13,
-            "closed": 1,
-            "open": 11,
+            "closed": 2,
+            "open": 10,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
-            "spy_pct": -0.36,
-            "excess_pct": -6.63,
+            "spy_pct": 0.03,
+            "excess_pct": -7.02,
             "beat_spy_pct": 0.0
           }
         ]
@@ -2206,13 +2056,13 @@
           {
             "label": "그 외",
             "total": 20,
-            "closed": 1,
-            "open": 18,
+            "closed": 2,
+            "open": 17,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
-            "spy_pct": -0.36,
-            "excess_pct": -6.63,
+            "spy_pct": 0.03,
+            "excess_pct": -7.02,
             "beat_spy_pct": 0.0
           }
         ]
@@ -2223,14 +2073,14 @@
           {
             "label": "RS 90 이상",
             "total": 23,
-            "closed": 2,
-            "open": 19,
+            "closed": 3,
+            "open": 18,
             "enough": false,
-            "win_rate_pct": 50.0,
-            "avg_pct": 3.96,
-            "spy_pct": 2.55,
-            "excess_pct": 1.4,
-            "beat_spy_pct": 50.0
+            "win_rate_pct": 33.3,
+            "avg_pct": 0.31,
+            "spy_pct": 1.84,
+            "excess_pct": -1.53,
+            "beat_spy_pct": 33.3
           },
           {
             "label": "RS 70~89",
@@ -2247,14 +2097,14 @@
           {
             "label": "시장보다 강함",
             "total": 27,
-            "closed": 2,
-            "open": 23,
+            "closed": 3,
+            "open": 22,
             "enough": false,
-            "win_rate_pct": 50.0,
-            "avg_pct": 3.96,
-            "spy_pct": 2.55,
-            "excess_pct": 1.4,
-            "beat_spy_pct": 50.0
+            "win_rate_pct": 33.3,
+            "avg_pct": 0.31,
+            "spy_pct": 1.84,
+            "excess_pct": -1.53,
+            "beat_spy_pct": 33.3
           },
           {
             "label": "약함",
@@ -2283,9 +2133,14 @@
           {
             "label": "그 외",
             "total": 15,
-            "closed": 0,
-            "open": 14,
-            "enough": false
+            "closed": 1,
+            "open": 13,
+            "enough": false,
+            "win_rate_pct": 0.0,
+            "avg_pct": -6.98,
+            "spy_pct": 0.42,
+            "excess_pct": -7.4,
+            "beat_spy_pct": 0.0
           }
         ]
       },
@@ -2302,13 +2157,13 @@
           {
             "label": "하나라도 빠짐",
             "total": 24,
-            "closed": 1,
-            "open": 21,
+            "closed": 2,
+            "open": 20,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
-            "spy_pct": -0.36,
-            "excess_pct": -6.63,
+            "spy_pct": 0.03,
+            "excess_pct": -7.02,
             "beat_spy_pct": 0.0
           }
         ]
@@ -2319,13 +2174,13 @@
           {
             "label": "피벗 이상",
             "total": 23,
-            "closed": 1,
-            "open": 22,
+            "closed": 2,
+            "open": 21,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
-            "spy_pct": -0.36,
-            "excess_pct": -6.63,
+            "spy_pct": 0.03,
+            "excess_pct": -7.02,
             "beat_spy_pct": 0.0
           },
           {
