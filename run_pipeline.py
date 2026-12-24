@@ -199,6 +199,8 @@ def load_or_update_ohlcv(tickers: List[str]) -> Dict[str, pd.DataFrame]:
 
     spy_df = ohlcv_map.get("SPY")
     latest_dt = spy_df.index[-1].strftime("%Y-%m-%d") if (spy_df is not None and not spy_df.empty) else today_utc.strftime("%Y-%m-%d")
+    # A run during market hours stores a half-finished bar: date the cache by the last finished session so the next run fetches it again.
+    latest_dt = min(latest_dt, get_latest_completed_us_trading_day(datetime.now(timezone.utc)))
     with open(CACHE_FILE, "wb") as f:
         pickle.dump({"last_date": latest_dt, "ohlcv_map": ohlcv_map}, f)
     return ohlcv_map
