@@ -324,6 +324,18 @@ def build_breadth_history(history, spy_df, eligible_set, sp500_set, ndx100_set, 
     return ordered
 
 
+MAX_LATE_SHARE = 0.05
+
+
+def count_late_stocks(records: List[Dict], ohlcv_map: Dict, trade_date: str) -> int:
+    """Stocks still without a bar for trade_date. Yahoo serves many of them hours after the indexes on some nights."""
+    late = 0
+    for r in records:
+        df = ohlcv_map.get(r["ticker"])
+        late += df is None or df.empty or df.index[-1].strftime("%Y-%m-%d") < trade_date
+    return late
+
+
 def recover_missing_held_ohlcv(
     tracker_data: Dict,
     ohlcv_map: Dict,
@@ -980,6 +992,12 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     index_reason = spy_reason or qqq_reason or spy_suff_reason or qqq_suff_reason or (
         "" if regime.get("status") == "OK" else f"시장 상태 미확정({regime.get('status')})"
     )
+    # Half a session's prices would miss breakouts for good, so the day stays unevaluated until a later run has them.
+    late_count = count_late_stocks(uni["eligible"], ohlcv_map, market_trade_date)
+    if index_fresh and late_count > len(uni["eligible"]) * MAX_LATE_SHARE:
+        index_fresh = False
+        index_reason = f"{market_trade_date} 종가가 아직 안 들어온 종목이 {len(uni['eligible']):,}개 중 {late_count:,}개라 신규 포착을 다음 수집으로 미룸"
+        print(f"      [WARN] {index_reason}")
     allow_new_signals = index_fresh
     if not allow_new_signals:
         print(f"[WARN] 시장 지수(SPY/QQQ) 최신성·충분성 검증 실패({index_reason}, 기대 완료일={expected_us_day}) — 신규 포착 중단")
@@ -1025,6 +1043,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
             "total_scanned": len(tickers),
             "eligible_count": len(uni["eligible"]),
             "excluded_count": len(uni["excluded"]) + len(uni["errors"]),
+            "late_count": late_count,
             "sp500_total": len(sp500_set) if sp500_set else 500,
             "ndx100_total": len(NDX100_SET),
         },

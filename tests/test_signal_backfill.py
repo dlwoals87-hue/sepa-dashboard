@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import signal_tracker as st
+from run_pipeline import count_late_stocks
 from signal_backfill import analyze_session, find_unscheduled_closures
 from signal_tracker import is_us_trading_day, sessions_to_backfill, update_signal_tracker
 
@@ -151,3 +152,18 @@ def test_tracking_continues_over_an_unscheduled_closure(tmp_path):
 def test_known_closure_is_not_a_trading_day():
     assert not is_us_trading_day(pd.Timestamp("2025-01-09").date())
     assert is_us_trading_day(pd.Timestamp("2025-01-10").date())
+
+
+def test_a_half_delivered_session_is_evaluated_by_the_next_run(tmp_path):
+    days = _sessions()
+    bars = _market(days)
+    d = [x.strftime("%Y-%m-%d") for x in days]
+    names = [t for t in bars if t not in ("SPY", "QQQ", "IWM")]
+    recs = [{"ticker": t} for t in names]
+    late = {t: f[f.index < days[-1]] if t in names else f for t, f in bars.items()}
+    assert count_late_stocks(recs, bars, d[-1]) == 0
+    assert count_late_stocks(recs, late, d[-1]) == len(names)
+    p = str(tmp_path / "t.json")
+    _run(p, [], bars, d[-2])
+    assert d[-1] not in _run(p, [], late, d[-1], allow_new_signals=False)["evaluated_sessions"]
+    assert d[-1] in _run(p, [], bars, d[-1])["evaluated_sessions"]

@@ -4,6 +4,8 @@ on:
   schedule:
     # Run every Tue-Sat at 07:30 KST (22:30 UTC Mon-Fri, after US market close)
     - cron: "30 22 * * 1-5"
+    # Second run at 17:17 KST: Yahoo often lacks half the closes overnight, and this fills them in before the next open
+    - cron: "17 8 * * 2-6"
   workflow_dispatch:
 
 concurrency:
