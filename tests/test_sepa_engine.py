@@ -42,6 +42,11 @@ class TestSepaEngine(unittest.TestCase):
     def test_universe_filtering_boundaries(self):
         cfg = UniverseConfig()
         self.assertEqual(classify_universe_candidate({"ticker": "SPY", "name": "SPDR S&P 500 ETF", "exchange": "NYSE"}, cfg)[0], "EXCLUDED")
+        ok = {"exchange": "NYSE", "history_days": 260, "eps_ttm": 2.0, "avg_dollar_vol_50d": 2e7, "price": 50.0}
+        for name, industry, want in (("DIGITAL REALTY TRUST, INC.", "Real Estate Investment Trusts", "ACTIONABLE"), ("NORTHERN TRUST CORP", "Major Banks", "ACTIONABLE"),
+                                     ("DIGITAL REALTY TRUST, INC.", "Unknown", "EXCLUDED"), ("SPDR GOLD TRUST", "Unknown", "EXCLUDED"),
+                                     ("Bluerock Private Real Estate Fund", "Real Estate", "EXCLUDED"), ("PIMCO Dynamic Income Fund", "Trusts Except Educational Religious and Charitable", "EXCLUDED")):
+            self.assertEqual(classify_universe_candidate({**ok, "ticker": "X", "name": name, "industry": industry}, cfg)[0], want, name + industry)
         self.assertEqual(classify_universe_candidate({"ticker": "OTCM", "name": "Test Corp", "exchange": "OTC"}, cfg)[0], "EXCLUDED")
         self.assertEqual(classify_universe_candidate({"ticker": "UNH", "name": "UnitedHealth", "exchange": "NYSE", "sector": "Health Care", "history_days": 260}, UniverseConfig(exclude_healthcare=True))[0], "EXCLUDED")
         self.assertEqual(classify_universe_candidate({"ticker": "UNH", "name": "UnitedHealth", "exchange": "NYSE", "sector": "Health Care", "history_days": 260, "eps_ttm": 2.0, "avg_dollar_vol_50d": 2e7, "price": 50.0}, cfg)[0], "ACTIONABLE")
