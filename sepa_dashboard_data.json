@@ -4360,7 +4360,7 @@
   },
   "schema_version": "2.0.0",
   "trade_date": "2026-12-24",
-  "generated_at": "2026-12-25T12:30:28.163228+00:00",
+  "generated_at": "2026-12-25T15:53:51.413196+00:00",
   "data_policy": {
     "price_adjustment": "auto_adjust=True (splits and dividends adjusted consistently)",
     "timezone": "America/New_York (US/Eastern trading calendar)",
