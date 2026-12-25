@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-23",
-  "last_run_date": "2026-12-23",
-  "last_success_date": "2026-12-23",
+  "updated_at": "2026-12-24",
+  "last_run_date": "2026-12-24",
+  "last_success_date": "2026-12-24",
   "update_status": "OK",
   "stale_warning": false,
-  "new_signals_blocked": true,
-  "new_signals_block_reason": "시장 상태 RISK_OFF (정책 A 전면 차단 — Shadow 관찰 추적만 기록)",
+  "new_signals_blocked": false,
+  "new_signals_block_reason": "",
   "tracking_delayed_count": 0,
   "engine_version": "pattern_engine_v73",
   "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
@@ -45,44 +45,7 @@
     "skipped_count": 1
   },
   "by_regime": {},
-  "data_quality_warnings": [
-    {
-      "ticker": "ITT",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=230.22999572753906, high=230.57000732421875, pivot=233.32)"
-    },
-    {
-      "ticker": "RXO",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=29.75, high=29.799999237060547, pivot=30.0)"
-    },
-    {
-      "ticker": "GEO",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=34.34000015258789, high=34.5, pivot=35.18)"
-    },
-    {
-      "ticker": "CXW",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=32.68000030517578, high=33.060001373291016, pivot=35.02)"
-    },
-    {
-      "ticker": "RGR",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=53.560001373291016, high=54.529998779296875, pivot=56.0)"
-    },
-    {
-      "ticker": "MLAB",
-      "date": "2026-12-23",
-      "stage": "NEW_SIGNAL",
-      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=149.5500030517578, high=154.8000030517578, pivot=156.87)"
-    }
-  ],
+  "data_quality_warnings": [],
   "signals": [],
   "shadow_signals": [
     {
@@ -103,7 +66,7 @@
       "pivot": 85.15,
       "vol_ratio": 2.75,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-21",
@@ -130,10 +93,10 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 87.0,
-      "current_price": 85.89,
-      "max_r": 0.14,
-      "current_r": -0.04,
+      "peak_price": 87.81,
+      "current_price": 86.96,
+      "max_r": 0.28,
+      "current_r": 0.14,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -147,9 +110,9 @@
         "industry": "EDP Services",
         "backfilled": true
       },
-      "return_pct": -0.28,
-      "spy_pct": 0.76,
-      "excess_pct": -1.04,
+      "return_pct": 0.98,
+      "spy_pct": 1.55,
+      "excess_pct": -0.57,
       "spy_final": false
     },
     {
@@ -170,7 +133,7 @@
       "pivot": 79.22,
       "vol_ratio": 2.45,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-21",
@@ -197,10 +160,10 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 80.56,
-      "current_price": 80.55,
-      "max_r": 0.39,
-      "current_r": 0.39,
+      "peak_price": 81.95,
+      "current_price": 80.6,
+      "max_r": 0.64,
+      "current_r": 0.4,
       "tags": {
         "fund_badge": "합격 (15%+)",
         "eps_turnaround": false,
@@ -214,9 +177,9 @@
         "industry": "Industrial Machinery/Components",
         "backfilled": true
       },
-      "return_pct": 2.73,
-      "spy_pct": 0.76,
-      "excess_pct": 1.97,
+      "return_pct": 2.8,
+      "spy_pct": 1.55,
+      "excess_pct": 1.25,
       "spy_final": false
     },
     {
@@ -237,7 +200,7 @@
       "pivot": 23.53,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -279,13 +242,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 24.94,
-      "current_price": 23.95,
-      "max_r": 0.3,
-      "current_r": -0.28,
-      "return_pct": -1.96,
-      "spy_pct": 0.42,
-      "excess_pct": -2.38,
+      "peak_price": 24.97,
+      "current_price": 24.85,
+      "max_r": 0.32,
+      "current_r": 0.25,
+      "return_pct": 1.75,
+      "spy_pct": 1.22,
+      "excess_pct": 0.53,
       "spy_final": false
     },
     {
@@ -306,7 +269,7 @@
       "pivot": 66.82,
       "vol_ratio": 2.62,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -348,13 +311,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 67.5,
-      "current_price": 67.01,
-      "max_r": 0.15,
-      "current_r": 0.04,
-      "return_pct": 0.28,
-      "spy_pct": 0.42,
-      "excess_pct": -0.14,
+      "peak_price": 67.62,
+      "current_price": 66.51,
+      "max_r": 0.17,
+      "current_r": -0.07,
+      "return_pct": -0.49,
+      "spy_pct": 1.22,
+      "excess_pct": -1.71,
       "spy_final": false
     },
     {
@@ -375,7 +338,7 @@
       "pivot": 210.6,
       "vol_ratio": 2.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -418,12 +381,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 217.51,
-      "current_price": 206.63,
+      "current_price": 202.38,
       "max_r": 0.18,
-      "current_r": -0.54,
-      "return_pct": -3.78,
-      "spy_pct": 0.42,
-      "excess_pct": -4.2,
+      "current_r": -0.82,
+      "return_pct": -5.74,
+      "spy_pct": 1.22,
+      "excess_pct": -6.96,
       "spy_final": false
     },
     {
@@ -444,7 +407,7 @@
       "pivot": 79.72,
       "vol_ratio": 1.99,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -486,13 +449,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 81.74,
-      "current_price": 80.66,
-      "max_r": 0.14,
-      "current_r": -0.05,
-      "return_pct": -0.35,
-      "spy_pct": 0.42,
-      "excess_pct": -0.77,
+      "peak_price": 81.89,
+      "current_price": 80.1,
+      "max_r": 0.17,
+      "current_r": -0.15,
+      "return_pct": -1.05,
+      "spy_pct": 1.22,
+      "excess_pct": -2.27,
       "spy_final": false
     },
     {
@@ -513,7 +476,7 @@
       "pivot": 128.81,
       "vol_ratio": 1.91,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -555,13 +518,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 133.8,
-      "current_price": 131.14,
-      "max_r": 0.25,
-      "current_r": -0.04,
-      "return_pct": -0.28,
-      "spy_pct": 0.42,
-      "excess_pct": -0.7,
+      "peak_price": 133.97,
+      "current_price": 131.26,
+      "max_r": 0.27,
+      "current_r": -0.03,
+      "return_pct": -0.21,
+      "spy_pct": 1.22,
+      "excess_pct": -1.43,
       "spy_final": false
     },
     {
@@ -582,7 +545,7 @@
       "pivot": 400.71,
       "vol_ratio": 2.38,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -630,13 +593,13 @@
       "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 439.89,
-      "current_price": 437.54,
-      "max_r": 1.02,
-      "current_r": 0.94,
-      "return_pct": 6.58,
-      "spy_pct": 0.42,
-      "excess_pct": 6.16,
+      "peak_price": 444.09,
+      "current_price": 439.32,
+      "max_r": 1.17,
+      "current_r": 1.0,
+      "return_pct": 7.0,
+      "spy_pct": 1.22,
+      "excess_pct": 5.78,
       "spy_final": false
     },
     {
@@ -657,7 +620,7 @@
       "pivot": 219.97,
       "vol_ratio": 1.93,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -699,13 +662,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 232.39,
-      "current_price": 231.83,
-      "max_r": 0.12,
-      "current_r": 0.09,
-      "return_pct": 0.63,
-      "spy_pct": 0.42,
-      "excess_pct": 0.21,
+      "peak_price": 236.23,
+      "current_price": 234.54,
+      "max_r": 0.36,
+      "current_r": 0.26,
+      "return_pct": 1.82,
+      "spy_pct": 1.22,
+      "excess_pct": 0.6,
       "spy_final": false
     },
     {
@@ -726,7 +689,7 @@
       "pivot": 17.0,
       "vol_ratio": 1.49,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-17",
@@ -769,12 +732,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 17.36,
-      "current_price": 16.65,
+      "current_price": 16.73,
       "max_r": 0.29,
-      "current_r": -0.31,
-      "return_pct": -2.17,
-      "spy_pct": 2.44,
-      "excess_pct": -4.61,
+      "current_r": -0.24,
+      "return_pct": -1.68,
+      "spy_pct": 3.24,
+      "excess_pct": -4.92,
       "spy_final": false
     },
     {
@@ -795,7 +758,7 @@
       "pivot": 31.65,
       "vol_ratio": 2.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-17",
@@ -838,12 +801,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 33.9,
-      "current_price": 31.5,
+      "current_price": 33.27,
       "max_r": 0.56,
-      "current_r": -0.49,
-      "return_pct": -3.42,
-      "spy_pct": 2.44,
-      "excess_pct": -5.86,
+      "current_r": 0.29,
+      "return_pct": 2.03,
+      "spy_pct": 3.24,
+      "excess_pct": -1.21,
       "spy_final": false
     },
     {
@@ -912,7 +875,7 @@
       "pivot": 19.32,
       "vol_ratio": 1.44,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-15",
@@ -940,9 +903,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 21.31,
-      "current_price": 20.84,
+      "current_price": 20.79,
       "max_r": 0.76,
-      "current_r": 0.43,
+      "current_r": 0.39,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -956,9 +919,9 @@
         "industry": "Biotechnology: Pharmaceutical Preparations",
         "backfilled": true
       },
-      "return_pct": 3.02,
-      "spy_pct": 6.49,
-      "excess_pct": -3.47,
+      "return_pct": 2.74,
+      "spy_pct": 7.33,
+      "excess_pct": -4.59,
       "spy_final": false
     },
     {
@@ -1077,7 +1040,7 @@
       "pivot": 24.85,
       "vol_ratio": 1.77,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1119,13 +1082,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 26.23,
-      "current_price": 26.2,
-      "max_r": 0.6,
-      "current_r": 0.59,
-      "return_pct": 4.13,
-      "spy_pct": 0.42,
-      "excess_pct": 3.71,
+      "peak_price": 26.43,
+      "current_price": 26.25,
+      "max_r": 0.72,
+      "current_r": 0.61,
+      "return_pct": 4.27,
+      "spy_pct": 1.22,
+      "excess_pct": 3.05,
       "spy_final": false
     },
     {
@@ -1224,7 +1187,7 @@
       "pivot": 46.14,
       "vol_ratio": 5.78,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1267,12 +1230,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 49.62,
-      "current_price": 47.48,
+      "current_price": 48.29,
       "max_r": 0.41,
-      "current_r": -0.22,
-      "return_pct": -1.54,
-      "spy_pct": 0.42,
-      "excess_pct": -1.96,
+      "current_r": 0.02,
+      "return_pct": 0.14,
+      "spy_pct": 1.22,
+      "excess_pct": -1.08,
       "spy_final": false
     },
     {
@@ -1421,7 +1384,7 @@
       "pivot": 19.29,
       "vol_ratio": 1.56,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1464,12 +1427,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 19.6,
-      "current_price": 19.04,
+      "current_price": 19.0,
       "max_r": 0.08,
-      "current_r": -0.33,
-      "return_pct": -2.3,
-      "spy_pct": 0.42,
-      "excess_pct": -2.72,
+      "current_r": -0.36,
+      "return_pct": -2.51,
+      "spy_pct": 1.22,
+      "excess_pct": -3.73,
       "spy_final": false
     },
     {
@@ -1490,7 +1453,7 @@
       "pivot": 175.56,
       "vol_ratio": 1.6,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1533,12 +1496,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 179.67,
-      "current_price": 168.79,
+      "current_price": 169.0,
       "max_r": 0.2,
-      "current_r": -0.67,
-      "return_pct": -4.69,
-      "spy_pct": 0.42,
-      "excess_pct": -5.11,
+      "current_r": -0.66,
+      "return_pct": -4.62,
+      "spy_pct": 1.22,
+      "excess_pct": -5.84,
       "spy_final": false
     },
     {
@@ -1559,7 +1522,7 @@
       "pivot": 77.23,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1601,13 +1564,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 80.56,
-      "current_price": 80.55,
-      "max_r": 0.23,
-      "current_r": 0.23,
-      "return_pct": 1.61,
-      "spy_pct": 0.42,
-      "excess_pct": 1.19,
+      "peak_price": 81.95,
+      "current_price": 80.6,
+      "max_r": 0.48,
+      "current_r": 0.24,
+      "return_pct": 1.68,
+      "spy_pct": 1.22,
+      "excess_pct": 0.46,
       "spy_final": false
     },
     {
@@ -1628,7 +1591,7 @@
       "pivot": 69.49,
       "vol_ratio": 2.85,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1671,12 +1634,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 69.94,
-      "current_price": 66.29,
+      "current_price": 66.95,
       "max_r": 0.08,
-      "current_r": -0.67,
-      "return_pct": -4.69,
-      "spy_pct": 0.42,
-      "excess_pct": -5.11,
+      "current_r": -0.53,
+      "return_pct": -3.71,
+      "spy_pct": 1.22,
+      "excess_pct": -4.93,
       "spy_final": false
     },
     {
@@ -1697,7 +1660,7 @@
       "pivot": 37.7,
       "vol_ratio": 3.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1739,13 +1702,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 39.66,
-      "current_price": 39.02,
-      "max_r": 0.35,
-      "current_r": 0.11,
-      "return_pct": 0.77,
-      "spy_pct": 0.42,
-      "excess_pct": 0.35,
+      "peak_price": 40.56,
+      "current_price": 40.01,
+      "max_r": 0.68,
+      "current_r": 0.48,
+      "return_pct": 3.36,
+      "spy_pct": 1.22,
+      "excess_pct": 2.14,
       "spy_final": false
     },
     {
@@ -1766,7 +1729,7 @@
       "pivot": 481.24,
       "vol_ratio": 2.07,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-18",
@@ -1808,13 +1771,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 501.66,
-      "current_price": 496.6,
-      "max_r": 0.06,
-      "current_r": -0.08,
-      "return_pct": -0.56,
-      "spy_pct": 0.42,
-      "excess_pct": -0.98,
+      "peak_price": 506.91,
+      "current_price": 500.95,
+      "max_r": 0.21,
+      "current_r": 0.04,
+      "return_pct": 0.28,
+      "spy_pct": 1.22,
+      "excess_pct": -0.94,
       "spy_final": false
     },
     {
@@ -1835,7 +1798,7 @@
       "pivot": 23.68,
       "vol_ratio": 1.97,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-17",
@@ -1883,13 +1846,13 @@
       "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 26.13,
-      "current_price": 25.95,
-      "max_r": 1.18,
-      "current_r": 1.08,
-      "return_pct": 7.56,
-      "spy_pct": 2.44,
-      "excess_pct": 5.12,
+      "peak_price": 26.25,
+      "current_price": 25.74,
+      "max_r": 1.25,
+      "current_r": 0.95,
+      "return_pct": 6.65,
+      "spy_pct": 3.24,
+      "excess_pct": 3.41,
       "spy_final": false
     },
     {
@@ -1910,7 +1873,7 @@
       "pivot": 202.61,
       "vol_ratio": 1.5,
       "status": "OPEN",
-      "last_updated_date": "2026-12-23",
+      "last_updated_date": "2026-12-24",
       "events": [
         {
           "date": "2026-12-17",
@@ -1953,12 +1916,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 217.51,
-      "current_price": 206.63,
+      "current_price": 202.38,
       "max_r": 0.74,
-      "current_r": -0.01,
-      "return_pct": -0.07,
-      "spy_pct": 2.44,
-      "excess_pct": -2.51,
+      "current_r": -0.31,
+      "return_pct": -2.17,
+      "spy_pct": 3.24,
+      "excess_pct": -5.41,
       "spy_final": false
     }
   ],
@@ -1969,7 +1932,8 @@
     "2026-12-18",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
   ],
   "scorecard": {
     "min_sample": 30,
