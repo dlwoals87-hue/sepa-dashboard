@@ -4360,7 +4360,7 @@
   },
   "schema_version": "2.0.0",
   "trade_date": "2026-12-24",
-  "generated_at": "2026-12-25T15:53:51.413196+00:00",
+  "generated_at": "2026-12-26T02:40:09.918941+00:00",
   "data_policy": {
     "price_adjustment": "auto_adjust=True (splits and dividends adjusted consistently)",
     "timezone": "America/New_York (US/Eastern trading calendar)",
@@ -36893,7 +36893,7 @@
       "security_type": "COMMON",
       "history_days": 1276,
       "price": 98.05,
-      "avg_dollar_vol_50d": 469561559.0,
+      "avg_dollar_vol_50d": 469561579.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "ACTIONABLE",
@@ -37013,7 +37013,7 @@
       "pivot_distance_pct": -9.63,
       "vol_ratio": 0.26,
       "avg_vol_50": 4839273,
-      "last_volume": 1250857,
+      "last_volume": 1250867,
       "reason": "추세 또는 패턴 조건 충족 대기",
       "setup_status": "WATCH",
       "peak_2y": 108.5,
@@ -81371,7 +81371,7 @@
         "debt_to_equity": "N/A",
         "next_earnings_date": "2027-01-15",
         "next_earnings_when": "",
-        "days_to_earnings": 21,
+        "days_to_earnings": 20,
         "quality_flags": [],
         "sepa_fund_badge": "부분충족"
       },
@@ -212170,7 +212170,7 @@
         "sales_growth_yoy": {
           "ticker": "XEL",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Electric & Other Services Combined",
             "website": "",
@@ -356188,7 +356188,7 @@
       "security_type": "COMMON",
       "history_days": 1276,
       "price": 444.82,
-      "avg_dollar_vol_50d": 260931656.0,
+      "avg_dollar_vol_50d": 260931701.0,
       "eps_ttm": 1.0,
       "in_sp500": true,
       "universe_status": "ACTIONABLE",
@@ -356315,7 +356315,7 @@
       "pivot_distance_pct": -9.71,
       "vol_ratio": 0.18,
       "avg_vol_50": 606926,
-      "last_volume": 106628,
+      "last_volume": 106633,
       "setup_status": "WATCH",
       "peak_2y": 562.06,
       "low_prior_2y": 159.0,
@@ -639210,7 +639210,7 @@
         "sales_growth_yoy": {
           "ticker": "KOD",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Biological Products, (No Diagnostic Substances)",
             "website": "",
@@ -831733,7 +831733,7 @@
         "sales_growth_yoy": {
           "ticker": "EWTX",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -881055,7 +881055,7 @@
         "sales_growth_yoy": {
           "ticker": "MBX",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -931793,7 +931793,7 @@
         "sales_growth_yoy": {
           "ticker": "IRON",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -1106168,7 +1106168,7 @@
       "security_type": "COMMON",
       "history_days": 1276,
       "price": 46.41,
-      "avg_dollar_vol_50d": 20195161.0,
+      "avg_dollar_vol_50d": 20195163.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "ACTIONABLE",
@@ -1106289,7 +1106289,7 @@
       "pivot_distance_pct": -14.31,
       "vol_ratio": 0.23,
       "avg_vol_50": 419419,
-      "last_volume": 97217,
+      "last_volume": 97219,
       "reason": "추세 또는 패턴 조건 충족 대기",
       "setup_status": "WATCH",
       "peak_2y": 57.03,
@@ -1112468,7 +1112468,7 @@
         "sales_growth_yoy": {
           "ticker": "REPL",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Biological Products, (No Diagnostic Substances)",
             "website": "",
@@ -1148542,7 +1148542,7 @@
       "security_type": "COMMON",
       "history_days": 1276,
       "price": 17.83,
-      "avg_dollar_vol_50d": 25542894.0,
+      "avg_dollar_vol_50d": 25542895.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "ACTIONABLE",
@@ -1148669,7 +1148669,7 @@
       "pivot_distance_pct": -32.51,
       "vol_ratio": 0.3,
       "avg_vol_50": 1517779,
-      "last_volume": 448071,
+      "last_volume": 448074,
       "reason": "추세 또는 패턴 조건 충족 대기",
       "setup_status": "WATCH",
       "peak_2y": 34.08,
@@ -1234701,7 +1234701,7 @@
         "sales_growth_yoy": {
           "ticker": "LBRX",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -1240309,7 +1240309,7 @@
         "sales_growth_yoy": {
           "ticker": "ANRO",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2026-12-25",
+          "fetched_on": "2026-12-26",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -1315684,9 +1315684,9 @@
         "debt_to_equity": "N/A",
         "next_earnings_date": "2027-01-07",
         "next_earnings_when": "장 시작 전",
-        "days_to_earnings": 13,
+        "days_to_earnings": 12,
         "quality_flags": [
-          "EARNINGS_GAP_RISK_13D"
+          "EARNINGS_GAP_RISK_12D"
         ],
         "sepa_fund_badge": "부분충족",
         "eps_is_estimated": false
@@ -1529776,7 +1529776,7 @@
       "security_type": "COMMON",
       "history_days": 1188,
       "price": 1.41,
-      "avg_dollar_vol_50d": 2657549.0,
+      "avg_dollar_vol_50d": 2657550.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "EXCLUDED",
@@ -1535338,7 +1535338,7 @@
       "security_type": "COMMON",
       "history_days": 1276,
       "price": 4.12,
-      "avg_dollar_vol_50d": 14067975.0,
+      "avg_dollar_vol_50d": 14067985.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "EXCLUDED",
@@ -1535770,7 +1535770,7 @@
       "security_type": "COMMON",
       "history_days": 432,
       "price": 5.72,
-      "avg_dollar_vol_50d": 22675.0,
+      "avg_dollar_vol_50d": 22687.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "EXCLUDED",
@@ -1542106,7 +1542106,7 @@
       "security_type": "COMMON",
       "history_days": 102,
       "price": 10.04,
-      "avg_dollar_vol_50d": 1237739.0,
+      "avg_dollar_vol_50d": 1237741.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "INSUFFICIENT_DATA",
