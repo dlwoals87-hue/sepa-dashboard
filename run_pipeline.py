@@ -25,7 +25,7 @@ from vcp_swing import assess as assess_swing_vcp
 from sec_quarters import annual_series, financials_need_refresh, latest_periods, quarter_key, quarterly_series
 from market_regime import build_regime_history, compute_prior_regime, evaluate_market_regime
 from pattern_engine import detect_vcp_pattern
-from pivot_entry import evaluate_entry_status
+from pivot_entry import chart_view, evaluate_entry_status
 from relative_strength import compute_universe_rs
 from signal_backfill import analyze_session, find_unscheduled_closures
 from signal_scorecard import enrich_tracker
@@ -1121,10 +1121,11 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
                             print(f"[WARN] 차트 VCP 판정 실패 {sym}: {swing_err}")
             except Exception as hist_err:
                 print(f"[WARN] 차트 파일 저장 실패 ({chunk[0]}~{chunk[-1]}): {hist_err}")
-        # Chart verdict, computed from the very candles saved for the chart. Display only: nothing ranks on it yet.
+        # Chart verdict, computed from the very candles saved for the chart. Lists and scores use it, the tracker does not.
         for x in analyzed_stocks:
             if swing_by_sym.get(x["ticker"]):
                 x["swing_vcp"] = swing_by_sym[x["ticker"]]
+                x.update(chart_view(x, ohlcv_map.get(x["ticker"]), regime["regime"], cfg_entry))
         print(f"      차트 VCP 판정 저장 {sum(1 for v in swing_by_sym.values() if v)}개")
         # After the chart verdict, because the signals keep it as a tag. A failure here leaves the tracker as it was.
         if signal_tracker_payload.get("update_status") != "FAILED" and spy_valid:

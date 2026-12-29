@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v103</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v104</span>
         </div>
       </div>
 
@@ -179,14 +179,14 @@
             <span class="text-xs font-semibold text-slate-700">피벗 돌파 임박</span>
             <span id="dash-kpi-near" class="text-lg font-bold text-blue-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">60일 저항선 -3% 이내 대기</div>
+          <div class="text-[10px] text-slate-400 truncate">차트 VCP · 저항선 -3% 이내</div>
         </button>
         <button id="card-kpi-eod" type="button" class="text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-indigo-400 transition cursor-pointer">
           <div class="flex items-center justify-between gap-1.5">
             <span class="text-xs font-semibold text-slate-700">피벗 돌파 확인</span>
             <span id="dash-kpi-eod" class="text-lg font-bold text-indigo-600 tabular-nums">0</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">종가 피벗↑ + 거래량 1.4배↑</div>
+          <div class="text-[10px] text-slate-400 truncate">차트 VCP · 피벗↑ · 거래량 1.4배↑</div>
         </button>
         <button id="card-kpi-squat" type="button" class="text-left bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2.5 shadow-sm hover:ring-2 hover:ring-amber-400 transition cursor-pointer">
           <div class="flex items-center justify-between gap-1.5">
@@ -1938,7 +1938,7 @@ python -m unittest discover -s tests -v</pre>
       // 2. TT PASS + NEAR PIVOT / FAILED BREAKOUT / VCP near pivot (-5% ~ +5%)
       const scored = eligible.filter(s =>
         s.tt_status === "PASS" &&
-        (setupOf(s) === "NEAR PIVOT" || setupOf(s) === "FAILED BREAKOUT" || s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED") &&
+        (setupOf(s) === "NEAR PIVOT" || setupOf(s) === "FAILED BREAKOUT" || isVcp(s)) &&
         Number(s.pivot_distance_pct ?? -99) >= -5.0 &&
         Number(s.pivot_distance_pct ?? 99) <= 5.0
       ).sort((a, b) => calcSepaPriority(b) - calcSepaPriority(a));
@@ -2377,6 +2377,8 @@ python -m unittest discover -s tests -v</pre>
 
     // The stock's own stage. entry_status turns into "BLOCKED BY MARKET" for every stock in a down market.
     const setupOf = s => s.setup_status || s.entry_status;
+    // One VCP verdict everywhere: the chart's. Without a saved chart verdict the older engine's pattern counts.
+    const isVcp = s => s.tt_status === "PASS" && (s.swing_vcp ? s.swing_vcp.status === "VCP_TRUE" : s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED");
     const SETUP_KR = {
       "BLOCKED BY MARKET": "시장약세로 매수금지", "EOD CONFIRMED": "돌파 확인", "ACTIONABLE": "매수가능 구간",
       "NEAR PIVOT": "돌파 임박", "SETUP FORMING": "차트 다지는 중", "EXTENDED / NO CHASE": "급등이격 (추격금지)",
@@ -2419,13 +2421,11 @@ python -m unittest discover -s tests -v</pre>
       const eligible = stocks.filter(s => s.universe_status !== "EXCLUDED");
       const ttPass = eligible.filter(s => s.tt_status === "PASS");
       const isTechEod = (s) => (
-        setupOf(s) === "EOD CONFIRMED" || setupOf(s) === "ACTIONABLE" ||
-        (s.tt_status === "PASS" && s.pivot_distance_pct > 0 && s.pivot_distance_pct <= 5 && s.vol_ratio >= 1.40)
+        setupOf(s) === "EOD CONFIRMED" || setupOf(s) === "ACTIONABLE"
       );
       const isTechNear = (s) => (
         !isTechEod(s) && (
-          setupOf(s) === "NEAR PIVOT" ||
-          (s.tt_status === "PASS" && s.pivot_distance_pct >= -3.0 && s.pivot_distance_pct <= 0)
+          setupOf(s) === "NEAR PIVOT"
         )
       );
       const nearPivot = eligible.filter(isTechNear);
@@ -2486,7 +2486,7 @@ python -m unittest discover -s tests -v</pre>
         const b50Str = b50Val !== undefined ? `${b50Val}%` : "-";
         const b200Str = b200Val !== undefined ? `${b200Val}%` : "-";
         const lPctStr = lPctVal !== undefined ? `${lPctVal}%` : "-";
-        const vcpCnt = eligible.filter(s => s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED").length;
+        const vcpCnt = eligible.filter(isVcp).length;
         const spyTxt = spyObj.close ? `SPY $${spyObj.close}(${spyObj.above_200 ? "200일선↑" : "200일선↓"})` : "SPY";
         const qqqTxt = qqqObj.close ? `QQQ $${qqqObj.close}(${qqqObj.above_200 ? "200일선↑" : "200일선↓"})` : "QQQ";
 
@@ -2524,7 +2524,7 @@ python -m unittest discover -s tests -v</pre>
       else if (state.listMode === "eod_confirmed") rows = eodConf;
       else if (state.listMode === "top20") rows = ttPass.slice().sort((a, b) => b.system_rs_rank - a.system_rs_rank).slice(0, 20);
       else if (state.listMode === "lite") rows = nearPivot;
-      else if (state.listMode === "vcp") rows = eligible.filter(s => s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED");
+      else if (state.listMode === "vcp") rows = eligible.filter(isVcp);
       else if (state.listMode === "squat") {
         rows = ttPass.filter(s => {
           const nearPiv = Number(s.pivot_distance_pct || 0) >= -3.0 && Number(s.pivot_distance_pct || 0) <= 1.0;
@@ -2558,7 +2558,7 @@ python -m unittest discover -s tests -v</pre>
         "VCP_REVIEW_REQUIRED": "수축검토필요",
         "VCP_CANDIDATE": "수축후보",
         "NO_SUPPORTED_PATTERN": "패턴없음",
-        "INSUFFICIENT_DATA": "데이터부족"
+        "NOT_TRENDING": "추세 미달", "INSUFFICIENT_DATA": "데이터부족"
       };
       const entKr = {
         "BLOCKED BY MARKET": "시장약세로 매수금지",
@@ -2604,7 +2604,7 @@ python -m unittest discover -s tests -v</pre>
                 String(s.sepa_fund_badge || "").includes("미달") ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-400"
               }">${String(s.sepa_fund_badge || "미수집").replace(" (3분기↑ 15%+)", "★").replace(" (15%+)", "")}</span>
             </td>
-            <td class="py-2 px-1 text-[10px] font-medium text-slate-700 whitespace-nowrap">${(patKr[s.pattern_status] || s.pattern_status).replace("수축완성 (VCP)", "VCP완성").replace("수축검토필요", "수축검토")}<div class="mt-0.5 text-[9px]">${swingTag(s, true)}</div></td>
+            <td class="py-2 px-1 text-[10px] font-medium text-slate-700 whitespace-nowrap">${swingTag(s, false) || patKr[s.pattern_status] || s.pattern_status}</td>
             <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${fmtPctSigned(s.pivot_distance_pct)}</td>
             <td class="py-2 px-1 text-right tabular-nums whitespace-nowrap">${fmtVolX(s.vol_ratio)}</td>
             <td class="py-2 px-1.5 text-[10px] whitespace-nowrap ${entCls}">${isMarketPaused(s) ? `<span class="text-blue-700">${setupLabel(s).replace(" (추격금지)", "")}</span><div class="text-[9px]">시장: 매수 중단</div>` : (entKr[s.entry_status] || s.entry_status).replace(" (내일 시가검토)", "").replace(" (관찰)", "").replace(" (추격금지)", "")}</td>
@@ -2662,7 +2662,7 @@ python -m unittest discover -s tests -v</pre>
       document.getElementById("q-price").textContent = `${fmtUsd(s.price)}`;
       const patKrQ = {
         "VCP_VALIDATED": "수축완성 (VCP)", "VCP_REVIEW_REQUIRED": "수축검토필요",
-        "VCP_CANDIDATE": "수축후보", "NO_SUPPORTED_PATTERN": "패턴없음", "INSUFFICIENT_DATA": "데이터부족"
+        "VCP_CANDIDATE": "수축후보", "NO_SUPPORTED_PATTERN": "패턴없음", "NOT_TRENDING": "추세 미달", "INSUFFICIENT_DATA": "데이터부족"
       };
       const entKrQ = {
         "BLOCKED BY MARKET": "시장약세로 매수금지", "EOD CONFIRMED": "돌파확인 (내일 시가검토)",
@@ -3036,7 +3036,7 @@ python -m unittest discover -s tests -v</pre>
 
       const patKrScr = {
         "VCP_VALIDATED": "수축완성 (VCP)", "VCP_REVIEW_REQUIRED": "수축검토필요",
-        "VCP_CANDIDATE": "수축후보", "NO_SUPPORTED_PATTERN": "패턴없음", "INSUFFICIENT_DATA": "데이터부족"
+        "VCP_CANDIDATE": "수축후보", "NO_SUPPORTED_PATTERN": "패턴없음", "NOT_TRENDING": "추세 미달", "INSUFFICIENT_DATA": "데이터부족"
       };
       const uniReasonKr = {
         "HEALTHCARE_EXCLUDED_BY_SETTING": "헬스케어 제외 설정",
@@ -3280,7 +3280,7 @@ python -m unittest discover -s tests -v</pre>
       return Array.from(buckets.values());
     }
 
-    // Chart-based VCP verdict saved by the pipeline (vcp_swing.py). Shown for reference; ranking does not use it yet.
+    // Chart-based VCP verdict saved by the pipeline (vcp_swing.py). Scores, breakout lists and the VCP button use it; the paper-trade tracker does not.
     const SWING_LABEL = {
       VCP_TRUE: ["✅", "VCP 충족", "bg-emerald-100 text-emerald-800"],
       VCP_PRICE_ONLY: ["⚠️", "가격만 수축", "bg-amber-100 text-amber-900"],
@@ -3320,7 +3320,7 @@ python -m unittest discover -s tests -v</pre>
       el.innerHTML = `
         <div class="flex flex-wrap items-center gap-2"><strong class="text-slate-900 text-sm">차트 VCP 체크리스트</strong>${swingTag(s, false)}</div>
         <ul class="mt-2 space-y-1.5">${items.join("")}</ul>
-        <div class="mt-2 text-[11px] text-slate-500">시험 운영 중인 참고 정보입니다. 순위, 점수, 돌파 명단에는 아직 반영되지 않습니다. 통과해도 상승을 보장하지 않으니 차트 모양을 직접 확인하세요.</div>`;
+        <div class="mt-2 text-[11px] text-slate-500">순위, 점수, 돌파 명단이 모두 이 판정을 씁니다. 앱의 가상 매매 기록만 비교를 위해 예전 판정을 그대로 씁니다. 통과해도 상승을 보장하지 않으니 차트 모양을 직접 확인하세요.</div>`;
     }
 
     // Where the strength comes from: the same 1~99 rank for 1, 3 and 6 months, plus the price/SPY line.
@@ -3391,7 +3391,7 @@ python -m unittest discover -s tests -v</pre>
 
       const patKrS = {
         "VCP_VALIDATED": "수축완성 (VCP)", "VCP_REVIEW_REQUIRED": "수축검토필요",
-        "VCP_CANDIDATE": "수축후보", "NO_SUPPORTED_PATTERN": "패턴없음", "INSUFFICIENT_DATA": "데이터부족"
+        "VCP_CANDIDATE": "수축후보", "NO_SUPPORTED_PATTERN": "패턴없음", "NOT_TRENDING": "추세 미달", "INSUFFICIENT_DATA": "데이터부족"
       };
       const entKrS = {
         "BLOCKED BY MARKET": "시장약세로 매수금지", "EOD CONFIRMED": "돌파확인 (내일 시가검토)",
@@ -6568,6 +6568,7 @@ python -m unittest discover -s tests -v</pre>
     function applyLoadedPayload(parsed, skipSave) {
       const arr = Array.isArray(parsed) ? parsed : (parsed.stocks || []);
       if (!arr.length) throw new Error("empty");
+      const chartMode = arr.some(x => x.chart_pattern_status);
       stocks = arr.map((x) => {
         const hasValidPrice = typeof x.price === "number" && Number.isFinite(x.price) && x.price > 0;
         const hasValidRs = typeof x.system_rs_rank === "number" && Number.isFinite(x.system_rs_rank);
@@ -6597,14 +6598,14 @@ python -m unittest discover -s tests -v</pre>
           prior_runup_pct: x.prior_runup_pct ?? null, drawdown_from_peak_pct: x.drawdown_from_peak_pct ?? null,
           rule_50_80_status: x.rule_50_80_status ?? null,
           sepa_fund_badge: x.fundamentals?.sepa_fund_badge || (typeof (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) === "number" && (x.fundamentals?.eps_growth_yoy ?? x.eps_growth_yoy) >= 25 ? "고성장 (EPS 25%↑)" : "미수집"),
-          pattern_status: x.pattern_status || "INSUFFICIENT_DATA",
+          pattern_status: x.chart_pattern_status || (!chartMode ? x.pattern_status : x.tt_status === "PASS" ? null : "NOT_TRENDING") || "INSUFFICIENT_DATA",
           swing_vcp: x.swing_vcp || null,
           contractions: x.contractions || null, prior_uptrend_pct: x.prior_uptrend_pct ?? null, vol_dryup: x.vol_dryup ?? null,
           pivot: (typeof x.pivot === "number" && Number.isFinite(x.pivot) && x.pivot > 0) ? Number(x.pivot) : null,
           pivot_distance_pct: (typeof x.pivot_distance_pct === "number" && Number.isFinite(x.pivot_distance_pct)) ? Number(x.pivot_distance_pct) : null,
           vol_ratio: (typeof x.vol_ratio === "number" && Number.isFinite(x.vol_ratio)) ? Number(x.vol_ratio) : null,
-          entry_status: x.entry_status || "DATA UNAVAILABLE",
-          setup_status: x.setup_status || null,
+          entry_status: x.chart_entry_status || x.entry_status || "DATA UNAVAILABLE",
+          setup_status: x.chart_setup_status || x.setup_status || null,
           days_to_earnings: x.fundamentals?.days_to_earnings ?? null, next_earnings_date: x.fundamentals?.next_earnings_date || null, next_earnings_when: x.fundamentals?.next_earnings_when || "",
           universe_status: x.universe_status || (dataValid ? "ACTIONABLE" : "EXCLUDED"),
           deal_status: x.deal_status || null,
@@ -6675,7 +6676,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준${parsed.universe_stats?.late_count ? ` (${parsed.universe_stats.late_count.toLocaleString()}종목은 이전 종가)` : ""}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v103 (2026-12-25) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v104 (2026-12-29) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;
@@ -7534,7 +7535,7 @@ python -m unittest discover -s tests -v</pre>
         // Korean pattern name
         const patKrMap = {
           "VCP_VALIDATED": "수축완성 (VCP)", "VCP_REVIEW_REQUIRED": "수축검토필요",
-          "VCP_CANDIDATE": "수축후보 (진행중)", "NO_SUPPORTED_PATTERN": "특정 수축패턴 없음", "INSUFFICIENT_DATA": "데이터 부족"
+          "VCP_CANDIDATE": "수축후보 (진행중)", "NO_SUPPORTED_PATTERN": "특정 수축패턴 없음", "NOT_TRENDING": "추세 미달", "INSUFFICIENT_DATA": "데이터 부족"
         };
         const patKrName = patKrMap[s.pattern_status] || s.pattern_status;
 
@@ -7552,7 +7553,7 @@ python -m unittest discover -s tests -v</pre>
         const q1Pass = (s.eps_growth_yoy !== null && s.eps_growth_yoy >= 20) || (s.sales_growth_yoy !== null && s.sales_growth_yoy >= 15);
         const q2Pass = (lastAEps !== null && firstAEps !== null) ? (lastAEps > firstAEps && lastAEps > 0) : (s.eps_growth_yoy !== null && s.eps_growth_yoy > 0);
         const q3Pass = (s.pivot_distance_pct !== null && s.pivot_distance_pct >= -15);
-        const q4Pass = (s.pattern_status === "VCP_VALIDATED" || s.pattern_status === "VCP_REVIEW_REQUIRED" || s.vol_ratio >= 1.4);
+        const q4Pass = (isVcp(s) || s.vol_ratio >= 1.4);
         const q5Pass = (s.system_rs_rank >= 80 && s.tt_status === "PASS");
         const q6Pass = (rg.regime === "RISK_ON" || rg.regime === "CAUTION");
         const passCnt = [q1Pass, q2Pass, q3Pass, q4Pass, q5Pass, q6Pass].filter(Boolean).length;
