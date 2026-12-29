@@ -115,3 +115,24 @@ def evaluate_entry_status(
             "last_volume": int(round(vol_now)),
         "reason": reason,
     }
+
+
+# Chart verdict (vcp_swing) in the vocabulary of the lists and scores. A setup counts as VCP only when the chart says VCP_TRUE.
+CHART_PATTERN = {
+    "VCP_TRUE": "VCP_VALIDATED",
+    "VCP_PRICE_ONLY": "VCP_REVIEW_REQUIRED",
+    "FLAT_BASE": "VCP_CANDIDATE",
+    "VCP_FORMING": "VCP_CANDIDATE",
+    "VCP_FAIL": "NO_SUPPORTED_PATTERN",
+}
+
+
+def chart_view(stock: Dict, df: Optional[pd.DataFrame], market_regime: str, cfg: EntryConfig) -> Dict:
+    """What the screens rank and list by. The tracker keeps using pattern_status/entry_status, so its record stays comparable."""
+    pattern = CHART_PATTERN.get((stock.get("swing_vcp") or {}).get("status"), "NO_SUPPORTED_PATTERN")
+    if stock.get("deal_status"):
+        return {"chart_pattern_status": pattern, "chart_entry_status": stock.get("entry_status"), "chart_setup_status": stock.get("setup_status")}
+    judged = "VCP_CANDIDATE" if pattern == "VCP_REVIEW_REQUIRED" else pattern
+    entry, setup = (evaluate_entry_status(df, stock["tt_status"], judged, stock.get("pivot"), r, cfg)["entry_status"]
+                    for r in (market_regime, "RISK_ON"))
+    return {"chart_pattern_status": pattern, "chart_entry_status": entry, "chart_setup_status": setup}
