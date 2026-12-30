@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-28",
-  "last_run_date": "2026-12-28",
-  "last_success_date": "2026-12-28",
+  "updated_at": "2026-12-29",
+  "last_run_date": "2026-12-29",
+  "last_success_date": "2026-12-29",
   "update_status": "OK",
   "stale_warning": false,
   "new_signals_blocked": false,
@@ -9,8 +9,8 @@
   "tracking_delayed_count": 0,
   "engine_version": "pattern_engine_v73",
   "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
-  "total_signals": 0,
-  "open_count": 0,
+  "total_signals": 2,
+  "open_count": 2,
   "skipped_count": 0,
   "shadow_count": 14,
   "shadow_open_count": 11,
@@ -40,13 +40,106 @@
     "avg_loss_r": -1.0,
     "expectancy_r": 0.56,
     "profit_factor": 2.13,
-    "total": 14,
-    "open_count": 11,
+    "total": 16,
+    "open_count": 13,
     "skipped_count": 1
   },
-  "by_regime": {},
+  "by_regime": {
+    "DEFENSIVE": {
+      "closed_count": 0,
+      "win_rate_pct": null,
+      "avg_win_r": null,
+      "avg_loss_r": null,
+      "expectancy_r": null,
+      "profit_factor": null,
+      "total": 2
+    }
+  },
   "data_quality_warnings": [],
-  "signals": [],
+  "signals": [
+    {
+      "signal_id": "SIG-20261229-NMM",
+      "track_mode": "LIVE_FORWARD",
+      "signal_date": "2026-12-29",
+      "ticker": "NMM",
+      "name": "Navios Maritime Partners L.P.",
+      "sector": "Consumer Discretionary",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "EOD CONFIRMED",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 93 + EOD CONFIRMED (거래량 2.97x)",
+      "regime": "DEFENSIVE",
+      "rs": 93,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 96.93,
+      "vol_ratio": 2.97,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-29",
+      "events": [
+        {
+          "date": "2026-12-29",
+          "action": "SIGNAL",
+          "price": 96.93,
+          "note": "VCP + 피벗($96.93) 돌파 확인 (거래량 2.97x, DEFENSIVE)"
+        }
+      ],
+      "note": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
+      "tags": {
+        "fund_badge": "합격 (15%+)",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FORMING",
+        "rs_1m_rank": 90,
+        "rs_3m_rank": 80,
+        "rs_6m_rank": 93,
+        "rs_line_6w_pct": 15.0,
+        "rs_line_13w_pct": 14.5,
+        "industry": "Marine Transportation"
+      }
+    },
+    {
+      "signal_id": "SIG-20261229-CMBT",
+      "track_mode": "LIVE_FORWARD",
+      "signal_date": "2026-12-29",
+      "ticker": "CMBT",
+      "name": "CMB.TECH NV",
+      "sector": "Consumer Discretionary",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "EOD CONFIRMED",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 95 + EOD CONFIRMED (거래량 1.77x)",
+      "regime": "DEFENSIVE",
+      "rs": 95,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 21.19,
+      "vol_ratio": 1.77,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-29",
+      "events": [
+        {
+          "date": "2026-12-29",
+          "action": "SIGNAL",
+          "price": 21.19,
+          "note": "VCP + 피벗($21.19) 돌파 확인 (거래량 1.77x, DEFENSIVE)"
+        }
+      ],
+      "note": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
+      "tags": {
+        "fund_badge": "합격 (15%+)",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 92,
+        "rs_3m_rank": 84,
+        "rs_6m_rank": 94,
+        "rs_line_6w_pct": 27.0,
+        "rs_line_13w_pct": 19.6,
+        "industry": "Marine Transportation"
+      }
+    }
+  ],
   "shadow_signals": [
     {
       "signal_id": "SHADOW-20261221-JOYY",
@@ -66,7 +159,7 @@
       "pivot": 85.15,
       "vol_ratio": 2.75,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-21",
@@ -94,9 +187,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 87.81,
-      "current_price": 85.11,
+      "current_price": 84.79,
       "max_r": 0.28,
-      "current_r": -0.17,
+      "current_r": -0.22,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -110,9 +203,9 @@
         "industry": "EDP Services",
         "backfilled": true
       },
-      "return_pct": -1.19,
-      "spy_pct": 1.33,
-      "excess_pct": -2.52,
+      "return_pct": -1.54,
+      "spy_pct": 1.01,
+      "excess_pct": -2.55,
       "spy_final": false
     },
     {
@@ -133,7 +226,7 @@
       "pivot": 79.22,
       "vol_ratio": 2.45,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-21",
@@ -161,9 +254,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 81.95,
-      "current_price": 81.03,
+      "current_price": 79.98,
       "max_r": 0.64,
-      "current_r": 0.47,
+      "current_r": 0.28,
       "tags": {
         "fund_badge": "합격 (15%+)",
         "eps_turnaround": false,
@@ -177,9 +270,9 @@
         "industry": "Industrial Machinery/Components",
         "backfilled": true
       },
-      "return_pct": 3.29,
-      "spy_pct": 1.33,
-      "excess_pct": 1.96,
+      "return_pct": 1.96,
+      "spy_pct": 1.01,
+      "excess_pct": 0.95,
       "spy_final": false
     },
     {
@@ -200,7 +293,7 @@
       "pivot": 23.53,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -243,12 +336,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 24.99,
-      "current_price": 24.38,
+      "current_price": 24.41,
       "max_r": 0.33,
-      "current_r": -0.03,
-      "return_pct": -0.21,
-      "spy_pct": 0.99,
-      "excess_pct": -1.2,
+      "current_r": -0.01,
+      "return_pct": -0.07,
+      "spy_pct": 0.67,
+      "excess_pct": -0.74,
       "spy_final": false
     },
     {
@@ -269,7 +362,7 @@
       "pivot": 66.82,
       "vol_ratio": 2.62,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -312,12 +405,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 67.62,
-      "current_price": 66.77,
+      "current_price": 66.33,
       "max_r": 0.17,
-      "current_r": -0.01,
-      "return_pct": -0.07,
-      "spy_pct": 0.99,
-      "excess_pct": -1.06,
+      "current_r": -0.1,
+      "return_pct": -0.7,
+      "spy_pct": 0.67,
+      "excess_pct": -1.37,
       "spy_final": false
     },
     {
@@ -416,7 +509,7 @@
       "pivot": 79.72,
       "vol_ratio": 1.99,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -459,12 +552,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 81.89,
-      "current_price": 79.45,
+      "current_price": 78.76,
       "max_r": 0.17,
-      "current_r": -0.26,
-      "return_pct": -1.82,
-      "spy_pct": 0.99,
-      "excess_pct": -2.81,
+      "current_r": -0.38,
+      "return_pct": -2.66,
+      "spy_pct": 0.67,
+      "excess_pct": -3.33,
       "spy_final": false
     },
     {
@@ -485,7 +578,7 @@
       "pivot": 128.81,
       "vol_ratio": 1.91,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -528,12 +621,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 133.97,
-      "current_price": 130.76,
+      "current_price": 132.27,
       "max_r": 0.27,
-      "current_r": -0.08,
-      "return_pct": -0.56,
-      "spy_pct": 0.99,
-      "excess_pct": -1.55,
+      "current_r": 0.08,
+      "return_pct": 0.56,
+      "spy_pct": 0.67,
+      "excess_pct": -0.11,
       "spy_final": false
     },
     {
@@ -554,7 +647,7 @@
       "pivot": 400.71,
       "vol_ratio": 2.38,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -602,13 +695,13 @@
       "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 444.96,
-      "current_price": 444.7,
-      "max_r": 1.2,
-      "current_r": 1.19,
-      "return_pct": 8.33,
-      "spy_pct": 0.99,
-      "excess_pct": 7.34,
+      "peak_price": 449.69,
+      "current_price": 445.02,
+      "max_r": 1.36,
+      "current_r": 1.2,
+      "return_pct": 8.4,
+      "spy_pct": 0.67,
+      "excess_pct": 7.73,
       "spy_final": false
     },
     {
@@ -629,7 +722,7 @@
       "pivot": 219.97,
       "vol_ratio": 1.93,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -671,13 +764,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 236.23,
-      "current_price": 234.69,
-      "max_r": 0.36,
-      "current_r": 0.27,
-      "return_pct": 1.89,
-      "spy_pct": 0.99,
-      "excess_pct": 0.9,
+      "peak_price": 237.46,
+      "current_price": 232.72,
+      "max_r": 0.44,
+      "current_r": 0.14,
+      "return_pct": 0.98,
+      "spy_pct": 0.67,
+      "excess_pct": 0.31,
       "spy_final": false
     },
     {
@@ -698,7 +791,7 @@
       "pivot": 17.0,
       "vol_ratio": 1.49,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-17",
@@ -741,12 +834,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 17.36,
-      "current_price": 16.63,
+      "current_price": 16.75,
       "max_r": 0.29,
-      "current_r": -0.33,
-      "return_pct": -2.31,
-      "spy_pct": 3.01,
-      "excess_pct": -5.32,
+      "current_r": -0.23,
+      "return_pct": -1.61,
+      "spy_pct": 2.69,
+      "excess_pct": -4.3,
       "spy_final": false
     },
     {
@@ -767,7 +860,7 @@
       "pivot": 31.65,
       "vol_ratio": 2.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-17",
@@ -810,12 +903,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 33.9,
-      "current_price": 33.19,
+      "current_price": 33.24,
       "max_r": 0.56,
-      "current_r": 0.25,
-      "return_pct": 1.75,
-      "spy_pct": 3.01,
-      "excess_pct": -1.26,
+      "current_r": 0.27,
+      "return_pct": 1.89,
+      "spy_pct": 2.69,
+      "excess_pct": -0.8,
       "spy_final": false
     },
     {
@@ -884,7 +977,7 @@
       "pivot": 19.32,
       "vol_ratio": 1.44,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-15",
@@ -912,9 +1005,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 21.31,
-      "current_price": 20.46,
+      "current_price": 20.95,
       "max_r": 0.76,
-      "current_r": 0.16,
+      "current_r": 0.51,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -928,9 +1021,9 @@
         "industry": "Biotechnology: Pharmaceutical Preparations",
         "backfilled": true
       },
-      "return_pct": 1.12,
-      "spy_pct": 7.09,
-      "excess_pct": -5.97,
+      "return_pct": 3.58,
+      "spy_pct": 6.76,
+      "excess_pct": -3.18,
       "spy_final": false
     },
     {
@@ -1049,7 +1142,7 @@
       "pivot": 24.85,
       "vol_ratio": 1.77,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1091,13 +1184,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 26.43,
-      "current_price": 25.77,
-      "max_r": 0.72,
-      "current_r": 0.34,
-      "return_pct": 2.38,
-      "spy_pct": 0.99,
-      "excess_pct": 1.39,
+      "peak_price": 26.47,
+      "current_price": 25.98,
+      "max_r": 0.74,
+      "current_r": 0.46,
+      "return_pct": 3.22,
+      "spy_pct": 0.67,
+      "excess_pct": 2.55,
       "spy_final": false
     },
     {
@@ -1196,7 +1289,7 @@
       "pivot": 46.14,
       "vol_ratio": 5.78,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1238,13 +1331,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 49.62,
-      "current_price": 48.88,
-      "max_r": 0.41,
-      "current_r": 0.19,
-      "return_pct": 1.33,
-      "spy_pct": 0.99,
-      "excess_pct": 0.34,
+      "peak_price": 50.25,
+      "current_price": 49.72,
+      "max_r": 0.6,
+      "current_r": 0.44,
+      "return_pct": 3.08,
+      "spy_pct": 0.67,
+      "excess_pct": 2.41,
       "spy_final": false
     },
     {
@@ -1393,7 +1486,7 @@
       "pivot": 19.29,
       "vol_ratio": 1.56,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1436,12 +1529,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 19.6,
-      "current_price": 18.97,
+      "current_price": 19.42,
       "max_r": 0.08,
-      "current_r": -0.38,
-      "return_pct": -2.65,
-      "spy_pct": 0.99,
-      "excess_pct": -3.64,
+      "current_r": -0.05,
+      "return_pct": -0.35,
+      "spy_pct": 0.67,
+      "excess_pct": -1.02,
       "spy_final": false
     },
     {
@@ -1462,7 +1555,7 @@
       "pivot": 175.56,
       "vol_ratio": 1.6,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1505,12 +1598,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 179.67,
-      "current_price": 172.68,
+      "current_price": 170.09,
       "max_r": 0.2,
-      "current_r": -0.36,
-      "return_pct": -2.52,
-      "spy_pct": 0.99,
-      "excess_pct": -3.51,
+      "current_r": -0.57,
+      "return_pct": -3.99,
+      "spy_pct": 0.67,
+      "excess_pct": -4.66,
       "spy_final": false
     },
     {
@@ -1531,7 +1624,7 @@
       "pivot": 77.23,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1574,12 +1667,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 81.95,
-      "current_price": 81.03,
+      "current_price": 79.98,
       "max_r": 0.48,
-      "current_r": 0.31,
-      "return_pct": 2.17,
-      "spy_pct": 0.99,
-      "excess_pct": 1.18,
+      "current_r": 0.12,
+      "return_pct": 0.84,
+      "spy_pct": 0.67,
+      "excess_pct": 0.17,
       "spy_final": false
     },
     {
@@ -1600,7 +1693,7 @@
       "pivot": 69.49,
       "vol_ratio": 2.85,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1643,12 +1736,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 69.94,
-      "current_price": 66.84,
+      "current_price": 66.76,
       "max_r": 0.08,
-      "current_r": -0.55,
-      "return_pct": -3.85,
-      "spy_pct": 0.99,
-      "excess_pct": -4.84,
+      "current_r": -0.57,
+      "return_pct": -3.99,
+      "spy_pct": 0.67,
+      "excess_pct": -4.66,
       "spy_final": false
     },
     {
@@ -1669,7 +1762,7 @@
       "pivot": 37.7,
       "vol_ratio": 3.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1682,6 +1775,12 @@
           "action": "BUY",
           "price": 38.71,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $36.00, 1R=$2.71)"
+        },
+        {
+          "date": "2026-12-29",
+          "action": "MOVE_STOP_1R",
+          "price": 41.42,
+          "note": "+1R 도달 → 본전 보호선($38.71) 상향 (갭하락 시 슬리피지 가능)"
         }
       ],
       "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
@@ -1704,20 +1803,20 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 38.71,
       "initial_stop": 36.0,
-      "stop_price": 36.0,
+      "stop_price": 38.71,
       "r_unit": 2.71,
       "rem_weight": 1.0,
       "realized_r_sum": 0.0,
-      "hit_1r": false,
+      "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 40.56,
-      "current_price": 40.38,
-      "max_r": 0.68,
-      "current_r": 0.62,
-      "return_pct": 4.34,
-      "spy_pct": 0.99,
-      "excess_pct": 3.35,
+      "peak_price": 41.69,
+      "current_price": 41.49,
+      "max_r": 1.1,
+      "current_r": 1.03,
+      "return_pct": 7.21,
+      "spy_pct": 0.67,
+      "excess_pct": 6.54,
       "spy_final": false
     },
     {
@@ -1738,7 +1837,7 @@
       "pivot": 481.24,
       "vol_ratio": 2.07,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-18",
@@ -1780,13 +1879,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 506.91,
-      "current_price": 500.11,
-      "max_r": 0.21,
-      "current_r": 0.02,
-      "return_pct": 0.14,
-      "spy_pct": 0.99,
-      "excess_pct": -0.85,
+      "peak_price": 513.68,
+      "current_price": 507.71,
+      "max_r": 0.41,
+      "current_r": 0.23,
+      "return_pct": 1.61,
+      "spy_pct": 0.67,
+      "excess_pct": 0.94,
       "spy_final": false
     },
     {
@@ -1807,7 +1906,7 @@
       "pivot": 23.68,
       "vol_ratio": 1.97,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-17",
@@ -1856,12 +1955,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 26.25,
-      "current_price": 25.21,
+      "current_price": 25.25,
       "max_r": 1.25,
-      "current_r": 0.64,
-      "return_pct": 4.48,
-      "spy_pct": 3.01,
-      "excess_pct": 1.47,
+      "current_r": 0.66,
+      "return_pct": 4.62,
+      "spy_pct": 2.69,
+      "excess_pct": 1.93,
       "spy_final": false
     },
     {
@@ -1882,7 +1981,7 @@
       "pivot": 202.61,
       "vol_ratio": 1.5,
       "status": "OPEN",
-      "last_updated_date": "2026-12-28",
+      "last_updated_date": "2026-12-29",
       "events": [
         {
           "date": "2026-12-17",
@@ -1925,12 +2024,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 217.51,
-      "current_price": 201.83,
+      "current_price": 199.99,
       "max_r": 0.74,
-      "current_r": -0.34,
-      "return_pct": -2.38,
-      "spy_pct": 3.01,
-      "excess_pct": -5.39,
+      "current_r": -0.47,
+      "return_pct": -3.29,
+      "spy_pct": 2.69,
+      "excess_pct": -5.98,
       "spy_final": false
     }
   ],
@@ -1943,14 +2042,15 @@
     "2026-12-22",
     "2026-12-23",
     "2026-12-24",
-    "2026-12-28"
+    "2026-12-28",
+    "2026-12-29"
   ],
   "scorecard": {
     "min_sample": 30,
     "all": {
-      "total": 27,
+      "total": 29,
       "closed": 4,
-      "open": 21,
+      "open": 23,
       "enough": false,
       "win_rate_pct": 25.0,
       "avg_pct": -1.52,
@@ -1964,9 +2064,9 @@
         "rows": [
           {
             "label": "하락장이 아닐 때",
-            "total": 0,
+            "total": 2,
             "closed": 0,
-            "open": 0,
+            "open": 2,
             "enough": false
           },
           {
@@ -1988,9 +2088,9 @@
         "rows": [
           {
             "label": "통과",
-            "total": 14,
+            "total": 16,
             "closed": 2,
-            "open": 11,
+            "open": 13,
             "enough": false,
             "win_rate_pct": 50.0,
             "avg_pct": 3.96,
@@ -2029,9 +2129,9 @@
           },
           {
             "label": "그 외",
-            "total": 20,
+            "total": 22,
             "closed": 3,
-            "open": 16,
+            "open": 18,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
@@ -2046,9 +2146,9 @@
         "rows": [
           {
             "label": "RS 90 이상",
-            "total": 23,
+            "total": 25,
             "closed": 4,
-            "open": 17,
+            "open": 19,
             "enough": false,
             "win_rate_pct": 25.0,
             "avg_pct": -1.52,
@@ -2070,9 +2170,9 @@
         "rows": [
           {
             "label": "시장보다 강함",
-            "total": 27,
+            "total": 29,
             "closed": 4,
-            "open": 21,
+            "open": 23,
             "enough": false,
             "win_rate_pct": 25.0,
             "avg_pct": -1.52,
@@ -2094,9 +2194,9 @@
         "rows": [
           {
             "label": "합격",
-            "total": 11,
+            "total": 13,
             "closed": 2,
-            "open": 8,
+            "open": 10,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -7.0,
@@ -2130,9 +2230,9 @@
           },
           {
             "label": "하나라도 빠짐",
-            "total": 24,
+            "total": 26,
             "closed": 3,
-            "open": 19,
+            "open": 21,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
