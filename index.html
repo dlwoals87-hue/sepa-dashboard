@@ -46,7 +46,7 @@
           <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
             <span class="sm:hidden whitespace-nowrap">SEPA Pro</span><span class="hidden sm:inline">Minervini SEPA Dashboard V2.0</span>
           </h1>
-          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v104</span>
+          <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-amber-300 whitespace-nowrap tabular-nums shrink-0">v105</span>
         </div>
       </div>
 
@@ -438,6 +438,23 @@
             <tbody id="sector-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- 4. Sector trail: four weeks ago, two weeks ago, now -->
+      <div id="sector-trail-card" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h2 class="text-sm font-bold text-slate-900">섹터 주간·월간 점검</h2>
+        <p class="text-xs text-slate-500 mt-0.5">섹터를 누르면 세부 업종이 나옵니다.</p>
+        <div class="border border-slate-300 rounded-xl p-3 my-3 max-w-2xl">
+          <div class="text-xs font-bold text-slate-900">구간 기준: RS 80 이상 종목의 비중</div>
+          <div class="grid grid-cols-3 gap-1.5 my-2 text-center text-xs font-bold">
+            <div class="rounded-lg py-1.5 bg-emerald-700 text-white">주도<span class="block font-normal">40% 이상</span></div>
+            <div class="rounded-lg py-1.5 bg-amber-200 text-amber-900">중간<span class="block font-normal">25~39%</span></div>
+            <div class="rounded-lg py-1.5 bg-slate-200 text-slate-700">뒤처짐<span class="block font-normal">25% 미만</span></div>
+          </div>
+          <p id="sector-trail-market" class="text-xs text-slate-500">모든 섹터, 업종, 날짜에 똑같이 적용합니다.</p>
+        </div>
+        <div id="sector-trail" class="max-w-2xl text-xs text-slate-500">다음 데이터 수집 때부터 표시됩니다.</div>
+        <p class="mt-4 p-3 rounded-xl bg-amber-50 text-amber-900 text-xs leading-relaxed">매수 신호가 아닙니다. 주도로 올라온 섹터를 샀을 때 수익이 더 좋은지는 아직 시험하지 않았습니다. 40%와 25%는 이 앱에서 정한 기준이며, 경계에 있는 섹터는 1%만 움직여도 구간이 바뀝니다. 세 날짜에 모두 기록이 있는 종목만 비교하고, 세부 업종은 15개 종목 이상인 곳만 나옵니다.</p>
       </div>
     </section>
 
@@ -2997,6 +3014,42 @@ python -m unittest discover -s tests -v</pre>
           </td>
         </tr>
       `).join("");
+      renderSectorTrail(latestPayloadData?.sector_trail);
+    }
+
+    const INDUSTRY_KR = {'Telecommunications Equipment':'통신 서비스·장비','Biotechnology: Biological Products (No Diagnostic Substances)':'바이오 의약품','Medical Specialities':'전문 의료기기','Biotechnology: Pharmaceutical Preparations':'제약','Medical/Dental Instruments':'의료·치과 기구','Restaurants':'외식','Marine Transportation':'해운·조선','Professional Services':'전문 서비스','Business Services':'기업 서비스','Hotels/Resorts':'호텔·리조트','Services-Misc. Amusement & Recreation':'오락·레저','Auto Parts:O.E.M.':'자동차 부품','Homebuilding':'주택 건설','Real Estate Investment Trusts':'리츠','Electric Utilities: Central':'전력','Beverages (Production/Distribution)':'음료','Packaged Foods':'가공식품','Computer Software: Prepackaged Software':'소프트웨어','EDP Services':'IT 서비스','Computer Software: Programming Data Processing':'인터넷·데이터 처리','Semiconductors':'반도체','Integrated oil Companies':'종합 석유회사','Oil & Gas Production':'석유·가스 생산','Military/Government/Technical':'방산·정부 기술 서비스','Industrial Machinery/Components':'산업 기계','Metal Fabrications':'금속 가공','Major Chemicals':'화학','Property-Casualty Insurers':'손해보험','Specialty Insurers':'특수보험','Real Estate':'부동산 서비스','Investment Bankers/Brokers/Service':'증권·투자은행','Investment Managers':'자산운용','Finance: Consumer Services':'소비자 금융','Commercial Banks':'상업은행','Major Banks':'주요 은행','Precious Metals':'귀금속'};
+    const openTrailSectors = new Set();
+    function renderSectorTrail(trail) {
+      const el = document.getElementById("sector-trail");
+      if (!el || !trail || !Array.isArray(trail.sectors) || !trail.sectors.length) return;
+      const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+      const tier = p => p >= 40 ? 2 : p >= 25 ? 1 : 0;
+      const names = ["뒤처짐", "중간", "주도"];
+      const colors = ["bg-slate-200 text-slate-700", "bg-amber-200 text-amber-900", "bg-emerald-700 text-white"];
+      const row = "grid grid-cols-[1fr_14px_1fr_14px_1fr] items-center text-center";
+      const arrow = `<span class="text-slate-400">→</span>`;
+      const cells = pct => `<div class="${row}">${pct.map(p => `<div class="rounded-lg py-1 font-bold ${colors[tier(p)]}">${names[tier(p)]}<span class="block font-normal tabular-nums whitespace-nowrap">RS80↑ ${Number(p)}%</span></div>`).join(arrow)}</div>`;
+      const day = d => { const [, m, dd] = d.split("-"); return `${Number(m)}월 ${Number(dd)}일`; };
+      const move = s => Math.sign(tier(s.pct[2]) - tier(s.pct[0]));
+      const groups = [[1, "올라온 섹터"], [-1, "밀린 섹터"], [0, "4주 전과 같은 섹터"]];
+      if (trail.market_pct?.length) document.getElementById("sector-trail-market").textContent = `모든 섹터, 업종, 날짜에 똑같이 적용합니다. 시장 전체는 현재 ${trail.market_pct[2]}%입니다.`;
+      el.innerHTML = `<div class="${row} text-slate-600">${["4주 전", "2주 전", "현재"].map((n, i) => `<div><strong class="block text-slate-900">${n}</strong>${day(trail.dates[i])}</div>`).join("<span></span>")}</div>` +
+        groups.map(([dir, title]) => {
+          const list = trail.sectors.filter(s => move(s) === dir);
+          return `<h3 class="mt-5 mb-1 flex justify-between text-sm font-bold text-slate-900">${title}<span class="text-xs font-normal text-slate-500">${list.length}개</span></h3>` + list.map(s => {
+            const open = openTrailSectors.has(s.name);
+            const hint = s.industries.length ? (open ? " · 접기" : " · 업종 보기") : "";
+            return `<button type="button" data-trail="${esc(s.name)}" aria-expanded="${open}" class="block w-full text-left border-t border-slate-200 pt-2.5 pb-3">
+              <span class="flex justify-between mb-1.5"><strong class="text-sm text-slate-900">${esc(fmtSector(s.name))}</strong><span class="text-slate-500">${Number(s.count)}개 종목${hint}</span></span>${cells(s.pct)}</button>` +
+              (open && s.industries.length ? `<div class="bg-slate-50 rounded-xl px-2.5 pb-2.5 mb-3">${s.industries.map(i => `<div class="pt-2"><div class="mb-1 text-slate-700">${esc(INDUSTRY_KR[i.name] || i.name)} (${Number(i.count)}개)</div>${cells(i.pct)}</div>`).join("")}</div>` : "");
+          }).join("");
+        }).join("");
+      el.onclick = e => {
+        const name = e.target.closest("[data-trail]")?.dataset.trail;
+        if (!name) return;
+        if (!openTrailSectors.delete(name)) openTrailSectors.add(name);
+        renderSectorTrail(trail);
+      };
     }
 
     function renderScreenerTab() {
@@ -6676,7 +6729,7 @@ python -m unittest discover -s tests -v</pre>
       syncOpenPositionsPrices(currentTradeDate);
       document.getElementById("data-mode-badge").textContent = `실제 ${stocks.length.toLocaleString()}종목 · ${parsed.trade_date || "최신"} 종가 기준${parsed.universe_stats?.late_count ? ` (${parsed.universe_stats.late_count.toLocaleString()}종목은 이전 종가)` : ""}`;
       const updBadge = document.getElementById("last-updated-badge");
-      if (updBadge) updBadge.textContent = `v104 (2026-12-29) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
+      if (updBadge) updBadge.textContent = `v105 (2026-12-31) · 데이터 ${formatUpdateTimestamp(parsed.generated_at || null)}`;
       document.getElementById("data-mode-badge").className = "font-semibold text-emerald-700 whitespace-nowrap";
       state.selectedTicker = stocks[0].ticker;
       document.getElementById("rp-ticker").value = stocks[0].ticker;

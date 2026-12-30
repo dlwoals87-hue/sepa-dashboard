@@ -27,6 +27,7 @@ from market_regime import build_regime_history, compute_prior_regime, evaluate_m
 from pattern_engine import detect_vcp_pattern
 from pivot_entry import chart_view, evaluate_entry_status
 from relative_strength import compute_universe_rs
+from sector_trail import build_sector_trail
 from signal_backfill import analyze_session, find_unscheduled_closures
 from signal_scorecard import enrich_tracker
 from signal_tracker import _atomic_write_json, _validate_bar_row, get_latest_completed_us_trading_day, is_us_trading_day, next_us_trading_day, register_closures, sessions_to_backfill, update_signal_tracker, validate_index_freshness, validate_index_sufficiency, validate_spy_freshness
@@ -988,6 +989,11 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
     except Exception as _bh_err:
         print(f"[WARN] build_breadth_history failed (continuing pipeline): {_bh_err}")
         breadth_history = [{"date": trade_date, "b50": regime.get("pct_above_50_sma"), "b200": regime.get("pct_above_200_sma"), "leader_pct": regime.get("leader_tt_pass_pct")}]
+    try:
+        sector_trail = build_sector_trail(ohlcv_map, spy_df, analyzed_stocks, trade_date, cfg_rs)
+    except Exception as _tr_err:
+        print(f"[WARN] build_sector_trail failed (continuing pipeline): {_tr_err}")
+        sector_trail = None
     spy_valid = spy_df is not None and not spy_df.empty
     regime_confirmed = spy_fresh and qqq_fresh and spy_suff and qqq_suff and (regime.get("status") == "OK")
     index_fresh = regime_confirmed
@@ -1035,6 +1041,7 @@ def run_sepa_pipeline(finviz_filters: Dict[str, str] = None, max_universe: int =
 
     payload = {
         "breadth_history": breadth_history,
+        "sector_trail": sector_trail,
         "signal_tracker": signal_tracker_payload,
         "schema_version": "2.0.0",
         "trade_date": trade_date,
