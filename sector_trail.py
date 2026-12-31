@@ -47,6 +47,7 @@ def build_sector_trail(ohlcv_map: Dict, spy_df, stocks: List[Dict], trade_date: 
         subs = [{"name": i, "count": len(v), "pct": pct(v)} for i, v in industries[sector].items()
                 if len(v) >= MIN_INDUSTRY and i not in UNNAMED]
         rows.append({"name": sector, "count": len(tickers), "pct": pct(tickers),
+                     "stocks": sorted(([t] + [int(r[t]) for r in ranks] for t in tickers), key=lambda x: (-x[-1], x[0])),
                      "industries": sorted(subs, key=lambda x: -x["pct"][-1])})
     return {
         "dates": days + [trade_date],

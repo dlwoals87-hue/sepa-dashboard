@@ -59,6 +59,19 @@ def test_same_stocks_on_all_days_and_small_groups_left_out():
     assert [i["name"] for i in out["Finance"]["industries"]] == ["Banks"]
 
 
+def test_every_counted_stock_is_listed_and_the_list_adds_up_to_the_share():
+    ohlcv, stocks = _market()
+    now = {s["ticker"]: s.get("system_rs_rank") for s in stocks}
+    for s in build_sector_trail(ohlcv, ohlcv["SPY"], stocks, DAY, RSConfig())["sectors"]:
+        listed = s["stocks"]
+        assert len({x[0] for x in listed}) == len(listed) == s["count"]
+        assert [x[3] for x in listed] == sorted((now[x[0]] for x in listed), reverse=True)
+        for k in range(3):
+            assert int(100 * sum(x[k + 1] >= 80 for x in listed) / len(listed) + 0.5) == s["pct"][k]
+        if s["name"] == "Finance":  # the ten in an industry too small to show are still listed
+            assert {f"MID{i}" for i in range(50, 60)} <= {x[0] for x in listed}
+
+
 def test_holiday_falls_back_to_the_session_before():
     ohlcv, stocks = _market()
     ohlcv = {t: df[df.index != "2026-11-30"] for t, df in ohlcv.items()}
