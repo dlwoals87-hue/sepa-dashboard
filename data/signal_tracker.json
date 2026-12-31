@@ -1,19 +1,19 @@
 {
-  "updated_at": "2026-12-29",
-  "last_run_date": "2026-12-29",
-  "last_success_date": "2026-12-29",
+  "updated_at": "2026-12-30",
+  "last_run_date": "2026-12-30",
+  "last_success_date": "2026-12-30",
   "update_status": "OK",
   "stale_warning": false,
-  "new_signals_blocked": false,
-  "new_signals_block_reason": "",
+  "new_signals_blocked": true,
+  "new_signals_block_reason": "시장 상태 RISK_OFF (정책 A 전면 차단 — Shadow 관찰 추적만 기록)",
   "tracking_delayed_count": 0,
   "engine_version": "pattern_engine_v73",
   "risk_off_policy": "POLICY_A_BLOCK_ALL_NEW_ENTRIES",
   "total_signals": 2,
   "open_count": 2,
   "skipped_count": 0,
-  "shadow_count": 14,
-  "shadow_open_count": 11,
+  "shadow_count": 22,
+  "shadow_open_count": 19,
   "summary": {
     "closed_count": 0,
     "win_rate_pct": null,
@@ -29,8 +29,8 @@
     "avg_loss_r": -1.0,
     "expectancy_r": 0.56,
     "profit_factor": 2.13,
-    "total": 14,
-    "open_count": 11,
+    "total": 22,
+    "open_count": 19,
     "skipped_count": 1
   },
   "all_strategy_summary": {
@@ -40,8 +40,8 @@
     "avg_loss_r": -1.0,
     "expectancy_r": 0.56,
     "profit_factor": 2.13,
-    "total": 16,
-    "open_count": 13,
+    "total": 24,
+    "open_count": 21,
     "skipped_count": 1
   },
   "by_regime": {
@@ -55,7 +55,92 @@
       "total": 2
     }
   },
-  "data_quality_warnings": [],
+  "data_quality_warnings": [
+    {
+      "ticker": "META",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=705.1900024414062, high=721.4000244140625, pivot=771.27)"
+    },
+    {
+      "ticker": "WELL",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=261.7200012207031, high=264.6600036621094, pivot=267.67)"
+    },
+    {
+      "ticker": "ITT",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=225.77999877929688, high=230.10000610351562, pivot=233.32)"
+    },
+    {
+      "ticker": "GKOS",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=274.42999267578125, high=278.2900085449219, pivot=281.6)"
+    },
+    {
+      "ticker": "BAX",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=25.799999237060547, high=25.950000762939453, pivot=27.58)"
+    },
+    {
+      "ticker": "CR",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=228.8699951171875, high=230.0050048828125, pivot=234.35)"
+    },
+    {
+      "ticker": "MTCH",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=42.53499984741211, high=42.779998779296875, pivot=46.67)"
+    },
+    {
+      "ticker": "MSGK",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=333.0400085449219, high=335.2699890136719, pivot=340.94)"
+    },
+    {
+      "ticker": "CHEF",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=118.08999633789062, high=119.30999755859375, pivot=120.46)"
+    },
+    {
+      "ticker": "GEO",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=32.400001525878906, high=33.970001220703125, pivot=35.18)"
+    },
+    {
+      "ticker": "ZIM",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=33.689998626708984, high=34.02000045776367, pivot=33.98)"
+    },
+    {
+      "ticker": "MLAB",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=150.3800048828125, high=153.58999633789062, pivot=156.87)"
+    },
+    {
+      "ticker": "RGR",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=51.959999084472656, high=53.08000183105469, pivot=56.0)"
+    },
+    {
+      "ticker": "BATRK",
+      "date": "2026-12-30",
+      "stage": "NEW_SIGNAL",
+      "reason": "PIVOT_NOT_BROKEN_ON_TRADE_DATE(close=59.64500045776367, high=59.720001220703125, pivot=59.71)"
+    }
+  ],
   "signals": [
     {
       "signal_id": "SIG-20261229-NMM",
@@ -74,14 +159,20 @@
       "pattern_status": "VCP_REVIEW_REQUIRED",
       "pivot": 96.93,
       "vol_ratio": 2.97,
-      "status": "PENDING_ENTRY",
-      "last_updated_date": "2026-12-29",
+      "status": "OPEN",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-29",
           "action": "SIGNAL",
           "price": 96.93,
           "note": "VCP + 피벗($96.93) 돌파 확인 (거래량 2.97x, DEFENSIVE)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "BUY",
+          "price": 99.91,
+          "note": "익일 시가 진입 (DEFENSIVE, 손절선 $92.92, 1R=$6.99)"
         }
       ],
       "note": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
@@ -96,7 +187,26 @@
         "rs_line_6w_pct": 15.0,
         "rs_line_13w_pct": 14.5,
         "industry": "Marine Transportation"
-      }
+      },
+      "entry_date": "2026-12-30",
+      "entry_regime": "DEFENSIVE",
+      "entry_price": 99.91,
+      "initial_stop": 92.92,
+      "stop_price": 92.92,
+      "r_unit": 6.99,
+      "rem_weight": 1.0,
+      "realized_r_sum": 0.0,
+      "hit_1r": false,
+      "hit_2r": false,
+      "hit_3r": false,
+      "peak_price": 100.65,
+      "current_price": 98.59,
+      "max_r": 0.11,
+      "current_r": -0.19,
+      "return_pct": -1.33,
+      "spy_pct": -0.92,
+      "excess_pct": -0.41,
+      "spy_final": false
     },
     {
       "signal_id": "SIG-20261229-CMBT",
@@ -115,14 +225,20 @@
       "pattern_status": "VCP_REVIEW_REQUIRED",
       "pivot": 21.19,
       "vol_ratio": 1.77,
-      "status": "PENDING_ENTRY",
-      "last_updated_date": "2026-12-29",
+      "status": "OPEN",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-29",
           "action": "SIGNAL",
           "price": 21.19,
           "note": "VCP + 피벗($21.19) 돌파 확인 (거래량 1.77x, DEFENSIVE)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "BUY",
+          "price": 21.66,
+          "note": "익일 시가 진입 (DEFENSIVE, 손절선 $20.14, 1R=$1.52)"
         }
       ],
       "note": "VCP + 피벗 돌파 확인 자동 포착 (익일 시가 진입 대기)",
@@ -137,10 +253,357 @@
         "rs_line_6w_pct": 27.0,
         "rs_line_13w_pct": 19.6,
         "industry": "Marine Transportation"
-      }
+      },
+      "entry_date": "2026-12-30",
+      "entry_regime": "DEFENSIVE",
+      "entry_price": 21.66,
+      "initial_stop": 20.14,
+      "stop_price": 20.14,
+      "r_unit": 1.52,
+      "rem_weight": 1.0,
+      "realized_r_sum": 0.0,
+      "hit_1r": false,
+      "hit_2r": false,
+      "hit_3r": false,
+      "peak_price": 22.11,
+      "current_price": 21.82,
+      "max_r": 0.3,
+      "current_r": 0.11,
+      "return_pct": 0.77,
+      "spy_pct": -0.92,
+      "excess_pct": 1.69,
+      "spy_final": false
     }
   ],
   "shadow_signals": [
+    {
+      "signal_id": "SHADOW-20261230-OSPN",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "OSPN",
+      "name": "OneSpan Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 98 + BLOCKED BY MARKET (거래량 1.65x)",
+      "regime": "RISK_OFF",
+      "rs": 98,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 27.87,
+      "vol_ratio": 1.65,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 27.87,
+          "note": "VCP + 피벗($27.87) 돌파 확인 (거래량 1.65x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_TRUE",
+        "rs_1m_rank": 93,
+        "rs_3m_rank": 96,
+        "rs_6m_rank": 97,
+        "rs_line_6w_pct": 29.6,
+        "rs_line_13w_pct": 71.4,
+        "industry": "EDP Services"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-AVPT",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "AVPT",
+      "name": "AvePoint, Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 97 + BLOCKED BY MARKET (거래량 2.55x)",
+      "regime": "RISK_OFF",
+      "rs": 97,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 19.6,
+      "vol_ratio": 2.55,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 19.6,
+          "note": "VCP + 피벗($19.6) 돌파 확인 (거래량 2.55x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "합격 (3분기↑ 15%+)",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_TRUE",
+        "rs_1m_rank": 94,
+        "rs_3m_rank": 96,
+        "rs_6m_rank": 97,
+        "rs_line_6w_pct": 36.1,
+        "rs_line_13w_pct": 69.2,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-EE",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "EE",
+      "name": "Excelerate Energy, Inc.",
+      "sector": "Utilities",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 95 + BLOCKED BY MARKET (거래량 1.84x)",
+      "regime": "RISK_OFF",
+      "rs": 95,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 43.83,
+      "vol_ratio": 1.84,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 43.83,
+          "note": "VCP + 피벗($43.83) 돌파 확인 (거래량 1.84x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "미달",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FORMING",
+        "rs_1m_rank": 93,
+        "rs_3m_rank": 94,
+        "rs_6m_rank": 85,
+        "rs_line_6w_pct": 18.6,
+        "rs_line_13w_pct": 41.1,
+        "industry": "Oil/Gas Transmission"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-CVLT",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "CVLT",
+      "name": "COMMVAULT SYSTEMS INC",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 96 + BLOCKED BY MARKET (거래량 1.53x)",
+      "regime": "RISK_OFF",
+      "rs": 96,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 189.16,
+      "vol_ratio": 1.53,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 189.16,
+          "note": "VCP + 피벗($189.16) 돌파 확인 (거래량 1.53x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 93,
+        "rs_3m_rank": 93,
+        "rs_6m_rank": 92,
+        "rs_line_6w_pct": 36.4,
+        "rs_line_13w_pct": 40.6,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-QLYS",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "QLYS",
+      "name": "QUALYS, INC.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 97 + BLOCKED BY MARKET (거래량 1.42x)",
+      "regime": "RISK_OFF",
+      "rs": 97,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 255.98,
+      "vol_ratio": 1.42,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 255.98,
+          "note": "VCP + 피벗($255.98) 돌파 확인 (거래량 1.42x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 93,
+        "rs_3m_rank": 94,
+        "rs_6m_rank": 96,
+        "rs_line_6w_pct": 43.0,
+        "rs_line_13w_pct": 55.0,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-S",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "S",
+      "name": "SentinelOne, Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 98 + BLOCKED BY MARKET (거래량 2.8x)",
+      "regime": "RISK_OFF",
+      "rs": 98,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 36.61,
+      "vol_ratio": 2.8,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 36.61,
+          "note": "VCP + 피벗($36.61) 돌파 확인 (거래량 2.8x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 96,
+        "rs_3m_rank": 96,
+        "rs_6m_rank": 97,
+        "rs_line_6w_pct": 82.1,
+        "rs_line_13w_pct": 81.9,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-NTSK",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "NTSK",
+      "name": "Netskope Inc",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 98 + BLOCKED BY MARKET (거래량 1.5x)",
+      "regime": "RISK_OFF",
+      "rs": 98,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 41.69,
+      "vol_ratio": 1.5,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 41.69,
+          "note": "VCP + 피벗($41.69) 돌파 확인 (거래량 1.5x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 97,
+        "rs_3m_rank": 98,
+        "rs_6m_rank": 98,
+        "rs_line_6w_pct": 108.2,
+        "rs_line_13w_pct": 163.8,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
+      "signal_id": "SHADOW-20261230-OKTA",
+      "track_mode": "SHADOW_RISK_OFF",
+      "signal_date": "2026-12-30",
+      "ticker": "OKTA",
+      "name": "Okta, Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "VCP_REVIEW_REQUIRED + TT PASS + RS 97 + BLOCKED BY MARKET (거래량 1.41x)",
+      "regime": "RISK_OFF",
+      "rs": 97,
+      "pattern_status": "VCP_REVIEW_REQUIRED",
+      "pivot": 244.99,
+      "vol_ratio": 1.41,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 244.99,
+          "note": "VCP + 피벗($244.99) 돌파 확인 (거래량 1.41x, RISK_OFF)"
+        }
+      ],
+      "note": "하락장(RISK_OFF) 강세주 Shadow 관찰 포착 (실계좌 미투입 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 92,
+        "rs_3m_rank": 89,
+        "rs_6m_rank": 96,
+        "rs_line_6w_pct": 44.6,
+        "rs_line_13w_pct": 31.9,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
     {
       "signal_id": "SHADOW-20261221-JOYY",
       "track_mode": "SHADOW_RISK_OFF",
@@ -159,7 +622,7 @@
       "pivot": 85.15,
       "vol_ratio": 2.75,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-21",
@@ -187,9 +650,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 87.81,
-      "current_price": 84.79,
+      "current_price": 82.13,
       "max_r": 0.28,
-      "current_r": -0.22,
+      "current_r": -0.66,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -203,9 +666,9 @@
         "industry": "EDP Services",
         "backfilled": true
       },
-      "return_pct": -1.54,
-      "spy_pct": 1.01,
-      "excess_pct": -2.55,
+      "return_pct": -4.62,
+      "spy_pct": 0.1,
+      "excess_pct": -4.72,
       "spy_final": false
     },
     {
@@ -226,7 +689,7 @@
       "pivot": 79.22,
       "vol_ratio": 2.45,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-21",
@@ -254,9 +717,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 81.95,
-      "current_price": 79.98,
+      "current_price": 79.51,
       "max_r": 0.64,
-      "current_r": 0.28,
+      "current_r": 0.2,
       "tags": {
         "fund_badge": "합격 (15%+)",
         "eps_turnaround": false,
@@ -270,9 +733,9 @@
         "industry": "Industrial Machinery/Components",
         "backfilled": true
       },
-      "return_pct": 1.96,
-      "spy_pct": 1.01,
-      "excess_pct": 0.95,
+      "return_pct": 1.4,
+      "spy_pct": 0.1,
+      "excess_pct": 1.3,
       "spy_final": false
     },
     {
@@ -293,7 +756,7 @@
       "pivot": 23.53,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -336,12 +799,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 24.99,
-      "current_price": 24.41,
+      "current_price": 24.08,
       "max_r": 0.33,
-      "current_r": -0.01,
-      "return_pct": -0.07,
-      "spy_pct": 0.67,
-      "excess_pct": -0.74,
+      "current_r": -0.2,
+      "return_pct": -1.4,
+      "spy_pct": -0.24,
+      "excess_pct": -1.16,
       "spy_final": false
     },
     {
@@ -362,7 +825,7 @@
       "pivot": 66.82,
       "vol_ratio": 2.62,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -405,12 +868,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 67.62,
-      "current_price": 66.33,
+      "current_price": 64.78,
       "max_r": 0.17,
-      "current_r": -0.1,
-      "return_pct": -0.7,
-      "spy_pct": 0.67,
-      "excess_pct": -1.37,
+      "current_r": -0.44,
+      "return_pct": -3.08,
+      "spy_pct": -0.24,
+      "excess_pct": -2.84,
       "spy_final": false
     },
     {
@@ -509,7 +972,7 @@
       "pivot": 79.72,
       "vol_ratio": 1.99,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -552,12 +1015,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 81.89,
-      "current_price": 78.76,
+      "current_price": 77.64,
       "max_r": 0.17,
-      "current_r": -0.38,
-      "return_pct": -2.66,
-      "spy_pct": 0.67,
-      "excess_pct": -3.33,
+      "current_r": -0.58,
+      "return_pct": -4.06,
+      "spy_pct": -0.24,
+      "excess_pct": -3.82,
       "spy_final": false
     },
     {
@@ -578,7 +1041,7 @@
       "pivot": 128.81,
       "vol_ratio": 1.91,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -621,12 +1084,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 133.97,
-      "current_price": 132.27,
+      "current_price": 132.32,
       "max_r": 0.27,
-      "current_r": 0.08,
-      "return_pct": 0.56,
-      "spy_pct": 0.67,
-      "excess_pct": -0.11,
+      "current_r": 0.09,
+      "return_pct": 0.63,
+      "spy_pct": -0.24,
+      "excess_pct": 0.87,
       "spy_final": false
     },
     {
@@ -647,7 +1110,7 @@
       "pivot": 400.71,
       "vol_ratio": 2.38,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -695,13 +1158,13 @@
       "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 449.69,
-      "current_price": 445.02,
-      "max_r": 1.36,
-      "current_r": 1.2,
-      "return_pct": 8.4,
-      "spy_pct": 0.67,
-      "excess_pct": 7.73,
+      "peak_price": 450.0,
+      "current_price": 437.03,
+      "max_r": 1.37,
+      "current_r": 0.92,
+      "return_pct": 6.44,
+      "spy_pct": -0.24,
+      "excess_pct": 6.68,
       "spy_final": false
     },
     {
@@ -722,7 +1185,7 @@
       "pivot": 219.97,
       "vol_ratio": 1.93,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -764,13 +1227,13 @@
       "hit_1r": false,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 237.46,
-      "current_price": 232.72,
-      "max_r": 0.44,
-      "current_r": 0.14,
-      "return_pct": 0.98,
-      "spy_pct": 0.67,
-      "excess_pct": 0.31,
+      "peak_price": 238.28,
+      "current_price": 233.24,
+      "max_r": 0.49,
+      "current_r": 0.18,
+      "return_pct": 1.26,
+      "spy_pct": -0.24,
+      "excess_pct": 1.5,
       "spy_final": false
     },
     {
@@ -791,7 +1254,7 @@
       "pivot": 17.0,
       "vol_ratio": 1.49,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-17",
@@ -834,12 +1297,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 17.36,
-      "current_price": 16.75,
+      "current_price": 16.39,
       "max_r": 0.29,
-      "current_r": -0.23,
-      "return_pct": -1.61,
-      "spy_pct": 2.69,
-      "excess_pct": -4.3,
+      "current_r": -0.53,
+      "return_pct": -3.71,
+      "spy_pct": 1.76,
+      "excess_pct": -5.47,
       "spy_final": false
     },
     {
@@ -860,7 +1323,7 @@
       "pivot": 31.65,
       "vol_ratio": 2.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-17",
@@ -903,12 +1366,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 33.9,
-      "current_price": 33.24,
+      "current_price": 32.55,
       "max_r": 0.56,
-      "current_r": 0.27,
-      "return_pct": 1.89,
-      "spy_pct": 2.69,
-      "excess_pct": -0.8,
+      "current_r": -0.03,
+      "return_pct": -0.21,
+      "spy_pct": 1.76,
+      "excess_pct": -1.97,
       "spy_final": false
     },
     {
@@ -977,7 +1440,7 @@
       "pivot": 19.32,
       "vol_ratio": 1.44,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-15",
@@ -1005,9 +1468,9 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 21.31,
-      "current_price": 20.95,
+      "current_price": 20.81,
       "max_r": 0.76,
-      "current_r": 0.51,
+      "current_r": 0.41,
       "tags": {
         "fund_badge": "부분충족",
         "eps_turnaround": false,
@@ -1021,9 +1484,9 @@
         "industry": "Biotechnology: Pharmaceutical Preparations",
         "backfilled": true
       },
-      "return_pct": 3.58,
-      "spy_pct": 6.76,
-      "excess_pct": -3.18,
+      "return_pct": 2.88,
+      "spy_pct": 5.79,
+      "excess_pct": -2.91,
       "spy_final": false
     },
     {
@@ -1125,6 +1588,88 @@
   ],
   "control_signals": [
     {
+      "signal_id": "CTRL-20261230-RPD",
+      "track_mode": "CONTROL",
+      "signal_date": "2026-12-30",
+      "ticker": "RPD",
+      "name": "Rapid7, Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "비교군(VCP 판정 미통과) + TT PASS + RS 97 (거래량 1.44x)",
+      "regime": "RISK_OFF",
+      "rs": 97,
+      "pattern_status": "NO_SUPPORTED_PATTERN",
+      "pivot": 22.88,
+      "vol_ratio": 1.44,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 22.88,
+          "note": "VCP 없이 피벗($22.88) 돌파 (거래량 1.44x, RISK_OFF)"
+        }
+      ],
+      "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "미달",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 96,
+        "rs_3m_rank": 97,
+        "rs_6m_rank": 98,
+        "rs_line_6w_pct": 65.0,
+        "rs_line_13w_pct": 112.5,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
+      "signal_id": "CTRL-20261230-RBRK",
+      "track_mode": "CONTROL",
+      "signal_date": "2026-12-30",
+      "ticker": "RBRK",
+      "name": "Rubrik, Inc.",
+      "sector": "Technology",
+      "engine_version": "pattern_engine_v73",
+      "universe_status": "ACTIONABLE",
+      "tt_status": "PASS",
+      "entry_status": "BLOCKED BY MARKET",
+      "selection_reason": "비교군(VCP 판정 미통과) + TT PASS + RS 98 (거래량 1.97x)",
+      "regime": "RISK_OFF",
+      "rs": 98,
+      "pattern_status": "NO_SUPPORTED_PATTERN",
+      "pivot": 150.64,
+      "vol_ratio": 1.97,
+      "status": "PENDING_ENTRY",
+      "last_updated_date": "2026-12-30",
+      "events": [
+        {
+          "date": "2026-12-30",
+          "action": "SIGNAL",
+          "price": 150.64,
+          "note": "VCP 없이 피벗($150.64) 돌파 (거래량 1.97x, RISK_OFF)"
+        }
+      ],
+      "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
+      "tags": {
+        "fund_badge": "부분충족",
+        "eps_turnaround": false,
+        "days_to_earnings": null,
+        "swing_status": "VCP_FAIL",
+        "rs_1m_rank": 96,
+        "rs_3m_rank": 95,
+        "rs_6m_rank": 97,
+        "rs_line_6w_pct": 57.5,
+        "rs_line_13w_pct": 52.7,
+        "industry": "Computer Software: Prepackaged Software"
+      }
+    },
+    {
       "signal_id": "CTRL-20261218-BBNX",
       "track_mode": "CONTROL",
       "signal_date": "2026-12-18",
@@ -1142,7 +1687,7 @@
       "pivot": 24.85,
       "vol_ratio": 1.77,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1185,12 +1730,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 26.47,
-      "current_price": 25.98,
+      "current_price": 25.6,
       "max_r": 0.74,
-      "current_r": 0.46,
-      "return_pct": 3.22,
-      "spy_pct": 0.67,
-      "excess_pct": 2.55,
+      "current_r": 0.24,
+      "return_pct": 1.68,
+      "spy_pct": -0.24,
+      "excess_pct": 1.92,
       "spy_final": false
     },
     {
@@ -1289,7 +1834,7 @@
       "pivot": 46.14,
       "vol_ratio": 5.78,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1302,6 +1847,12 @@
           "action": "BUY",
           "price": 48.23,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $44.85, 1R=$3.38)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "MOVE_STOP_1R",
+          "price": 51.61,
+          "note": "+1R 도달 → 본전 보호선($48.23) 상향 (갭하락 시 슬리피지 가능)"
         }
       ],
       "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
@@ -1324,20 +1875,20 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 48.23,
       "initial_stop": 44.85,
-      "stop_price": 44.85,
+      "stop_price": 48.23,
       "r_unit": 3.38,
       "rem_weight": 1.0,
       "realized_r_sum": 0.0,
-      "hit_1r": false,
+      "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 50.25,
-      "current_price": 49.72,
-      "max_r": 0.6,
-      "current_r": 0.44,
-      "return_pct": 3.08,
-      "spy_pct": 0.67,
-      "excess_pct": 2.41,
+      "peak_price": 53.88,
+      "current_price": 52.54,
+      "max_r": 1.67,
+      "current_r": 1.28,
+      "return_pct": 8.97,
+      "spy_pct": -0.24,
+      "excess_pct": 9.21,
       "spy_final": false
     },
     {
@@ -1486,7 +2037,7 @@
       "pivot": 19.29,
       "vol_ratio": 1.56,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1499,6 +2050,19 @@
           "action": "BUY",
           "price": 19.49,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $18.13, 1R=$1.36)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "MOVE_STOP_1R",
+          "price": 20.85,
+          "note": "+1R 도달 → 본전 보호선($19.49) 상향 (갭하락 시 슬리피지 가능)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "PARTIAL_2R",
+          "price": 22.21,
+          "sell_weight": 0.3333,
+          "note": "+2R 도달 → 1/3 분할익절 + 보호선 +1R($20.85) 상향"
         }
       ],
       "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
@@ -1521,20 +2085,20 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 19.49,
       "initial_stop": 18.13,
-      "stop_price": 18.13,
+      "stop_price": 20.85,
       "r_unit": 1.36,
-      "rem_weight": 1.0,
-      "realized_r_sum": 0.0,
-      "hit_1r": false,
-      "hit_2r": false,
+      "rem_weight": 0.6667,
+      "realized_r_sum": 0.6666,
+      "hit_1r": true,
+      "hit_2r": true,
       "hit_3r": false,
-      "peak_price": 19.6,
-      "current_price": 19.42,
-      "max_r": 0.08,
-      "current_r": -0.05,
-      "return_pct": -0.35,
-      "spy_pct": 0.67,
-      "excess_pct": -1.02,
+      "peak_price": 22.74,
+      "current_price": 22.04,
+      "max_r": 2.39,
+      "current_r": 1.92,
+      "return_pct": 13.4,
+      "spy_pct": -0.24,
+      "excess_pct": 13.64,
       "spy_final": false
     },
     {
@@ -1555,7 +2119,7 @@
       "pivot": 175.56,
       "vol_ratio": 1.6,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1598,12 +2162,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 179.67,
-      "current_price": 170.09,
+      "current_price": 171.07,
       "max_r": 0.2,
-      "current_r": -0.57,
-      "return_pct": -3.99,
-      "spy_pct": 0.67,
-      "excess_pct": -4.66,
+      "current_r": -0.49,
+      "return_pct": -3.43,
+      "spy_pct": -0.24,
+      "excess_pct": -3.19,
       "spy_final": false
     },
     {
@@ -1624,7 +2188,7 @@
       "pivot": 77.23,
       "vol_ratio": 1.8,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1667,12 +2231,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 81.95,
-      "current_price": 79.98,
+      "current_price": 79.51,
       "max_r": 0.48,
-      "current_r": 0.12,
-      "return_pct": 0.84,
-      "spy_pct": 0.67,
-      "excess_pct": 0.17,
+      "current_r": 0.04,
+      "return_pct": 0.28,
+      "spy_pct": -0.24,
+      "excess_pct": 0.52,
       "spy_final": false
     },
     {
@@ -1693,7 +2257,7 @@
       "pivot": 69.49,
       "vol_ratio": 2.85,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1736,12 +2300,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 69.94,
-      "current_price": 66.76,
+      "current_price": 65.68,
       "max_r": 0.08,
-      "current_r": -0.57,
-      "return_pct": -3.99,
-      "spy_pct": 0.67,
-      "excess_pct": -4.66,
+      "current_r": -0.79,
+      "return_pct": -5.53,
+      "spy_pct": -0.24,
+      "excess_pct": -5.29,
       "spy_final": false
     },
     {
@@ -1762,7 +2326,7 @@
       "pivot": 37.7,
       "vol_ratio": 3.03,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1781,6 +2345,13 @@
           "action": "MOVE_STOP_1R",
           "price": 41.42,
           "note": "+1R 도달 → 본전 보호선($38.71) 상향 (갭하락 시 슬리피지 가능)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "PARTIAL_2R",
+          "price": 44.13,
+          "sell_weight": 0.3333,
+          "note": "+2R 도달 → 1/3 분할익절 + 보호선 +1R($41.42) 상향"
         }
       ],
       "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
@@ -1803,20 +2374,20 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 38.71,
       "initial_stop": 36.0,
-      "stop_price": 38.71,
+      "stop_price": 41.42,
       "r_unit": 2.71,
-      "rem_weight": 1.0,
-      "realized_r_sum": 0.0,
+      "rem_weight": 0.6667,
+      "realized_r_sum": 0.6666,
       "hit_1r": true,
-      "hit_2r": false,
+      "hit_2r": true,
       "hit_3r": false,
-      "peak_price": 41.69,
-      "current_price": 41.49,
-      "max_r": 1.1,
-      "current_r": 1.03,
-      "return_pct": 7.21,
-      "spy_pct": 0.67,
-      "excess_pct": 6.54,
+      "peak_price": 45.37,
+      "current_price": 44.88,
+      "max_r": 2.46,
+      "current_r": 2.18,
+      "return_pct": 15.26,
+      "spy_pct": -0.24,
+      "excess_pct": 15.5,
       "spy_final": false
     },
     {
@@ -1837,7 +2408,7 @@
       "pivot": 481.24,
       "vol_ratio": 2.07,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-18",
@@ -1850,6 +2421,12 @@
           "action": "BUY",
           "price": 499.5,
           "note": "익일 시가 진입 (RISK_OFF, 손절선 $464.54, 1R=$34.96)"
+        },
+        {
+          "date": "2026-12-30",
+          "action": "MOVE_STOP_1R",
+          "price": 534.46,
+          "note": "+1R 도달 → 본전 보호선($499.50) 상향 (갭하락 시 슬리피지 가능)"
         }
       ],
       "note": "VCP 효과를 재기 위한 비교군 (매수 후보 아님 · 익일 시가 가상 진입 대기)",
@@ -1872,20 +2449,20 @@
       "entry_regime": "RISK_OFF",
       "entry_price": 499.5,
       "initial_stop": 464.54,
-      "stop_price": 464.54,
+      "stop_price": 499.5,
       "r_unit": 34.96,
       "rem_weight": 1.0,
       "realized_r_sum": 0.0,
-      "hit_1r": false,
+      "hit_1r": true,
       "hit_2r": false,
       "hit_3r": false,
-      "peak_price": 513.68,
-      "current_price": 507.71,
-      "max_r": 0.41,
-      "current_r": 0.23,
-      "return_pct": 1.61,
-      "spy_pct": 0.67,
-      "excess_pct": 0.94,
+      "peak_price": 535.85,
+      "current_price": 522.92,
+      "max_r": 1.04,
+      "current_r": 0.67,
+      "return_pct": 4.69,
+      "spy_pct": -0.24,
+      "excess_pct": 4.93,
       "spy_final": false
     },
     {
@@ -1906,7 +2483,7 @@
       "pivot": 23.68,
       "vol_ratio": 1.97,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-17",
@@ -1955,12 +2532,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 26.25,
-      "current_price": 25.25,
+      "current_price": 24.87,
       "max_r": 1.25,
-      "current_r": 0.66,
-      "return_pct": 4.62,
-      "spy_pct": 2.69,
-      "excess_pct": 1.93,
+      "current_r": 0.44,
+      "return_pct": 3.08,
+      "spy_pct": 1.76,
+      "excess_pct": 1.32,
       "spy_final": false
     },
     {
@@ -1981,7 +2558,7 @@
       "pivot": 202.61,
       "vol_ratio": 1.5,
       "status": "OPEN",
-      "last_updated_date": "2026-12-29",
+      "last_updated_date": "2026-12-30",
       "events": [
         {
           "date": "2026-12-17",
@@ -2024,12 +2601,12 @@
       "hit_2r": false,
       "hit_3r": false,
       "peak_price": 217.51,
-      "current_price": 199.99,
+      "current_price": 196.91,
       "max_r": 0.74,
-      "current_r": -0.47,
-      "return_pct": -3.29,
-      "spy_pct": 2.69,
-      "excess_pct": -5.98,
+      "current_r": -0.68,
+      "return_pct": -4.76,
+      "spy_pct": 1.76,
+      "excess_pct": -6.52,
       "spy_final": false
     }
   ],
@@ -2043,14 +2620,15 @@
     "2026-12-23",
     "2026-12-24",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
   ],
   "scorecard": {
     "min_sample": 30,
     "all": {
-      "total": 29,
+      "total": 39,
       "closed": 4,
-      "open": 23,
+      "open": 33,
       "enough": false,
       "win_rate_pct": 25.0,
       "avg_pct": -1.52,
@@ -2071,9 +2649,9 @@
           },
           {
             "label": "하락장일 때",
-            "total": 27,
+            "total": 37,
             "closed": 4,
-            "open": 21,
+            "open": 31,
             "enough": false,
             "win_rate_pct": 25.0,
             "avg_pct": -1.52,
@@ -2088,9 +2666,9 @@
         "rows": [
           {
             "label": "통과",
-            "total": 16,
+            "total": 24,
             "closed": 2,
-            "open": 13,
+            "open": 21,
             "enough": false,
             "win_rate_pct": 50.0,
             "avg_pct": 3.96,
@@ -2100,9 +2678,9 @@
           },
           {
             "label": "미통과 (비교군)",
-            "total": 13,
+            "total": 15,
             "closed": 2,
-            "open": 10,
+            "open": 12,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
@@ -2117,9 +2695,9 @@
         "rows": [
           {
             "label": "VCP 충족",
-            "total": 7,
+            "total": 9,
             "closed": 1,
-            "open": 5,
+            "open": 7,
             "enough": false,
             "win_rate_pct": 100.0,
             "avg_pct": 14.91,
@@ -2129,9 +2707,9 @@
           },
           {
             "label": "그 외",
-            "total": 22,
+            "total": 30,
             "closed": 3,
-            "open": 18,
+            "open": 26,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
@@ -2146,9 +2724,9 @@
         "rows": [
           {
             "label": "RS 90 이상",
-            "total": 25,
+            "total": 35,
             "closed": 4,
-            "open": 19,
+            "open": 29,
             "enough": false,
             "win_rate_pct": 25.0,
             "avg_pct": -1.52,
@@ -2170,9 +2748,9 @@
         "rows": [
           {
             "label": "시장보다 강함",
-            "total": 29,
+            "total": 39,
             "closed": 4,
-            "open": 23,
+            "open": 33,
             "enough": false,
             "win_rate_pct": 25.0,
             "avg_pct": -1.52,
@@ -2194,9 +2772,9 @@
         "rows": [
           {
             "label": "합격",
-            "total": 13,
+            "total": 14,
             "closed": 2,
-            "open": 10,
+            "open": 11,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -7.0,
@@ -2206,9 +2784,9 @@
           },
           {
             "label": "그 외",
-            "total": 15,
+            "total": 24,
             "closed": 1,
-            "open": 13,
+            "open": 22,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.98,
@@ -2223,16 +2801,16 @@
         "rows": [
           {
             "label": "셋 다 충족",
-            "total": 2,
+            "total": 3,
             "closed": 0,
-            "open": 2,
+            "open": 3,
             "enough": false
           },
           {
             "label": "하나라도 빠짐",
-            "total": 26,
+            "total": 35,
             "closed": 3,
-            "open": 21,
+            "open": 30,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
@@ -2247,9 +2825,9 @@
         "rows": [
           {
             "label": "피벗 이상",
-            "total": 23,
+            "total": 25,
             "closed": 3,
-            "open": 20,
+            "open": 22,
             "enough": false,
             "win_rate_pct": 0.0,
             "avg_pct": -6.99,
