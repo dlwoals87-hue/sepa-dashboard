@@ -18236,7 +18236,7 @@
   },
   "schema_version": "2.0.0",
   "trade_date": "2026-12-31",
-  "generated_at": "2027-01-01T13:52:52.371187+00:00",
+  "generated_at": "2027-01-02T02:58:06.277921+00:00",
   "data_policy": {
     "price_adjustment": "auto_adjust=True (splits and dividends adjusted consistently)",
     "timezone": "America/New_York (US/Eastern trading calendar)",
@@ -96246,9 +96246,9 @@
         "debt_to_equity": "N/A",
         "next_earnings_date": "2027-01-15",
         "next_earnings_when": "",
-        "days_to_earnings": 14,
+        "days_to_earnings": 13,
         "quality_flags": [
-          "EARNINGS_GAP_RISK_14D"
+          "EARNINGS_GAP_RISK_13D"
         ],
         "sepa_fund_badge": "부분충족"
       },
@@ -131556,7 +131556,7 @@
         "debt_to_equity": "N/A",
         "next_earnings_date": "2027-01-19",
         "next_earnings_when": "",
-        "days_to_earnings": 18,
+        "days_to_earnings": 17,
         "quality_flags": [],
         "sepa_fund_badge": "부분충족",
         "eps_is_estimated": false
@@ -228240,7 +228240,7 @@
         "sales_growth_yoy": {
           "ticker": "XEL",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2027-01-01",
+          "fetched_on": "2027-01-02",
           "profile": {
             "sic_desc": "Electric & Other Services Combined",
             "website": "",
@@ -453903,7 +453903,7 @@
         "debt_to_equity": "N/A",
         "next_earnings_date": "2027-01-20",
         "next_earnings_when": "",
-        "days_to_earnings": 19,
+        "days_to_earnings": 18,
         "quality_flags": [],
         "sepa_fund_badge": "미달",
         "eps_is_estimated": false
@@ -1096905,7 +1096905,7 @@
         "sales_growth_yoy": {
           "ticker": "DMRA",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2027-01-01",
+          "fetched_on": "2027-01-02",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -1127042,7 +1127042,7 @@
         "sales_growth_yoy": {
           "ticker": "REPL",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2027-01-01",
+          "fetched_on": "2027-01-02",
           "profile": {
             "sic_desc": "Biological Products, (No Diagnostic Substances)",
             "website": "",
@@ -1238384,7 +1238384,7 @@
         "sales_growth_yoy": {
           "ticker": "ANRO",
           "source": "SEC EDGAR XBRL",
-          "fetched_on": "2027-01-01",
+          "fetched_on": "2027-01-02",
           "profile": {
             "sic_desc": "Pharmaceutical Preparations",
             "website": "",
@@ -1529896,7 +1529896,7 @@
       "security_type": "COMMON",
       "history_days": 1192,
       "price": 1.08,
-      "avg_dollar_vol_50d": 2662277.0,
+      "avg_dollar_vol_50d": 2662406.0,
       "eps_ttm": 1.0,
       "in_sp500": false,
       "universe_status": "EXCLUDED",
